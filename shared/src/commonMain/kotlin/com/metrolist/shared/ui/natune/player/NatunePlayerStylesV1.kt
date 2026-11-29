@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.more_options
+import com.metrolist.shared.generated.resources.natune_cassette_stereo
 import com.metrolist.shared.generated.resources.natune_next_up_format
 import com.metrolist.shared.generated.resources.natune_up_next
 import com.metrolist.shared.generated.resources.now_playing
@@ -614,7 +615,7 @@ internal fun NatuneV9Player(
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        text = "STEREO",
+                        text = stringResource(Res.string.natune_cassette_stereo),
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                         color = Color.White.copy(alpha = 0.35f),
                     )

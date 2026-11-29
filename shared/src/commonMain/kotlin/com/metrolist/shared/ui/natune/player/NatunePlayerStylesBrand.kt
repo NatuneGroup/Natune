@@ -49,6 +49,7 @@ import com.metrolist.shared.generated.resources.add_to_favorites
 import com.metrolist.shared.generated.resources.live
 import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.more_options
+import com.metrolist.shared.generated.resources.natune_cassette_loop_artist
 import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.play
@@ -654,7 +655,7 @@ internal fun NatuneLooperPlayer(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "${state.artist} · LOOP",
+                    text = stringResource(Res.string.natune_cassette_loop_artist, state.artist),
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                     color = Color(0xFF9BE564),
                 )
