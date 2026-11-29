@@ -1156,8 +1156,7 @@ fun MetrolistApp(
                     }
                     // Hold top refresh rate during player sheet drags/settles and while expanded visual playback runs
                     HighRefreshWhile {
-                        playerBottomSheetState.isDragging ||
-                            (playerBottomSheetState.progress > 0f && !playerBottomSheetState.isSettledExpanded) ||
+                        (playerBottomSheetState.progress > 0f && !playerBottomSheetState.isSettledExpanded) ||
                             (isPlayerExpandedOrExpanding && isPlaying)
                     }
 
