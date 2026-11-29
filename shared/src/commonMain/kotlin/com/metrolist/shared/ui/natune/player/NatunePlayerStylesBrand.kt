@@ -64,6 +64,7 @@ import com.metrolist.shared.ui.natune.glass.LocalLiquidGlassBackdrop
 import com.metrolist.shared.ui.natune.glass.liquidGlassMaterial
 import org.jetbrains.compose.resources.stringResource
 
+@Composable
 private fun Modifier.natuneInsets(): Modifier = windowInsetsPadding(WindowInsets.safeDrawing)
 
 @Composable

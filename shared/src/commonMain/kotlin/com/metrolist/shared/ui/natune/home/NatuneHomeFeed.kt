@@ -350,7 +350,7 @@ fun NatuneHeroCarouselRow(
                     when (item) {
                         is SongItem -> item.artists.joinToString(", ") { it.name }
                         is AlbumItem -> item.artists?.joinToString(", ").orEmpty()
-                        is PlaylistItem -> item.author?.name.orEmpty()
+                        is PlaylistItem -> item.author.orEmpty()
                         is ArtistItem -> ""
                         else -> ""
                     }
