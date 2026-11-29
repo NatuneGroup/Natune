@@ -258,7 +258,7 @@ fun HomeContent(
                         activeMediaId = activeSongId.value,
                         isPlaying = isPlaying.value,
                         onItemClick = onItemClick,
-                        onItemLongClick = { item -> onItemLongClick(item, emptyList()) },
+                        onItemLongClick = { item -> onItemLongClick?.invoke(item) },
                     )
                 }
             }

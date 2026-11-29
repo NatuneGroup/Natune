@@ -111,6 +111,7 @@ import com.metrolist.shared.constants.HiddenLibraryUndoHintShownKey
 import com.metrolist.shared.constants.HideNonMusicalVideosKey
 import com.metrolist.shared.constants.HidePlaylistRecommendationsKey
 import com.metrolist.shared.constants.HideRecentSearchesKey
+import com.metrolist.shared.constants.HideSettingsDescriptionsKey
 import com.metrolist.shared.constants.HideShortSongsKey
 import com.metrolist.shared.constants.HistoryPlaylistsEnabledKey
 import com.metrolist.shared.constants.IosCustomFontFileKey
@@ -153,9 +154,73 @@ import com.metrolist.shared.constants.LyricsShowOriginalLyricsKey
 import com.metrolist.shared.constants.LyricsYoutubeCaptionsEnabledKey
 import com.metrolist.shared.constants.MatugenThemeKey
 import com.metrolist.shared.constants.MinimumSongDurationSecondsKey
+import com.metrolist.shared.constants.MochyModulesCatalogUrlKey
+import com.metrolist.shared.constants.MochyModulesStateJsonKey
+import com.metrolist.shared.constants.MochyProfilePhotoUriKey
 import com.metrolist.shared.constants.MusicVideoCacheJsonKey
 import com.metrolist.shared.constants.MusicVideoPlaybackEnabledKey
 import com.metrolist.shared.constants.MusicVideoQualityKey
+import com.metrolist.shared.constants.NatuneAppFontKey
+import com.metrolist.shared.constants.NatuneAppleMusicExperienceKey
+import com.metrolist.shared.constants.NatuneAppleMusicMenusChosenKey
+import com.metrolist.shared.constants.NatuneAppleMusicMenusKey
+import com.metrolist.shared.constants.NatuneAppleMusicPaletteKey
+import com.metrolist.shared.constants.NatuneAppleMusicSearchBarKey
+import com.metrolist.shared.constants.NatuneDarkThemeBrightnessKey
+import com.metrolist.shared.constants.NatuneHomeGreetingTextKey
+import com.metrolist.shared.constants.NatuneHomeScreenStyleKey
+import com.metrolist.shared.constants.NatuneHomeShowGreetingKey
+import com.metrolist.shared.constants.NatuneHomeShowHeroCardKey
+import com.metrolist.shared.constants.NatuneHomeShowMoodChipsKey
+import com.metrolist.shared.constants.NatuneHomeShowQuickPicksKey
+import com.metrolist.shared.constants.NatuneHomeShowSpeedDialKey
+import com.metrolist.shared.constants.NatuneLibraryStyleKey
+import com.metrolist.shared.constants.NatuneLiquidGlassAdaptiveLuminanceKey
+import com.metrolist.shared.constants.NatuneLiquidGlassBackdropVibrancyKey
+import com.metrolist.shared.constants.NatuneLiquidGlassBlurRadiusKey
+import com.metrolist.shared.constants.NatuneLiquidGlassChromaticAberrationKey
+import com.metrolist.shared.constants.NatuneLiquidGlassDepth3DKey
+import com.metrolist.shared.constants.NatuneLiquidGlassEnabledKey
+import com.metrolist.shared.constants.NatuneLiquidGlassIntensityKey
+import com.metrolist.shared.constants.NatuneLiquidGlassRefractionAmountKey
+import com.metrolist.shared.constants.NatuneLiquidGlassRefractionHeightKey
+import com.metrolist.shared.constants.NatuneLiquidGlassShadowDepthKey
+import com.metrolist.shared.constants.NatuneLiquidGlassTintOpacityKey
+import com.metrolist.shared.constants.NatuneLyricsBlurInactiveKey
+import com.metrolist.shared.constants.NatuneLyricsCenterAlignedKey
+import com.metrolist.shared.constants.NatuneLyricsFontSizeKey
+import com.metrolist.shared.constants.NatuneLyricsGlowActiveKey
+import com.metrolist.shared.constants.NatuneLyricsLineSpacingKey
+import com.metrolist.shared.constants.NatuneLyricsRendererStyleKey
+import com.metrolist.shared.constants.NatuneLyricsShareCardDarkKey
+import com.metrolist.shared.constants.NatuneLyricsShowRomanizationKey
+import com.metrolist.shared.constants.NatuneLyricsShowTranslationKey
+import com.metrolist.shared.constants.NatuneLyricsWordByWordEnabledKey
+import com.metrolist.shared.constants.NatuneMiniPlayerBackgroundStyleKey
+import com.metrolist.shared.constants.NatuneMiniPlayerShowSwipeHintKey
+import com.metrolist.shared.constants.NatuneNavStyleBeforeAppleMusicKey
+import com.metrolist.shared.constants.NatuneNavigationBarCompactBehaviorKey
+import com.metrolist.shared.constants.NatuneNavigationBarCornerRadiusKey
+import com.metrolist.shared.constants.NatuneNavigationBarHeightKey
+import com.metrolist.shared.constants.NatuneNavigationBarIconSizeKey
+import com.metrolist.shared.constants.NatuneNavigationBarShowLabelsKey
+import com.metrolist.shared.constants.NatuneNavigationBarStyleKey
+import com.metrolist.shared.constants.NatuneNavigationBarWidthKey
+import com.metrolist.shared.constants.NatunePaletteStyleKey
+import com.metrolist.shared.constants.NatunePlayerAodBrightnessKey
+import com.metrolist.shared.constants.NatunePlayerAodEnabledKey
+import com.metrolist.shared.constants.NatunePlayerArtworkCornerRadiusKey
+import com.metrolist.shared.constants.NatunePlayerBackgroundStyleKey
+import com.metrolist.shared.constants.NatunePlayerDesignStyleKey
+import com.metrolist.shared.constants.NatunePlayerMenuStyleKey
+import com.metrolist.shared.constants.NatunePlayerShowAudioQualityBadgeKey
+import com.metrolist.shared.constants.NatunePlayerShowLyricsButtonKey
+import com.metrolist.shared.constants.NatunePlayerShowNextUpHintKey
+import com.metrolist.shared.constants.NatunePlayerSliderStyleKey
+import com.metrolist.shared.constants.NatunePlayerVinylSpinKey
+import com.metrolist.shared.constants.NatuneSearchBarPositionKey
+import com.metrolist.shared.constants.NatuneStyleBeforeAppleMusicKey
+import com.metrolist.shared.constants.NatuneYumaThemeEnabledKey
 import com.metrolist.shared.constants.PauseOnMuteKey
 import com.metrolist.shared.constants.PendingContinuePlaybackKey
 import com.metrolist.shared.constants.PendingRemoteLibraryRemovalKeysJsonKey
@@ -256,9 +321,20 @@ class Settings(
     private val settingTypes = mutableMapOf<String, SettingType>()
     private val preferenceRefreshers = mutableMapOf<String, () -> Unit>()
     private val preferenceDefaults = mutableMapOf<String, Any?>()
+    private val reloadListenersLock = SynchronizedObject()
+    private val reloadListeners = mutableListOf<() -> Unit>()
 
     init {
         if ((settings as? DeferredSecretMigrationSettings)?.secretRecoveryPending != true) migrateInitialSettings()
+    }
+
+    internal fun addReloadListener(listener: () -> Unit) {
+        synchronized(reloadListenersLock) { reloadListeners += listener }
+    }
+
+    private fun notifyReloadListeners() {
+        val snapshot = synchronized(reloadListenersLock) { reloadListeners.toList() }
+        snapshot.forEach { it() }
     }
 
     private fun migrateInitialSettings() {
@@ -1315,11 +1391,13 @@ class Settings(
         settings.applyBatch(entries.values.toList(), removedKeys)
         flush()
         preferenceRefreshers.values.forEach { it() }
+        notifyReloadListeners()
     }
 
     internal fun applyStringBatch(values: Map<String, String>) {
         settings.applyBatch(values.map { (key, value) -> PortableSetting(key, SettingType.STRING, value) }, emptySet())
         values.keys.forEach { preferenceRefreshers[it]?.invoke() }
+        notifyReloadListeners()
     }
 
     var credentialsPending by mutableStateOf((settings as? DeferredSecretMigrationSettings)?.secretRecoveryPending == true)
@@ -1328,6 +1406,7 @@ class Settings(
     internal fun refreshStoredValues() {
         preferenceRefreshers.values.forEach { it() }
         credentialsPending = (settings as? DeferredSecretMigrationSettings)?.secretRecoveryPending == true
+        notifyReloadListeners()
     }
 
     internal fun finishPendingSecretMigrations() {

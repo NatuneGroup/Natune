@@ -51,6 +51,7 @@ import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.generated.resources.natune_next_up_format
 import com.metrolist.shared.generated.resources.natune_up_next
+import com.metrolist.shared.generated.resources.now_playing
 import com.metrolist.shared.generated.resources.queue
 import com.metrolist.shared.settings.NatuneSliderStyle
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -128,6 +129,7 @@ internal fun NatuneUpNextHint(
     }
 }
 
+@Composable
 private fun Modifier.natuneSafeInsets(): Modifier = windowInsetsPadding(WindowInsets.safeDrawing)
 
 @Composable
