@@ -5866,6 +5866,8 @@
     <string name="natune_aod_mode">Always-on display</string>
     <string name="natune_up_next">Up next</string>
     <string name="natune_next_up_format">Next: %1$s</string>
+    <string name="natune_cassette_stereo">STEREO</string>
+    <string name="natune_cassette_loop_artist">%1$s · LOOP</string>
     <string name="natune_style_apple_music">Apple Music</string>
     <string name="natune_style_bitchord">BitChord</string>
     <string name="natune_style_tiktok">TikTok</string>
