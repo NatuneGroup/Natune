@@ -387,7 +387,6 @@
     <string name="lyrics_provider_lrclib_description">Samuday ka database jisme pankti ke saath sync kiye gaye ya samanya lyrics milte hain</string>
     <string name="lyrics_provider_kugou_description">Panktiyo ke saath sync kiye gaye LRC gaane ki awdhi ke milaan ke saath, khaskar chini aur ashiayi geet ke liye upyogi</string>
     <string name="lyrics_provider_paxsenix_description">Apple Music par khoj karta hai aur sabdo ke saath sync kiye gaye lyrics, piche gaaye gaye bol lata hai aur lipi ka antaran karta hai</string>
-    <string name="lyrics_provider_lyrics_plus_description">Kayi sutro se juda system jisme sabdo ya panktiyo ka samay, gayak ki bhumika, piche gaaye gaye bol, aur lipi ka antaran</string>
     <string name="lyrics_provider_unknown_description">Aur lyrics ke sutra</string>
     <string name="lyrics_text_position_left">Baaye</string>
     <string name="lyrics_text_position_center">Beech</string>

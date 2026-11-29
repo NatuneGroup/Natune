@@ -261,7 +261,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.metrolist.music"
+        applicationId = "app.natune"
         minSdk = 24
         targetSdk = 37
         versionCode = 155
@@ -302,7 +302,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             ndk.debugSymbolLevel = "FULL"
-            manifestPlaceholders["appLabel"] = "Metrolist"
+            manifestPlaceholders["appLabel"] = "Natune"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -317,7 +317,7 @@ android {
             isProfileable = true
             matchingFallbacks += "release"
         }
-        // IzzyOnDroid ships updates itself and must not carry Sentry or Lyprio credentials.
+        // IzzyOnDroid ships updates itself and must not carry Sentry credentials.
         create("izzy") {
             initWith(getByName("release"))
             buildConfigField("Boolean", "UPDATER_ENABLED", "false")
@@ -325,7 +325,7 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
-            manifestPlaceholders["appLabel"] = "Metrolist KMP Debug"
+            manifestPlaceholders["appLabel"] = "Natune Debug"
         }
     }
 

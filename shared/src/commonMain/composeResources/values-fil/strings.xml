@@ -371,7 +371,6 @@
     <string name="lyrics_provider_lrclib_description">Database ng komunidad na may liriko na naka-sync sa bawat linya o plain na liriko lang</string>
     <string name="lyrics_provider_kugou_description">Line-synced na LRC na may tugmang duration, para sa Chinese at Asian na musika</string>
     <string name="lyrics_provider_paxsenix_description">Naghahanap sa Apple Music at kumukuha ng word-synced na liriko, background vocals, at transliteration</string>
-    <string name="lyrics_provider_lyrics_plus_description">Multi-backend na source na may timing ng salita o linya, singer roles, background vocals, at transliteration</string>
     <string name="lyrics_provider_unknown_description">Karagdagang source ng liriko</string>
     <string name="lyrics_text_position_left">Kaliwa</string>
     <string name="lyrics_text_position_center">Gitna</string>

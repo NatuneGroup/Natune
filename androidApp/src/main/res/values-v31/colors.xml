@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Original icon follows the wallpaper's primary container, like the About screen logo. -->
-    <color name="ic_launcher_background">@color/widget_primary_container</color>
-    <color name="ic_launcher_glyph">@color/widget_on_primary_container</color>
+    <!-- Default Natune icon uses brand forest green on splash and adaptive surfaces. -->
+    <color name="ic_launcher_background">#FF0B4D2C</color>
+    <color name="ic_launcher_glyph">#FFF7F3EA</color>
 </resources>

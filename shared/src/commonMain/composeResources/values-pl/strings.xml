@@ -403,7 +403,6 @@
     <string name="lyrics_provider_lrclib_description">Baza danych społeczności zawierająca teksty synchronizowane co do wersu lub zwykłe teksty</string>
     <string name="lyrics_provider_kugou_description">Format LRC synchronizowany co do wersu z dopasowywaniem czasu trwania, szczególnie przydatny w przypadku muzyki chińskiej i azjatyckiej</string>
     <string name="lyrics_provider_paxsenix_description">Paxsenix przeszukuje Apple Music i pobiera teksty synchronizowane co do słowa, chórki oraz romanizacje</string>
-    <string name="lyrics_provider_lyrics_plus_description">Wieloplatformowe źródło z synchronizacją co do słowa lub wersu, rolami wykonawców, chórkami i romanizacjami</string>
     <string name="lyrics_provider_unknown_description">Dodatkowe źródło tekstów</string>
     <string name="lyrics_text_position_left">Do lewej</string>
     <string name="lyrics_text_position_center">Na środku</string>

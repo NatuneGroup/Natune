@@ -111,6 +111,9 @@ import com.metrolist.shared.ui.components.YTGridItem
 import com.metrolist.shared.ui.components.YTListItem
 import com.metrolist.shared.ui.components.carouselArtworkShape
 import com.metrolist.shared.ui.components.rememberItemPlayback
+import com.metrolist.shared.ui.natune.home.NatuneHeroCarouselRow
+import com.metrolist.shared.ui.natune.home.NatuneHomeAtmosphereBackground
+import com.metrolist.shared.ui.natune.home.NatuneHomeWelcomeHeader
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.carouselScroll
 import com.metrolist.shared.ui.utils.desktopArrowScroll
@@ -226,6 +229,15 @@ fun HomeContent(
         val isWide = maxWidth > 840.dp
         val effectiveShelves =
             shelves ?: (shelfCache ?: localShelfCache).build(uiState, text, maxWidth)
+        val heroItems =
+            remember(effectiveShelves) {
+                effectiveShelves
+                    .firstOrNull { it.items.isNotEmpty() }
+                    ?.items
+                    .orEmpty()
+            }
+
+        NatuneHomeAtmosphereBackground(subtle = isWide)
 
         DragScrollableColumn(
             state = listState,
@@ -234,6 +246,22 @@ fun HomeContent(
             verticalArrangement = Arrangement.spacedBy(if (isWide) 16.dp else 8.dp),
         ) {
             header?.invoke(this)
+
+            item(key = "natune_home_welcome") {
+                NatuneHomeWelcomeHeader(accountName = Settings.shared.accountName)
+            }
+
+            if (heroItems.isNotEmpty()) {
+                item(key = "natune_home_hero") {
+                    NatuneHeroCarouselRow(
+                        items = heroItems,
+                        activeMediaId = activeSongId.value,
+                        isPlaying = isPlaying.value,
+                        onItemClick = onItemClick,
+                        onItemLongClick = { item -> onItemLongClick(item, emptyList()) },
+                    )
+                }
+            }
 
             renderHomeShelves(
                 shelves = effectiveShelves,

@@ -71,6 +71,7 @@ import com.metrolist.shared.model.isVideoSong
 import com.metrolist.shared.model.moveSelection
 import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.model.varyRadioRecommendations
+import com.metrolist.shared.modules.resolveMochyAudio
 import com.metrolist.shared.playback.DESKTOP_PRELOAD_MIN_POSITION_MS
 import com.metrolist.shared.playback.MusicPlayer
 import com.metrolist.shared.playback.MusicQueue
@@ -2893,6 +2894,7 @@ object PlayerState {
         song: SongItem,
         showError: Boolean = false,
         onFailure: (Throwable) -> Unit = {},
+        allowMochyModules: Boolean = true,
     ): PlaybackResource? =
         selectDesktopPlaybackResource(
             song = song,
@@ -2915,7 +2917,15 @@ object PlayerState {
                 }
             },
             fetchByHints = { hints, reportError ->
-                fetchPlaybackResource(song.id, hints, reportError, song, onFailure = onFailure)
+                val moduleResource =
+                    if (allowMochyModules && !hints.wantVideo && forcedPlaybackClientId() == null &&
+                        !keepsCanonicalMedia() && !castManager.state.value.isConnected
+                    ) {
+                        resolveMochyAudio(song)
+                    } else {
+                        null
+                    }
+                moduleResource ?: fetchPlaybackResource(song.id, hints, reportError, song, onFailure = onFailure)
             },
         )
 

@@ -95,9 +95,17 @@ import com.metrolist.shared.constants.WideNavigationRailExpandedWidth
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.drag_to_reorder_x
 import com.metrolist.shared.generated.resources.expand_sidebar
+import com.metrolist.shared.settings.NatuneNavigationBarStyle
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.natune.glass.GlassPipelinePrewarm
+import com.metrolist.shared.ui.natune.glass.LocalLiquidGlassBackdrop
+import com.metrolist.shared.ui.natune.glass.layerBackdrop
+import com.metrolist.shared.ui.natune.glass.rememberBackdrop
+import com.metrolist.shared.ui.natune.glass.rememberLiquidGlassEnabled
+import com.metrolist.shared.ui.natune.navigation.NatuneFloatingNavigationBar
+import com.metrolist.shared.ui.theme.rememberMochyLook
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableItem
@@ -352,80 +360,100 @@ fun <T> AdaptiveNavigationScaffold(
                 navigationSuiteType == NavigationSuiteType.WideNavigationRailExpanded ||
                     navigationSuiteType == NavigationSuiteType.WideNavigationRailCollapsed
             )
-    val floatingBar = floatingNavigation && navigationSuiteType.isNavigationBar
+    val natuneNavStyle = rememberMochyLook().natuneNavigationBarStyle
+    val useNatuneFloatingBar =
+        navigationSuiteType.isNavigationBar &&
+            (floatingNavigation || natuneNavStyle != NatuneNavigationBarStyle.DEFAULT)
+    val floatingBar = useNatuneFloatingBar
     val slimBar = !floatingBar && navigationSuiteType.isShortNavigationBar
     val customNavigation = desktopRail || floatingBar || slimBar
     val density = LocalDensity.current
+    val glassEnabled = rememberLiquidGlassEnabled()
+    val appBackdrop = rememberBackdrop(MaterialTheme.colorScheme.background)
 
     // Keep the screen under one lookahead parent when navigation preferences or window size change.
-    NavigationSuiteScaffold(
-        navigationItems = navigationItems,
-        modifier = modifier,
-        navigationSuiteType = if (customNavigation) NavigationSuiteType.None else navigationSuiteType,
-        navigationSuiteColors = navigationSuiteColors,
-        state = state,
-        containerColor = if (customNavigation) Color.Transparent else containerColor,
-        navigationItemVerticalArrangement = navigationItemVerticalArrangement,
-        primaryActionContent = { if (!customNavigation) navigationHeader(navigationSuiteType) },
-    ) {
-        Row(Modifier.fillMaxSize()) {
-            if (desktopRail) {
-                DesktopWideNavigationRail(
-                    items = items,
-                    visibleItems = visibleItems,
-                    selectedKey = selectedKey,
-                    onSelect = onSelect,
-                    navigationHeader = navigationHeader,
-                    navigationFooter = navigationFooter,
-                    isSidebarExpanded = isSidebarExpanded,
-                    isSidebarExpandable = isSidebarExpandable,
-                    onToggleSidebar = onToggleSidebar,
-                    isEditing = isEditing,
-                    onReorderFinished = onReorderFinished,
-                    onToggleVisibility = onToggleVisibility,
-                )
-            }
-            Column(Modifier.weight(1f).fillMaxHeight()) {
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .then(if (desktopRail) Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else Modifier),
-                ) {
-                    Box(Modifier.fillMaxSize().then(if (floatingBar || slimBar) Modifier.clipToBounds() else Modifier)) {
-                        // Custom navigation layouts use the same content color as a Material surface.
-                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface, content = content)
-                    }
-                    if (floatingBar) {
-                        // Keep reporting zero height after the exit removes the animated bar.
-                        Box(
-                            modifier =
-                                Modifier.align(Alignment.BottomCenter).onSizeChanged { size ->
-                                    onFloatingNavigationOccupiedHeightChanged(with(density) { size.height.toDp() })
-                                },
-                        ) {
-                            FloatingNavigation(
-                                items = visibleItems,
-                                selectedKey = selectedKey,
-                                onSelect = onSelect,
-                                navigationVisible = navigationVisible,
-                                separateKey = floatingSeparateKey,
-                                itemModifier = itemModifier,
-                                onBarHeightChanged = onFloatingNavigationHeightChanged,
-                            )
-                        }
-                    }
-                }
-                if (slimBar) {
-                    SlimNavigationBar(
-                        items = visibleItems,
+    CompositionLocalProvider(LocalLiquidGlassBackdrop provides if (glassEnabled) appBackdrop else null) {
+        NavigationSuiteScaffold(
+            navigationItems = navigationItems,
+            modifier = modifier,
+            navigationSuiteType = if (customNavigation) NavigationSuiteType.None else navigationSuiteType,
+            navigationSuiteColors = navigationSuiteColors,
+            state = state,
+            containerColor = if (customNavigation) Color.Transparent else containerColor,
+            navigationItemVerticalArrangement = navigationItemVerticalArrangement,
+            primaryActionContent = { if (!customNavigation) navigationHeader(navigationSuiteType) },
+        ) {
+            Row(Modifier.fillMaxSize()) {
+                if (desktopRail) {
+                    DesktopWideNavigationRail(
+                        items = items,
+                        visibleItems = visibleItems,
                         selectedKey = selectedKey,
                         onSelect = onSelect,
-                        navigationVisible = navigationVisible,
-                        containerColor = containerColor,
-                        itemModifier = itemModifier,
-                        navigationSuiteType = navigationSuiteType,
+                        navigationHeader = navigationHeader,
+                        navigationFooter = navigationFooter,
+                        isSidebarExpanded = isSidebarExpanded,
+                        isSidebarExpandable = isSidebarExpandable,
+                        onToggleSidebar = onToggleSidebar,
+                        isEditing = isEditing,
+                        onReorderFinished = onReorderFinished,
+                        onToggleVisibility = onToggleVisibility,
                     )
+                }
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .then(if (desktopRail) Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else Modifier),
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .then(if (glassEnabled) Modifier.layerBackdrop(appBackdrop) else Modifier)
+                                .then(if (floatingBar || slimBar) Modifier.clipToBounds() else Modifier),
+                        ) {
+                            // Custom navigation layouts use the same content color as a Material surface.
+                            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface, content = content)
+                        }
+                        GlassPipelinePrewarm(backdrop = appBackdrop, active = glassEnabled)
+                        if (floatingBar) {
+                            // Keep reporting zero height after the exit removes the animated bar.
+                            Box(
+                                modifier =
+                                    Modifier.align(Alignment.BottomCenter).onSizeChanged { size ->
+                                        onFloatingNavigationOccupiedHeightChanged(with(density) { size.height.toDp() })
+                                    },
+                            ) {
+                                NatuneFloatingNavigationBar(
+                                    style =
+                                        if (natuneNavStyle == NatuneNavigationBarStyle.DEFAULT && floatingNavigation) {
+                                            NatuneNavigationBarStyle.FLOATING
+                                        } else {
+                                            natuneNavStyle
+                                        },
+                                    items = visibleItems,
+                                    selectedKey = selectedKey,
+                                    onSelect = onSelect,
+                                    navigationVisible = navigationVisible,
+                                    separateKey = floatingSeparateKey,
+                                    itemModifier = itemModifier,
+                                    onBarHeightChanged = onFloatingNavigationHeightChanged,
+                                )
+                            }
+                        }
+                    }
+                    if (slimBar) {
+                        SlimNavigationBar(
+                            items = visibleItems,
+                            selectedKey = selectedKey,
+                            onSelect = onSelect,
+                            navigationVisible = navigationVisible,
+                            containerColor = containerColor,
+                            itemModifier = itemModifier,
+                            navigationSuiteType = navigationSuiteType,
+                        )
+                    }
                 }
             }
         }

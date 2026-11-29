@@ -1369,7 +1369,7 @@ private fun TrackItem(
     val artworkShape = animatedCurrentSongArtworkShape(isActive, RoundedCornerShape(6.dp))
     val motionScale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
     val motionEnabled = isActive && motionScale > 0f && !rememberReducedMotion()
-    val artworkRotation by rememberArtworkShapeRotation(spinning = isPlaying, motionEnabled = motionEnabled)
+    val artworkRotation = rememberArtworkShapeRotation(spinning = isPlaying, motionEnabled = motionEnabled)
     val contextMenu = rememberCursorContextMenuState()
     LaunchedEffect(contextMenu.expanded) {
         if (contextMenu.expanded) {
@@ -1466,7 +1466,7 @@ private fun TrackItem(
                 modifier =
                     Modifier
                         .squareArtworkSlot(44.dp, if (isActive) 1f else track.thumbnailAspectRatio)
-                        .graphicsLayer { rotationZ = artworkRotation }
+                        .graphicsLayer { rotationZ = artworkRotation.value }
                         .clip(artworkShape)
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center,
@@ -1475,7 +1475,7 @@ private fun TrackItem(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .graphicsLayer { rotationZ = -artworkRotation },
+                            .graphicsLayer { rotationZ = -artworkRotation.value },
                     contentAlignment = Alignment.Center,
                 ) {
                     if (track.thumbnailUrl != null) {

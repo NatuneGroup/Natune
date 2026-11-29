@@ -80,6 +80,7 @@ import com.metrolist.shared.generated.resources.remove_from_favorites
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.settings.ExpressiveMiniPlayerButton
+import com.metrolist.shared.settings.NatuneMiniPlayerBackgroundStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.settings.expressiveMiniPlayerButtons
@@ -92,6 +93,8 @@ import com.metrolist.shared.ui.components.rememberTrackMarquee
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.natune.player.NatuneMiniPlayerBackground
+import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
 import com.metrolist.shared.ui.theme.rememberReducedMotion
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import kotlinx.coroutines.launch
@@ -135,8 +138,11 @@ fun ExpressiveMiniPlayer(
     val buttons = settings.expressiveMiniPlayerButtons
     val haptics = rememberMetrolistHaptics()
     val scheme = MaterialTheme.colorScheme
-    val containerColor = scheme.primaryContainer
-    val onContainer = scheme.onPrimaryContainer
+    val natuneMiniStyle = settings.natuneMiniPlayerBackgroundStyle
+    val useNatuneBackground = natuneMiniStyle != NatuneMiniPlayerBackgroundStyle.THEME
+    val containerColor = if (useNatuneBackground) Color.Transparent else scheme.primaryContainer
+    val onContainer = if (useNatuneBackground) Color.White else scheme.onPrimaryContainer
+    val natuneSeedColor = if (useNatuneBackground) rememberArtworkSeedColor(song.thumbnail) ?: scheme.primary else scheme.primary
     val artworkShape = if (settings.expressiveMiniPlayerCookieArtwork) currentSongArtworkShape() else CircleShape
     val marquee = rememberTrackMarquee(song.id, active, 3_000L)
     val layoutDirection = LocalLayoutDirection.current
@@ -145,10 +151,11 @@ fun ExpressiveMiniPlayer(
     val artworkMotionEnabled =
         settings.expressiveMiniPlayerCookieArtwork && settings.expressiveMiniPlayerShapeMotion &&
             artworkMotionScale > 0f && !rememberReducedMotion()
-    val artworkShapeRotation by rememberArtworkShapeRotation(
-        spinning = active && isPlaying,
-        motionEnabled = artworkMotionEnabled,
-    )
+    val artworkShapeRotation =
+        rememberArtworkShapeRotation(
+            spinning = active && isPlaying,
+            motionEnabled = artworkMotionEnabled,
+        )
     var dragOffsetX by remember { mutableFloatStateOf(0f) }
     val playLabel = playbackActionLabel ?: stringResource(if (isPlaying) Res.string.pause else Res.string.play)
     var isFocused by remember { mutableStateOf(false) }
@@ -211,6 +218,14 @@ fun ExpressiveMiniPlayer(
         elevation = 3.dp,
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 10.dp, end = 12.dp)) {
+            if (useNatuneBackground) {
+                NatuneMiniPlayerBackground(
+                    style = natuneMiniStyle,
+                    artworkUrl = song.previewThumbnailUrl,
+                    seedColor = natuneSeedColor,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
             val controlsMaxWidth = maxWidth * 0.5f
             Row(
                 modifier = Modifier.fillMaxWidth().height(ExpressiveMiniPlayerHeight),
@@ -227,7 +242,7 @@ fun ExpressiveMiniPlayer(
                         modifier =
                             Modifier
                                 .size(artworkSize)
-                                .graphicsLayer { rotationZ = artworkShapeRotation }
+                                .graphicsLayer { rotationZ = artworkShapeRotation.value }
                                 .clip(artworkShape)
                                 .then(
                                     if (settings.expressiveMiniPlayerArtworkPlayback) {
@@ -249,7 +264,7 @@ fun ExpressiveMiniPlayer(
                             modifier =
                                 Modifier
                                     .fillMaxSize()
-                                    .graphicsLayer { rotationZ = -artworkShapeRotation },
+                                    .graphicsLayer { rotationZ = -artworkShapeRotation.value },
                         ) {
                             AsyncImage(
                                 url = song.previewThumbnailUrl,

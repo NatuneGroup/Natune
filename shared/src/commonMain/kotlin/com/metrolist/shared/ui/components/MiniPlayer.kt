@@ -93,12 +93,14 @@ import com.metrolist.shared.model.isLive
 import com.metrolist.shared.model.isVideoSong
 import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.settings.MiniPlayerType
+import com.metrolist.shared.settings.NatuneMiniPlayerBackgroundStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.design.expressive.components.ExpressiveMiniPlayer
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.natune.player.NatuneMiniPlayerBackground
 import com.metrolist.shared.ui.theme.getGradientColors
 import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
 import com.metrolist.shared.ui.utils.artworkBlur
@@ -176,12 +178,17 @@ fun MiniPlayer(
     val useBlur = bgStyle == "BLURRED_ARTWORK" && song.thumbnail != null
     val useGradient = bgStyle == "GRADIENT"
     val baseSeedColor = MaterialTheme.colorScheme.primary
+    val natuneMiniStyle = Settings.shared.natuneMiniPlayerBackgroundStyle
+    val useNatuneBackground = natuneMiniStyle != NatuneMiniPlayerBackgroundStyle.THEME
+    val natuneSeedColor =
+        if (useNatuneBackground && active) rememberArtworkSeedColor(song.thumbnail) ?: baseSeedColor else baseSeedColor
     val artworkSeedColor = if (useGradient && active) rememberArtworkSeedColor(song.thumbnail) else null
     val effectiveSeedColor = artworkSeedColor ?: baseSeedColor
     val gradientColors = remember(effectiveSeedColor) { getGradientColors(effectiveSeedColor) }
 
     val backgroundColor = if (useSolidBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
-    val contentColor = if (useSolidBlack || useBlur || useGradient) Color.White else MaterialTheme.colorScheme.onSurface
+    val contentColor =
+        if (useSolidBlack || useBlur || useGradient || useNatuneBackground) Color.White else MaterialTheme.colorScheme.onSurface
     val secondaryContentColor = if (useBlur) contentColor else contentColor.copy(alpha = 0.7f)
     val buttonBorderColor = contentColor.copy(alpha = 0.25f)
 
@@ -254,6 +261,14 @@ fun MiniPlayer(
             ),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
+            if (useNatuneBackground) {
+                NatuneMiniPlayerBackground(
+                    style = natuneMiniStyle,
+                    artworkUrl = song.previewThumbnailUrl,
+                    seedColor = natuneSeedColor,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             if (useBlur) {
                 if (!supportsNativeBlur()) {
                     BlurredArtworkBackground(

@@ -1,0 +1,322 @@
+package com.metrolist.shared.settings
+
+/**
+ * Decodes a stored enum name strictly by exact name, falling back to [defaultValue].
+ */
+inline fun <reified E : Enum<E>> String?.toNatuneEnum(defaultValue: E): E = enumValues<E>().firstOrNull { it.name == this } ?: defaultValue
+
+/**
+ * All Natune Android player styles ported into shared KMP, preserving exact declaration order.
+ * METROLIST_KMP keeps Metrolist's built-in player available alongside all 17 Natune styles.
+ */
+enum class NatunePlayerDesignStyle {
+    V1,
+    V2,
+    V3,
+    V4,
+    V5,
+    V6,
+    V7,
+    V8,
+    V9,
+    APPLE_MUSIC,
+    V10,
+    BITCHORD,
+    TIKTOK,
+    SIMPMUSIC,
+    SPATIALFLOW,
+    LOOPER,
+    FLAMINGO,
+    METROLIST_KMP,
+    ;
+
+    companion object {
+        val Default: NatunePlayerDesignStyle = V4
+    }
+}
+
+/**
+ * Player three-dot and lyrics menu style. APPLE_MUSIC is default; MD3 is Material 3 Expressive.
+ */
+enum class NatunePlayerMenuStyle {
+    APPLE_MUSIC,
+    MD3,
+    ;
+
+    companion object {
+        val Default: NatunePlayerMenuStyle = APPLE_MUSIC
+    }
+}
+
+/** Preset status derived from independently chosen Natune surfaces. */
+enum class NatuneInterfaceStyle {
+    MATERIAL_EXPRESSIVE,
+    APPLE_MUSIC,
+    CUSTOM,
+}
+
+/** All 5 Natune bottom navigation bar styles. */
+enum class NatuneNavigationBarStyle {
+    DEFAULT,
+    FLOATING,
+    YUMA_PLAYER,
+    APPLE_MUSIC,
+    SUKISU,
+}
+
+enum class NatuneNavigationBarCompactBehavior {
+    ADAPTIVE,
+    ALWAYS_EXPANDED,
+    ALWAYS_COMPACT,
+}
+
+enum class NatuneSearchBarPosition {
+    TOP,
+    BOTTOM,
+}
+
+enum class NatuneMiniPlayerBackgroundStyle {
+    THEME,
+    GRADIENT,
+    GLOW,
+    FROSTED,
+    LIQUID_GLASS,
+}
+
+enum class NatuneLibraryStyle {
+    DEFAULT,
+    APPLE_MUSIC,
+}
+
+enum class NatuneAppFontPreference {
+    DEFAULT,
+    SYSTEM,
+    INTER,
+    CUSTOM,
+}
+
+/** All Natune Home UI feed designs. */
+enum class NatuneHomeScreenStyle {
+    EXPRESSIVE,
+    BITCHORD,
+    MUZO,
+    CLASSIC,
+    METROLIST,
+}
+
+/** Natune player backdrop visual styles. */
+enum class NatunePlayerBackgroundStyle {
+    GRADIENT,
+    BLUR,
+    BLUR_GRADIENT,
+    ANIMATED_GRADIENT,
+    MESH,
+    DEFAULT,
+    BLACK,
+    CUSTOM_IMAGE,
+}
+
+/** Natune player progress slider styles (DEFAULT uses stock Material 3 Slider). */
+enum class NatuneSliderStyle {
+    DEFAULT,
+    SQUIGGLY,
+    SLIM,
+    CAPSULE,
+    APPLE_MUSIC,
+    BITCHORD,
+    SPATIALFLOW,
+    LOOPER,
+}
+
+/** Natune lyrics renderer styles wired to Metrolist's LyricsRepository. */
+enum class NatuneLyricsRendererStyle {
+    ENHANCED,
+    V2,
+    APPLE_MUSIC,
+    ALTERNATE_SPOTIFY,
+    ALTERNATE_TIKTOK,
+    METROLIST,
+}
+
+/** Natune palette tonal style presets. */
+enum class NatunePaletteStyle {
+    TONAL_SPOT,
+    VIBRANT,
+    EXPRESSIVE,
+    CONTENT,
+    RAINBOW,
+    FRUIT_SALAD,
+    NEUTRAL,
+    MONOCHROME,
+    FIDELITY,
+    YUMA,
+}
+
+enum class LiquidGlassIntensity {
+    SUBTLE,
+    STANDARD,
+    VIVID,
+}
+
+object LiquidGlassTuningDefaults {
+    val intensity: LiquidGlassIntensity = LiquidGlassIntensity.STANDARD
+    const val REFRACTION_HEIGHT: Float = 0.30f
+    const val REFRACTION_AMOUNT: Float = 0.75f
+    const val BLUR_RADIUS: Float = 0.65f
+    const val TINT_OPACITY: Float = 1.40f
+    const val SHADOW_DEPTH: Float = 0.45f
+    const val DEPTH_3D: Boolean = true
+    const val CHROMATIC_ABERRATION: Boolean = true
+    const val BACKDROP_VIBRANCY: Boolean = true
+    const val ADAPTIVE_LUMINANCE: Boolean = true
+    const val TINT_OPACITY_MAX: Float = 2f
+}
+
+data class LiquidGlassTuningValues(
+    val intensity: LiquidGlassIntensity = LiquidGlassTuningDefaults.intensity,
+    val refractionHeightFraction: Float = LiquidGlassTuningDefaults.REFRACTION_HEIGHT,
+    val refractionAmountFraction: Float = LiquidGlassTuningDefaults.REFRACTION_AMOUNT,
+    val blurFraction: Float = LiquidGlassTuningDefaults.BLUR_RADIUS,
+    val tintFraction: Float = LiquidGlassTuningDefaults.TINT_OPACITY,
+    val shadowFraction: Float = LiquidGlassTuningDefaults.SHADOW_DEPTH,
+    val depth3D: Boolean = LiquidGlassTuningDefaults.DEPTH_3D,
+    val chromaticAberration: Boolean = LiquidGlassTuningDefaults.CHROMATIC_ABERRATION,
+    val backdropVibrancy: Boolean = LiquidGlassTuningDefaults.BACKDROP_VIBRANCY,
+    val adaptiveLuminance: Boolean = LiquidGlassTuningDefaults.ADAPTIVE_LUMINANCE,
+) {
+    private val presetRefraction: Float
+        get() =
+            when (intensity) {
+                LiquidGlassIntensity.SUBTLE -> 0.55f
+                LiquidGlassIntensity.STANDARD -> 1f
+                LiquidGlassIntensity.VIVID -> 1.45f
+            }
+
+    private val presetBlur: Float
+        get() =
+            when (intensity) {
+                LiquidGlassIntensity.SUBTLE -> 0.70f
+                LiquidGlassIntensity.STANDARD -> 1f
+                LiquidGlassIntensity.VIVID -> 1.30f
+            }
+
+    val refractionHeightFactor: Float
+        get() = relative(refractionHeightFraction, LiquidGlassTuningDefaults.REFRACTION_HEIGHT) * presetRefraction
+
+    val refractionAmountFactor: Float
+        get() = relative(refractionAmountFraction, LiquidGlassTuningDefaults.REFRACTION_AMOUNT) * presetRefraction
+
+    val blurFactor: Float
+        get() = relative(blurFraction, LiquidGlassTuningDefaults.BLUR_RADIUS) * presetBlur
+
+    val tintFactor: Float
+        get() = relative(tintFraction, LiquidGlassTuningDefaults.TINT_OPACITY)
+
+    val shadowFactor: Float
+        get() = relative(shadowFraction, LiquidGlassTuningDefaults.SHADOW_DEPTH)
+
+    val saturation: Float
+        get() = if (backdropVibrancy) 1.7f else 1.0f
+
+    companion object {
+        val STOCK = LiquidGlassTuningValues()
+
+        fun intensityOf(stored: String?): LiquidGlassIntensity =
+            LiquidGlassIntensity.entries.firstOrNull { it.name == stored } ?: LiquidGlassTuningDefaults.intensity
+
+        private fun relative(
+            value: Float,
+            default: Float,
+        ): Float = if (value.isFinite()) value.coerceAtLeast(0f) / default else 1f
+    }
+}
+
+fun Settings.currentLiquidGlassTuning(): LiquidGlassTuningValues =
+    LiquidGlassTuningValues(
+        intensity = LiquidGlassTuningValues.intensityOf(natuneLiquidGlassIntensity),
+        refractionHeightFraction = natuneLiquidGlassRefractionHeight,
+        refractionAmountFraction = natuneLiquidGlassRefractionAmount,
+        blurFraction = natuneLiquidGlassBlurRadius,
+        tintFraction = natuneLiquidGlassTintOpacity,
+        shadowFraction = natuneLiquidGlassShadowDepth,
+        depth3D = natuneLiquidGlassDepth3D,
+        chromaticAberration = natuneLiquidGlassChromaticAberration,
+        backdropVibrancy = natuneLiquidGlassBackdropVibrancy,
+        adaptiveLuminance = natuneLiquidGlassAdaptiveLuminance,
+    )
+
+fun Settings.resetLiquidGlassTuning() {
+    natuneLiquidGlassIntensity = LiquidGlassTuningDefaults.intensity.name
+    natuneLiquidGlassRefractionHeight = LiquidGlassTuningDefaults.REFRACTION_HEIGHT
+    natuneLiquidGlassRefractionAmount = LiquidGlassTuningDefaults.REFRACTION_AMOUNT
+    natuneLiquidGlassBlurRadius = LiquidGlassTuningDefaults.BLUR_RADIUS
+    natuneLiquidGlassTintOpacity = LiquidGlassTuningDefaults.TINT_OPACITY
+    natuneLiquidGlassShadowDepth = LiquidGlassTuningDefaults.SHADOW_DEPTH
+    natuneLiquidGlassDepth3D = LiquidGlassTuningDefaults.DEPTH_3D
+    natuneLiquidGlassChromaticAberration = LiquidGlassTuningDefaults.CHROMATIC_ABERRATION
+    natuneLiquidGlassBackdropVibrancy = LiquidGlassTuningDefaults.BACKDROP_VIBRANCY
+    natuneLiquidGlassAdaptiveLuminance = LiquidGlassTuningDefaults.ADAPTIVE_LUMINANCE
+}
+
+/**
+ * Coordinates the atomic Natune Apple Music preset vs independent surface switches.
+ */
+fun Settings.applyNatuneInterfaceStyle(style: NatuneInterfaceStyle) {
+    if (style == NatuneInterfaceStyle.CUSTOM || currentNatuneInterfaceStyle() == style) return
+    val enabled = style == NatuneInterfaceStyle.APPLE_MUSIC
+    val currentPlayer = natunePlayerDesignStyle
+    val currentNav = natuneNavigationBarStyle
+    natuneAppleMusicExperience = enabled
+    natuneLibraryStyle = if (enabled) NatuneLibraryStyle.APPLE_MUSIC else NatuneLibraryStyle.DEFAULT
+    natuneAppleMusicMenus = enabled
+    natuneAppleMusicMenusChosen = true
+    natunePlayerMenuStyle = if (enabled) NatunePlayerMenuStyle.APPLE_MUSIC else NatunePlayerMenuStyle.MD3
+    natuneAppleMusicSearchBar = enabled
+    natuneAppleMusicPalette = enabled
+
+    if (enabled) {
+        if (currentPlayer != NatunePlayerDesignStyle.APPLE_MUSIC) {
+            natuneStyleBeforeAppleMusic = currentPlayer.name
+        }
+        if (currentNav != NatuneNavigationBarStyle.APPLE_MUSIC) {
+            natuneNavStyleBeforeAppleMusic = currentNav.name
+        }
+        natunePlayerDesignStyle = NatunePlayerDesignStyle.APPLE_MUSIC
+        natuneNavigationBarStyle = NatuneNavigationBarStyle.APPLE_MUSIC
+    } else {
+        if (currentPlayer == NatunePlayerDesignStyle.APPLE_MUSIC) {
+            val restored = natuneStyleBeforeAppleMusic.toNatuneEnum(NatunePlayerDesignStyle.Default)
+            natunePlayerDesignStyle =
+                if (restored == NatunePlayerDesignStyle.APPLE_MUSIC) NatunePlayerDesignStyle.Default else restored
+        }
+        if (currentNav == NatuneNavigationBarStyle.APPLE_MUSIC) {
+            val restored = natuneNavStyleBeforeAppleMusic.toNatuneEnum(NatuneNavigationBarStyle.DEFAULT)
+            natuneNavigationBarStyle =
+                if (restored == NatuneNavigationBarStyle.APPLE_MUSIC) NatuneNavigationBarStyle.DEFAULT else restored
+        }
+    }
+}
+
+fun Settings.setNatunePlayerMenuStyle(style: NatunePlayerMenuStyle) {
+    natunePlayerMenuStyle = style
+    natuneAppleMusicMenus = style == NatunePlayerMenuStyle.APPLE_MUSIC
+    natuneAppleMusicMenusChosen = true
+}
+
+fun Settings.currentNatuneInterfaceStyle(): NatuneInterfaceStyle {
+    val chosenMenus = if (natuneAppleMusicMenusChosen) natunePlayerMenuStyle == NatunePlayerMenuStyle.APPLE_MUSIC else null
+    val surfaces =
+        listOfNotNull(
+            natunePlayerDesignStyle == NatunePlayerDesignStyle.APPLE_MUSIC,
+            natuneLibraryStyle == NatuneLibraryStyle.APPLE_MUSIC,
+            natuneNavigationBarStyle == NatuneNavigationBarStyle.APPLE_MUSIC,
+            chosenMenus,
+            natuneAppleMusicSearchBar,
+            natuneAppleMusicPalette,
+        )
+    return when {
+        surfaces.all { it } -> NatuneInterfaceStyle.APPLE_MUSIC
+        surfaces.none { it } -> NatuneInterfaceStyle.MATERIAL_EXPRESSIVE
+        else -> NatuneInterfaceStyle.CUSTOM
+    }
+}

@@ -269,7 +269,7 @@ fun SongListItem(
     val subtitleColor = colors.subtitle
     val linkColor = colors.link
     val artworkShape = animatedCurrentSongArtworkShape(isCurrent, gridCellShape())
-    val artworkRotation by rememberCurrentSongArtworkRotation(isCurrent, isPlaying)
+    val artworkRotation = rememberCurrentSongArtworkRotation(isCurrent, isPlaying)
     val numberedArtwork = index != null && !showThumbnail && leadingContent == null
     Row(
         modifier =
@@ -332,7 +332,7 @@ fun SongListItem(
                 modifier =
                     Modifier
                         .squareArtworkSlot(if (numberedArtwork) 36.dp else 48.dp, if (isCurrent) 1f else song.previewAspectRatio)
-                        .graphicsLayer { rotationZ = artworkRotation }
+                        .graphicsLayer { rotationZ = artworkRotation.value }
                         .clip(artworkShape)
                         .background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
@@ -341,7 +341,7 @@ fun SongListItem(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .graphicsLayer { rotationZ = -artworkRotation },
+                            .graphicsLayer { rotationZ = -artworkRotation.value },
                     contentAlignment = Alignment.Center,
                 ) {
                     AsyncImage(
@@ -812,14 +812,14 @@ fun YTListItem(
                 currentSong,
                 if (item is ArtistItem) artistArtworkShape(item.id) else gridCellShape(),
             )
-        val artworkRotation by rememberCurrentSongArtworkRotation(currentSong, isPlaying)
+        val artworkRotation = rememberCurrentSongArtworkRotation(currentSong, isPlaying)
 
         Box(
             modifier =
                 Modifier
                     .then(pageArtwork?.modifier(uiEnhanced(ThumbnailCornerRadius, 12.dp)) ?: Modifier)
                     .squareArtworkSlot(48.dp, if (currentSong) 1f else item.thumbnailAspectRatio)
-                    .graphicsLayer { rotationZ = artworkRotation }
+                    .graphicsLayer { rotationZ = artworkRotation.value }
                     .clip(shape)
                     .background(MaterialTheme.colorScheme.secondaryContainer),
             contentAlignment = Alignment.Center,
@@ -828,7 +828,7 @@ fun YTListItem(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .graphicsLayer { rotationZ = -artworkRotation },
+                        .graphicsLayer { rotationZ = -artworkRotation.value },
                 contentAlignment = Alignment.Center,
             ) {
                 if (item is PlaylistItem) {
@@ -1193,13 +1193,13 @@ fun Artwork(
     isPlaying: Boolean = false,
 ) {
     val artworkShape = animatedCurrentSongArtworkShape(isCurrent, shape)
-    val artworkRotation by rememberCurrentSongArtworkRotation(isCurrent, isPlaying)
+    val artworkRotation = rememberCurrentSongArtworkRotation(isCurrent, isPlaying)
     Box(modifier) {
         Box(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .graphicsLayer { rotationZ = artworkRotation }
+                    .graphicsLayer { rotationZ = artworkRotation.value }
                     .clip(artworkShape)
                     .background(MaterialTheme.colorScheme.secondaryContainer),
             contentAlignment = Alignment.Center,
@@ -1208,7 +1208,7 @@ fun Artwork(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .graphicsLayer { rotationZ = -artworkRotation },
+                        .graphicsLayer { rotationZ = -artworkRotation.value },
                 contentAlignment = Alignment.Center,
             ) {
                 if (cover != null) {

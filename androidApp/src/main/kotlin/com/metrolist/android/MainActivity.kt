@@ -3,8 +3,11 @@ package com.metrolist.android
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.os.Trace
 import android.util.Log
@@ -74,6 +77,7 @@ import com.metrolist.shared.state.applyContentRegion
 import com.metrolist.shared.ui.LocalIsInPipMode
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.theme.appearanceDensity
+import com.metrolist.shared.ui.utils.applyHighestRefreshRate
 import com.metrolist.shared.youtube.playback.AndroidTokenProvider
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import com.metrolist.shared.youtube.playback.StreamResolver
@@ -102,18 +106,18 @@ internal class NavigationRestorationViewModel(
 
 class MainActivity : ComponentActivity() {
     companion object {
-        const val ACTION_SEARCH = "com.metrolist.music.action.SEARCH"
-        const val ACTION_PLAYLIST_IMPORT = "com.metrolist.music.action.PLAYLIST_IMPORT"
+        const val ACTION_SEARCH = "app.natune.action.SEARCH"
+        const val ACTION_PLAYLIST_IMPORT = "app.natune.action.PLAYLIST_IMPORT"
         const val EXTRA_IMPORT_RESULT_MESSAGE = "import_result_message"
-        const val ACTION_DOWNLOADS = "com.metrolist.music.action.DOWNLOADS"
-        const val ACTION_LISTEN_TOGETHER = "com.metrolist.music.action.LISTEN_TOGETHER"
-        const val ACTION_LIBRARY = "com.metrolist.music.action.LIBRARY"
-        const val ACTION_UPDATES = "com.metrolist.music.action.UPDATES"
-        const val ACTION_LOGIN = "com.metrolist.music.action.LOGIN"
-        const val ACTION_BACKUP_RESTORE = "com.metrolist.music.action.BACKUP_RESTORE"
-        const val ACTION_RECOGNITION = "com.metrolist.music.action.RECOGNITION"
-        const val ACTION_LASTFM = "com.metrolist.music.action.LASTFM"
-        const val ACTION_OPEN_WIDGET_TARGET = "com.metrolist.music.action.OPEN_WIDGET_TARGET"
+        const val ACTION_DOWNLOADS = "app.natune.action.DOWNLOADS"
+        const val ACTION_LISTEN_TOGETHER = "app.natune.action.LISTEN_TOGETHER"
+        const val ACTION_LIBRARY = "app.natune.action.LIBRARY"
+        const val ACTION_UPDATES = "app.natune.action.UPDATES"
+        const val ACTION_LOGIN = "app.natune.action.LOGIN"
+        const val ACTION_BACKUP_RESTORE = "app.natune.action.BACKUP_RESTORE"
+        const val ACTION_RECOGNITION = "app.natune.action.RECOGNITION"
+        const val ACTION_LASTFM = "app.natune.action.LASTFM"
+        const val ACTION_OPEN_WIDGET_TARGET = "app.natune.action.OPEN_WIDGET_TARGET"
         const val EXTRA_WIDGET_TARGET_TYPE = "widget_target_type"
         const val EXTRA_WIDGET_TARGET_ID = "widget_target_id"
     }
@@ -162,15 +166,30 @@ class MainActivity : ComponentActivity() {
             recovery.capture(error)
         }
         super.onCreate(savedInstanceState)
+        preferHighestRefreshRate()
+        displayManager?.registerDisplayListener(refreshRateDisplayListener, Handler(Looper.getMainLooper()))
         lifecycleScope.launch {
             recovery.report.collect { id -> if (id != null) showStartupRecovery() }
         }
         recovery.run { initializeActivity(savedInstanceState) }
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        preferHighestRefreshRate()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        preferHighestRefreshRate()
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) showStartupRecovery()
+        if (hasFocus) {
+            preferHighestRefreshRate()
+            showStartupRecovery()
+        }
     }
 
     private fun showStartupRecovery() {
@@ -357,6 +376,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        displayManager?.unregisterDisplayListener(refreshRateDisplayListener)
         endStartupTrace()
         super.onDestroy()
     }
@@ -396,6 +416,25 @@ class MainActivity : ComponentActivity() {
             if (error !is CancellationException) app.recovery.capture(error)
             false
         }
+    }
+
+    private val displayManager by lazy(LazyThreadSafetyMode.NONE) {
+        getSystemService(DisplayManager::class.java)
+    }
+
+    private val refreshRateDisplayListener =
+        object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) = Unit
+
+            override fun onDisplayRemoved(displayId: Int) = Unit
+
+            override fun onDisplayChanged(displayId: Int) {
+                preferHighestRefreshRate()
+            }
+        }
+
+    private fun preferHighestRefreshRate() {
+        applyHighestRefreshRate(this)
     }
 
     private fun consumeDiscordCallback(callback: Intent) {

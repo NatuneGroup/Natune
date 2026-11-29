@@ -61,7 +61,7 @@ import com.metrolist.shared.ui.utils.toPolygonShape
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.ceil
-import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration
 
 internal const val OVERLAY_SCRIM_ALPHA = 0.6f
 
@@ -141,12 +141,11 @@ internal fun rememberArtworkShapeRotation(
         }
         visualWork.collectLatest { visible ->
             if (!visible) return@collectLatest
-            // Stepped on the shared playback clock: a display-rate spin repaints the whole queue
-            // list, including its shader blur, on every frame.
+            // Display-rate rotation without triggering composition reads (callers read state.value inside graphicsLayer).
             val origin = withFrameMillis { it } - (angle.value % 360f / 360f * CURRENT_SONG_ARTWORK_ROTATION_CYCLE_MILLIS).toLong()
             var frameMillis = 0L
             while (true) {
-                withPlaybackAnimationFrame(50.milliseconds) { frameMillis = it }
+                withPlaybackAnimationFrame(Duration.ZERO) { frameMillis = it }
                 angle.snapTo(
                     (frameMillis - origin).mod(CURRENT_SONG_ARTWORK_ROTATION_CYCLE_MILLIS) * 360f /
                         CURRENT_SONG_ARTWORK_ROTATION_CYCLE_MILLIS,

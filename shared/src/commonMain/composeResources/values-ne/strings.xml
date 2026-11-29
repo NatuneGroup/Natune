@@ -387,7 +387,6 @@
     <string name="lyrics_provider_lrclib_description">समुदायिक डाटाबेसमा लाइन-सिंक गरिएका वा साधारण लिरिक्सहरू</string>
     <string name="lyrics_provider_kugou_description">अवधि मिलानसहितको लाइन-सिंक गरिएको LRC, विशेषगरी चिनियाँ र एसियाली संगीतका लागि उपयोगी</string>
     <string name="lyrics_provider_paxsenix_description">Apple Music मा खोजी गरेर शब्द-सिंक गरिएका लिरिक्स, ब्याकग्राउन्ड भोकलहरू र ट्रान्सलिटरेसनहरू प्राप्त गर्छ</string>
-    <string name="lyrics_provider_lyrics_plus_description">शब्द वा लाइन टाइमिङ, गायकका भूमिका, ब्याकग्राउन्ड भोकलहरू र ट्रान्सलिटरेसनसहितको बहु-ब्याकइन्ड स्रोत</string>
     <string name="lyrics_provider_unknown_description">अतिरिक्त लिरिक स्रोत</string>
     <string name="lyrics_text_position_left">बायाँ</string>
     <string name="lyrics_text_position_center">बिच</string>

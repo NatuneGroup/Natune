@@ -393,7 +393,6 @@
     <string name="lyrics_provider_lrclib_description">Base de datos comunitaria con letras sincronizadas por línea o simples</string>
     <string name="lyrics_provider_kugou_description">LRC sincronizado por línea con coincidencia por duración, especialmente útil para música china y asiática</string>
     <string name="lyrics_provider_paxsenix_description">Busca en Apple Music y obtiene letras sincronizadas, coros y transcripciones</string>
-    <string name="lyrics_provider_lyrics_plus_description">Fuente multi-backend con sincronización por palabra o línea, roles de cantante, voces de fondo y transliteraciones</string>
     <string name="lyrics_provider_unknown_description">Fuente adicional de letras</string>
     <string name="lyrics_text_position_left">Izquierda</string>
     <string name="lyrics_text_position_center">Centro</string>

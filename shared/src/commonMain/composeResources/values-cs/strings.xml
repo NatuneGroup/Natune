@@ -404,7 +404,6 @@
     <string name="lyrics_provider_lrclib_description">Komunitní databáze s textem skladeb synchronizovaným po řádcích nebo v čisté textové podobě</string>
     <string name="lyrics_provider_kugou_description">Texty ve formátu LRC synchonizované po řádcích s odpovídající délkou skladeb, vhodné zejména pro čínskou a asijskou hudbu</string>
     <string name="lyrics_provider_paxsenix_description">Paxsenix vyhledává na Apple Music a stahuje texty skladeb synchronizované po slovech, doprovodné vokály a přepisy</string>
-    <string name="lyrics_provider_lyrics_plus_description">Vícezdrojový poskytovatel s časováním slov či řádků, rolemi zpěváků, doprovodnými vokály a přepisy</string>
     <string name="lyrics_provider_unknown_description">Další zdroj textů skladeb</string>
     <string name="lyrics_text_position_left">Vlevo</string>
     <string name="lyrics_text_position_center">Uprostřed</string>

@@ -796,7 +796,6 @@
     <string name="lyrics_provider_lrcred_description">Cơ sở dữ liệu lời bài hát theo dòng và từng từ, có mốc thời gian hoặc tự động đồng bộ</string>
     <string name="lyrics_provider_kugou_description">LRC đồng bộ theo dòng, khớp theo thời lượng, đặc biệt hữu ích cho nhạc Trung Quốc và châu Á</string>
     <string name="lyrics_provider_paxsenix_description">Paxsenix tìm trên Apple Music và lấy lời đồng bộ theo từ, giọng bè và phiên âm</string>
-    <string name="lyrics_provider_lyrics_plus_description">Nguồn đa dịch vụ với thời gian theo từ hoặc theo dòng, vai trò ca sĩ, giọng bè và phiên âm</string>
     <string name="lyrics_provider_unknown_description">Nguồn lời bài hát bổ sung</string>
     <string name="lyrics_respect_agent_positioning">Căn lời bài hát theo ca sĩ</string>
     <string name="lyrics_respect_agent_positioning_desc">Dùng vai trò ca sĩ để căn các dòng lời, kể cả giọng bè</string>

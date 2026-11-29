@@ -1,5 +1,6 @@
 package com.metrolist.shared.model
 
+import com.metrolist.shared.modules.mochyLyricsProviderLabel
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -117,18 +118,8 @@ data class MlxDocument(
 
 fun lyricsProviderLabel(
     provider: String?,
-    document: MlxDocument?,
-): String? =
-    if (provider.equals("Lyprio", ignoreCase = true)) {
-        document
-            ?.meta
-            ?.subprovider
-            ?.takeIf(String::isNotBlank)
-            ?.let { "$provider/$it" }
-            ?: provider
-    } else {
-        provider
-    }
+    document: MlxDocument? = null,
+): String? = provider?.let { mochyLyricsProviderLabel(it) ?: it }
 
 fun lyricsProviderUrl(
     provider: String?,
@@ -170,8 +161,7 @@ private fun isUnisonLyrics(
     lyricSource: String?,
 ): Boolean =
     provider.equals("Unison", ignoreCase = true) ||
-        provider.equals("Lyprio/UNISON", ignoreCase = true) ||
-        (provider?.substringBefore('/').equals("Lyprio", ignoreCase = true) && lyricSource.equals("Unison", ignoreCase = true))
+        lyricSource.equals("Unison", ignoreCase = true)
 
 private val UNISON_VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
 private val UNISON_CURATOR_ID = Regex("[A-Za-z0-9][A-Za-z0-9._~-]*")
@@ -214,7 +204,7 @@ val LyricsProvider.supportedTimingKinds: Set<LyricsTimingKind>
                 setOf(LyricsTimingKind.LINE_SYNCED, LyricsTimingKind.UNSYNCED)
             }
 
-            LyricsProvider.USER, LyricsProvider.LYPRIO, LyricsProvider.UNISON -> {
+            LyricsProvider.USER, LyricsProvider.UNISON -> {
                 setOf(LyricsTimingKind.LINE_SYNCED, LyricsTimingKind.WORD_SYNCED, LyricsTimingKind.UNSYNCED)
             }
 

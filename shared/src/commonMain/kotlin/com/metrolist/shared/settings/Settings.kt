@@ -1011,6 +1011,96 @@ class Settings(
     var savedWidth by preference(1080)
     var savedHeight by preference(720)
 
+    // Mochy Modules & Settings UI
+    var mochyModulesStateJson by preference(MochyModulesStateJsonKey, "")
+    var mochyModulesCatalogUrl by preference(MochyModulesCatalogUrlKey, "")
+    var hideSettingsDescriptions by preference(HideSettingsDescriptionsKey, false)
+    var mochyProfilePhotoUri by preference(MochyProfilePhotoUriKey, "")
+
+    // Natune Presentation, Interface & Theme
+    var natunePlayerDesignStyle by preference(NatunePlayerDesignStyleKey, NatunePlayerDesignStyle.Default)
+    var natunePlayerMenuStyle by preference(NatunePlayerMenuStyleKey, NatunePlayerMenuStyle.Default)
+    var natuneAppleMusicExperience by preference(NatuneAppleMusicExperienceKey, false)
+    var natuneAppleMusicMenus by preference(NatuneAppleMusicMenusKey, false)
+    var natuneAppleMusicMenusChosen by preference(NatuneAppleMusicMenusChosenKey, false)
+    var natuneAppleMusicSearchBar by preference(NatuneAppleMusicSearchBarKey, false)
+    var natuneAppleMusicPalette by preference(NatuneAppleMusicPaletteKey, false)
+    var natuneStyleBeforeAppleMusic by preference(NatuneStyleBeforeAppleMusicKey, NatunePlayerDesignStyle.Default.name)
+    var natuneNavStyleBeforeAppleMusic by preference(NatuneNavStyleBeforeAppleMusicKey, NatuneNavigationBarStyle.DEFAULT.name)
+    var natuneNavigationBarStyle by preference(NatuneNavigationBarStyleKey, NatuneNavigationBarStyle.FLOATING)
+    var natuneNavigationBarCompactBehavior by preference(
+        NatuneNavigationBarCompactBehaviorKey,
+        NatuneNavigationBarCompactBehavior.ADAPTIVE,
+    )
+    var natuneNavigationBarHeight by preference(NatuneNavigationBarHeightKey, 64f)
+    var natuneNavigationBarWidth by preference(NatuneNavigationBarWidthKey, 1.0f)
+    var natuneNavigationBarCornerRadius by preference(NatuneNavigationBarCornerRadiusKey, 32f)
+    var natuneNavigationBarIconSize by preference(NatuneNavigationBarIconSizeKey, 24f)
+    var natuneNavigationBarShowLabels by preference(NatuneNavigationBarShowLabelsKey, true)
+    var natuneSearchBarPosition by preference(NatuneSearchBarPositionKey, NatuneSearchBarPosition.TOP)
+    var natuneLibraryStyle by preference(NatuneLibraryStyleKey, NatuneLibraryStyle.DEFAULT)
+    var natuneAppFont by preference(NatuneAppFontKey, NatuneAppFontPreference.DEFAULT)
+    var natuneHomeScreenStyle by preference(NatuneHomeScreenStyleKey, NatuneHomeScreenStyle.EXPRESSIVE)
+    var natuneHomeShowQuickPicks by preference(NatuneHomeShowQuickPicksKey, true)
+    var natuneHomeShowSpeedDial by preference(NatuneHomeShowSpeedDialKey, true)
+    var natuneHomeShowHeroCard by preference(NatuneHomeShowHeroCardKey, true)
+    var natuneHomeShowMoodChips by preference(NatuneHomeShowMoodChipsKey, true)
+    var natuneHomeShowGreeting by preference(NatuneHomeShowGreetingKey, true)
+    var natuneHomeGreetingText by preference(NatuneHomeGreetingTextKey, "")
+    var natunePaletteStyle by preference(NatunePaletteStyleKey, NatunePaletteStyle.TONAL_SPOT)
+    var natuneYumaThemeEnabled by preference(NatuneYumaThemeEnabledKey, false)
+    var natuneDarkThemeBrightness by preference(NatuneDarkThemeBrightnessKey, 0f)
+
+    // Natune Liquid Glass Tuning
+    var natuneLiquidGlassEnabled by preference(NatuneLiquidGlassEnabledKey, true)
+    var natuneLiquidGlassIntensity by preference(NatuneLiquidGlassIntensityKey, LiquidGlassTuningDefaults.intensity.name)
+    var natuneLiquidGlassRefractionHeight by preference(NatuneLiquidGlassRefractionHeightKey, LiquidGlassTuningDefaults.REFRACTION_HEIGHT)
+    var natuneLiquidGlassRefractionAmount by preference(NatuneLiquidGlassRefractionAmountKey, LiquidGlassTuningDefaults.REFRACTION_AMOUNT)
+    var natuneLiquidGlassBlurRadius by preference(NatuneLiquidGlassBlurRadiusKey, LiquidGlassTuningDefaults.BLUR_RADIUS)
+    var natuneLiquidGlassTintOpacity by preference(NatuneLiquidGlassTintOpacityKey, LiquidGlassTuningDefaults.TINT_OPACITY)
+    var natuneLiquidGlassShadowDepth by preference(NatuneLiquidGlassShadowDepthKey, LiquidGlassTuningDefaults.SHADOW_DEPTH)
+    var natuneLiquidGlassDepth3D by preference(NatuneLiquidGlassDepth3DKey, LiquidGlassTuningDefaults.DEPTH_3D)
+    var natuneLiquidGlassChromaticAberration by preference(
+        NatuneLiquidGlassChromaticAberrationKey,
+        LiquidGlassTuningDefaults.CHROMATIC_ABERRATION,
+    )
+    var natuneLiquidGlassBackdropVibrancy by preference(
+        NatuneLiquidGlassBackdropVibrancyKey,
+        LiquidGlassTuningDefaults.BACKDROP_VIBRANCY,
+    )
+    var natuneLiquidGlassAdaptiveLuminance by preference(
+        NatuneLiquidGlassAdaptiveLuminanceKey,
+        LiquidGlassTuningDefaults.ADAPTIVE_LUMINANCE,
+    )
+
+    // Natune Player & Mini Player Visuals
+    var natunePlayerBackgroundStyle by preference(NatunePlayerBackgroundStyleKey, NatunePlayerBackgroundStyle.ANIMATED_GRADIENT)
+    var natunePlayerSliderStyle by preference(NatunePlayerSliderStyleKey, NatuneSliderStyle.DEFAULT)
+    var natunePlayerArtworkCornerRadius by preference(NatunePlayerArtworkCornerRadiusKey, 20f)
+    var natunePlayerShowAudioQualityBadge by preference(NatunePlayerShowAudioQualityBadgeKey, true)
+    var natunePlayerShowNextUpHint by preference(NatunePlayerShowNextUpHintKey, true)
+    var natunePlayerShowLyricsButton by preference(NatunePlayerShowLyricsButtonKey, true)
+    var natunePlayerAodEnabled by preference(NatunePlayerAodEnabledKey, false)
+    var natunePlayerAodBrightness by preference(NatunePlayerAodBrightnessKey, 0.35f)
+    var natunePlayerVinylSpin by preference(NatunePlayerVinylSpinKey, true)
+    var natuneMiniPlayerBackgroundStyle by preference(
+        NatuneMiniPlayerBackgroundStyleKey,
+        NatuneMiniPlayerBackgroundStyle.LIQUID_GLASS,
+    )
+    var natuneMiniPlayerShowSwipeHint by preference(NatuneMiniPlayerShowSwipeHintKey, true)
+
+    // Natune Lyrics Visuals & AI/Romanization Controls
+    var natuneLyricsRendererStyle by preference(NatuneLyricsRendererStyleKey, NatuneLyricsRendererStyle.ENHANCED)
+    var natuneLyricsWordByWordEnabled by preference(NatuneLyricsWordByWordEnabledKey, true)
+    var natuneLyricsBlurInactive by preference(NatuneLyricsBlurInactiveKey, true)
+    var natuneLyricsGlowActive by preference(NatuneLyricsGlowActiveKey, true)
+    var natuneLyricsFontSize by preference(NatuneLyricsFontSizeKey, 24f)
+    var natuneLyricsLineSpacing by preference(NatuneLyricsLineSpacingKey, 1.35f)
+    var natuneLyricsCenterAligned by preference(NatuneLyricsCenterAlignedKey, false)
+    var natuneLyricsShowRomanization by preference(NatuneLyricsShowRomanizationKey, true)
+    var natuneLyricsShowTranslation by preference(NatuneLyricsShowTranslationKey, true)
+    var natuneLyricsShareCardDark by preference(NatuneLyricsShareCardDarkKey, true)
+
     // Read these non-reactive payloads on demand to avoid retaining a second copy in Compose state.
     private fun blobPreference(key: String): ReadWriteProperty<Settings, String> {
         settingTypes[key] = SettingType.STRING

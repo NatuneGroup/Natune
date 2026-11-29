@@ -395,7 +395,6 @@
     <string name="lyrics_provider_lrclib_description">Bază de date comunitară cu versuri sincronizate după rânduri sau simple</string>
     <string name="lyrics_provider_kugou_description">LRC sincronizat după rânduri cu potrivirea duratelor, util în special pentru muzica chinezească și asiatică</string>
     <string name="lyrics_provider_paxsenix_description">Paxsenix caută pe Apple Music și preia versuri sincronizate la nivel de cuvânt, voci de fundal și transliterări</string>
-    <string name="lyrics_provider_lyrics_plus_description">Sursă multi-backend cu sincronizare după cuvinte sau rânduri, rolurile cântăreților, voci de fundal și transliterări</string>
     <string name="lyrics_provider_unknown_description">Sursă adițională pentru versuri</string>
     <string name="lyrics_text_position_left">Stânga</string>
     <string name="lyrics_text_position_center">Centru</string>

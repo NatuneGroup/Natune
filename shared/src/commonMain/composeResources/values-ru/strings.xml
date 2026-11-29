@@ -403,7 +403,6 @@
     <string name="lyrics_provider_lrclib_description">База данных сообщества с синхронизированными по строкам или обычными текстами песен</string>
     <string name="lyrics_provider_kugou_description">LRC с синхронизацией по строкам и сопоставлением длительности, особенно полезен для китайской и азиатской музыки</string>
     <string name="lyrics_provider_paxsenix_description">Ищет в Apple Music и получает тексты песен с пословной синхронизацией, бэк-вокалом и транслитерациями</string>
-    <string name="lyrics_provider_lyrics_plus_description">Источник с несколькими бэкендами с таймингом по словам или строкам, ролями певцов, бэк-вокалом и транслитерациями</string>
     <string name="lyrics_provider_unknown_description">Дополнительный источник текста песен</string>
     <string name="lyrics_text_position_left">Слева</string>
     <string name="lyrics_text_position_center">По центру</string>

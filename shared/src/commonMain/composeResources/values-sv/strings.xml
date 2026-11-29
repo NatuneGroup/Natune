@@ -383,7 +383,6 @@
     <string name="lyrics_provider_lrclib_description">Gemenskapsdriven databas med radssynkroniserad eller vanlig låttext</string>
     <string name="lyrics_provider_kugou_description">Radsynkroniserad LRC med matchad längd, särskilt användbart för kinesisk och asiatisk musik</string>
     <string name="lyrics_provider_paxsenix_description">Söker i Apple Music och hämtar ordssynkroniserad låttext, bakgrundssång och translittereringar</string>
-    <string name="lyrics_provider_lyrics_plus_description">Källa med stöd för flera backend-system, inklusive tidsangivelser för ord eller rader, sångarroller, bakgrundssång och translittereringar</string>
     <string name="lyrics_provider_unknown_description">Ytterligare källa till sångtexten</string>
     <string name="lyrics_text_position_left">Vänster</string>
     <string name="lyrics_text_position_center">Mitten</string>
