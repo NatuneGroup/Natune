@@ -71,6 +71,8 @@ import com.metrolist.shared.generated.resources.natune_liquid_glass_refraction_a
 import com.metrolist.shared.generated.resources.natune_liquid_glass_refraction_height
 import com.metrolist.shared.generated.resources.natune_liquid_glass_reset
 import com.metrolist.shared.generated.resources.natune_liquid_glass_shadow
+import com.metrolist.shared.generated.resources.natune_liquid_glass_tint
+import com.metrolist.shared.generated.resources.natune_liquid_glass_title
 import com.metrolist.shared.generated.resources.natune_liquid_glass_vibrancy
 import com.metrolist.shared.generated.resources.natune_lyrics_blur_inactive
 import com.metrolist.shared.generated.resources.natune_lyrics_center
