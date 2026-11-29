@@ -421,7 +421,6 @@
     <string name="lyrics_display">Affichage</string>
     <string name="lyrics_provider_lrclib_description">Base de données communautaire avec des paroles simples ou synchronisées ligne par ligne</string>
     <string name="lyrics_provider_paxsenix_description">Recherche dans Apple Music et récupère les paroles synchronisées mot par mot, les voix de fond, et les transcriptions</string>
-    <string name="lyrics_provider_lyrics_plus_description">Source multi-backend avec des paroles synchronisées mot par mot ou ligne par ligne, les rôles des chanteurs, les voix de fond, et les transcriptions</string>
     <string name="lyrics_show_on_player">Afficher dans le lecteur</string>
     <string name="lyrics_respect_agent_positioning_desc">Aligne les paroles selon le rôle du chanteur (ex. voix de fond)</string>
     <string name="lyrics_behavior">Comportement des paroles</string>

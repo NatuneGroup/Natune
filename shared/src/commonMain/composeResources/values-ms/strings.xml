@@ -367,7 +367,6 @@
     <string name="lyrics_provider_lrclib_description">Pangkalan data komuniti dengan lirik yang disegerakkan baris atau biasa</string>
     <string name="lyrics_provider_kugou_description">LRC yang disegerakkan baris dengan padanan tempoh, amat berguna untuk muzik Cina dan Asia</string>
     <string name="lyrics_provider_paxsenix_description">Mencari dalam Apple Music dan mendapatkan semula lirik, vokal latar dan transliterasi yang disegerakkan perkataan</string>
-    <string name="lyrics_provider_lyrics_plus_description">Sumber berbilang bahagian belakang dengan pemasaan perkataan atau baris, peranan penyanyi, vokal latar dan transliterasi</string>
     <string name="lyrics_provider_unknown_description">Sumber lirik tambahan</string>
     <string name="lyrics_text_position_left">Kiri</string>
     <string name="lyrics_text_position_center">Pusat</string>

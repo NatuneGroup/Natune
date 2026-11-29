@@ -381,7 +381,6 @@
     <string name="lyrics_provider_lrclib_description">Yhteisön tekemä tietokanta riveihin synkronoituja tai synkronoimattomia sanoituksia</string>
     <string name="lyrics_provider_kugou_description">Riveihin synkronoituja LRC-tiedostoja kestotiedoilla, erityisen hyödyllinen kiinalaiselle/aasialaiselle musiikille</string>
     <string name="lyrics_provider_paxsenix_description">Paxsenix hakee Apple Musicista sanoihin synkronoituja sanoituksia, taustalaulua ja translitterointeja</string>
-    <string name="lyrics_provider_lyrics_plus_description">Useamman palvelun lähde sanoihin tai riveihin synkronoituna, laulajien rooleilla, taustalaululla ja translitteroinneilla</string>
     <string name="lyrics_provider_unknown_description">Muut sanoituslähteet</string>
     <string name="lyrics_text_position_left">Vasen</string>
     <string name="lyrics_text_position_center">Keskellä</string>

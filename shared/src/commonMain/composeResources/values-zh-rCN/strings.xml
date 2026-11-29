@@ -348,7 +348,6 @@
     <string name="lyrics_provider_lrclib_description">包含逐行同步或普通歌词的社区数据库</string>
     <string name="lyrics_provider_kugou_description">带时长匹配的逐行同步 LRC，尤其适用于中文和亚洲音乐</string>
     <string name="lyrics_provider_paxsenix_description">搜索 Apple Music 并获取逐字同步歌词、伴唱和音译</string>
-    <string name="lyrics_provider_lyrics_plus_description">多后端来源，支持字词或行时间戳、歌手角色、伴唱及音译</string>
     <string name="lyrics_provider_unknown_description">额外的歌词来源</string>
     <string name="lyrics_text_position_left">靠左</string>
     <string name="lyrics_text_position_center">居中</string>

@@ -187,6 +187,13 @@ fun rememberMetrolistSettingsRegistry(
         SettingsTone.PURPLE,
     )
     customPage(
+        SettingsPageId.MOCHY_MODULES,
+        stringResource(Res.string.mochy_modules_title),
+        stringResource(Res.string.mochy_modules_overview),
+        MetrolistIcons.Outlined.Extension,
+        SettingsTone.BLUE,
+    )
+    customPage(
         SettingsPageId.ANDROID_AUTO,
         stringResource(Res.string.android_auto_title),
         stringResource(Res.string.settings_android_auto_overview),
@@ -250,6 +257,44 @@ fun rememberMetrolistSettingsRegistry(
         SettingsTone.BLUE,
     )
 
+    customPage(
+        SettingsPageId.NATUNE_PLAYER_DESIGN,
+        stringResource(Res.string.natune_player_design_title),
+        stringResource(Res.string.natune_player_design_overview),
+        MetrolistIcons.Outlined.MusicNote,
+        SettingsTone.PURPLE,
+    )
+    customPage(
+        SettingsPageId.NATUNE_LYRICS,
+        stringResource(Res.string.natune_lyrics_title),
+        stringResource(Res.string.natune_lyrics_overview),
+        MetrolistIcons.Outlined.Lyrics,
+        SettingsTone.BLUE,
+    )
+    customPage(
+        SettingsPageId.NATUNE_LIQUID_GLASS,
+        stringResource(Res.string.natune_liquid_glass_title),
+        stringResource(Res.string.natune_liquid_glass_overview),
+        MetrolistIcons.Outlined.Palette,
+        SettingsTone.PURPLE,
+    )
+    customPage(
+        SettingsPageId.NATUNE_HOME_DESIGN,
+        stringResource(Res.string.natune_home_design_title),
+        stringResource(Res.string.natune_home_design_overview),
+        MetrolistIcons.Outlined.Home,
+        SettingsTone.GOLD,
+    )
+
+    builder.rootGroup(
+        stringResource(Res.string.settings_natune),
+        *listOf(
+            SettingsPageId.NATUNE_PLAYER_DESIGN,
+            SettingsPageId.NATUNE_LYRICS,
+            SettingsPageId.NATUNE_LIQUID_GLASS,
+            SettingsPageId.NATUNE_HOME_DESIGN,
+        ).filter { it in host.availablePages }.toTypedArray(),
+    )
     builder.rootGroup(
         stringResource(Res.string.settings_interface),
         SettingsPageId.APPEARANCE,
@@ -271,6 +316,7 @@ fun rememberMetrolistSettingsRegistry(
     builder.rootGroup(
         stringResource(Res.string.settings_application_about),
         *listOf(
+            SettingsPageId.MOCHY_MODULES,
             SettingsPageId.UPDATES,
             SettingsPageId.ANDROID_AUTO,
             SettingsPageId.SUPPORTED_LINKS,

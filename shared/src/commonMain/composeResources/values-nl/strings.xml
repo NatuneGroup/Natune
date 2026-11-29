@@ -379,7 +379,6 @@
     <string name="lyrics_provider_lrclib_description">Een gemeenschappelijke database met regel gesynchroniseerde of standaard liedteksten</string>
     <string name="lyrics_provider_kugou_description">Lijn gesynchroniseerd LRC met lengtekoppeling, handig voor Chinese en Aziatische muziek</string>
     <string name="lyrics_provider_paxsenix_description">Doorzoekt Apple Music en levert woordgesynchroniseerde songteksten, achtergrondzang en transliteraties</string>
-    <string name="lyrics_provider_lyrics_plus_description">Multi-backend bron met woord- regeltiming, zangerrollen, achtergrondzang en transliteraties</string>
     <string name="lyrics_provider_unknown_description">Aanvullende songtekstbron</string>
     <string name="lyrics_text_position_left">Links</string>
     <string name="lyrics_text_position_center">Midden</string>

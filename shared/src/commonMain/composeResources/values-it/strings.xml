@@ -388,7 +388,6 @@
     <string name="lyrics_provider_lrclib_description">Database della community con testi sincronizzati riga per riga o semplici</string>
     <string name="lyrics_provider_kugou_description">Testi LRC sincronizzati riga per riga con corrispondenza della durata, particolarmente utili per la musica cinese e asiatica</string>
     <string name="lyrics_provider_paxsenix_description">Paxsenix cerca su Apple Music e recupera testi sincronizzati parola per parola, cori e traslitterazioni</string>
-    <string name="lyrics_provider_lyrics_plus_description">Fonte multi-backend con sincronizzazione parola per parola o riga per riga, ruoli dei cantanti, cori e traslitterazioni</string>
     <string name="lyrics_provider_unknown_description">Fonte di testi aggiuntiva</string>
     <string name="lyrics_text_position_left">A sinistra</string>
     <string name="lyrics_text_position_center">Al centro</string>

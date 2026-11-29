@@ -304,7 +304,7 @@ fun YTListItem(
     val previewThumbnail = song?.previewThumbnailUrl ?: thumbnail
     val listThumbnailModifier = Modifier.songThumbSize(song, ListThumbnailSize)
     val artworkInset = if (isCurrentTrack) ListThumbnailSize * ((song?.previewAspectRatio ?: 1f) - 1f).coerceAtLeast(0f) / 2 else 0.dp
-    val artworkRotation by rememberCurrentSongArtworkRotation(isCurrentTrack, PlayerState.isPlaying)
+    val artworkRotation = rememberCurrentSongArtworkRotation(isCurrentTrack, PlayerState.isPlaying)
 
     if (item is ArtistItem && ArtistState.artistIconSource != ArtistSource.YOUTUBE) {
         LaunchedEffect(item.id, ArtistState.artistIconSource) {
@@ -336,7 +336,7 @@ fun YTListItem(
                 Box(
                     modifier =
                         listThumbnailModifier
-                            .graphicsLayer { rotationZ = artworkRotation }
+                            .graphicsLayer { rotationZ = artworkRotation.value }
                             .clip(shape),
                 ) {
                     AsyncImage(
@@ -345,7 +345,7 @@ fun YTListItem(
                             Modifier
                                 .fillMaxSize()
                                 .padding(horizontal = artworkInset)
-                                .graphicsLayer { rotationZ = -artworkRotation },
+                                .graphicsLayer { rotationZ = -artworkRotation.value },
                     )
                 }
                 if (enabled && !isCurrentTrack && item is SongItem) {

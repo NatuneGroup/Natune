@@ -233,6 +233,15 @@ fun HomeContent(
         val horizontalShelves = prefersHorizontalShelves(maxWidth, maxHeight)
         val effectiveShelves =
             shelves ?: (shelfCache ?: localShelfCache).build(uiState, text, maxWidth)
+        val heroItems =
+            remember(effectiveShelves) {
+                effectiveShelves
+                    .firstOrNull { it.items.isNotEmpty() }
+                    ?.items
+                    .orEmpty()
+            }
+
+        NatuneHomeAtmosphereBackground(subtle = isWide)
 
         DragScrollableColumn(
             state = listState,
@@ -241,6 +250,22 @@ fun HomeContent(
             verticalArrangement = Arrangement.spacedBy(if (isWide) 16.dp else 8.dp),
         ) {
             header?.invoke(this, horizontalShelves)
+
+            item(key = "natune_home_welcome") {
+                NatuneHomeWelcomeHeader(accountName = Settings.shared.accountName)
+            }
+
+            if (heroItems.isNotEmpty()) {
+                item(key = "natune_home_hero") {
+                    NatuneHeroCarouselRow(
+                        items = heroItems,
+                        activeMediaId = activeSongId.value,
+                        isPlaying = isPlaying.value,
+                        onItemClick = onItemClick,
+                        onItemLongClick = { item -> onItemLongClick(item, emptyList()) },
+                    )
+                }
+            }
 
             renderHomeShelves(
                 shelves = effectiveShelves,

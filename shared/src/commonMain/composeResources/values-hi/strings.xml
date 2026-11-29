@@ -380,7 +380,6 @@
     <string name="lyrics_provider_lrclib_description">समुदाय डेटाबेस जिसमें पंक्ति-संरेखित या सादे लिरिक्स उपलब्ध हैं</string>
     <string name="lyrics_provider_kugou_description">अवधि मिलान के साथ पंक्ति-संरेखित LRC, विशेष रूप से चीनी और एशियाई संगीत के लिए उपयोगी</string>
     <string name="lyrics_provider_paxsenix_description">Apple Music में सर्च करता है और शब्द-समकालिक लिरिक्स, बैकग्राउंड वोकल्स और लिप्यंतरण प्राप्त करता है</string>
-    <string name="lyrics_provider_lyrics_plus_description">बहु-बैकएंड स्रोत शब्द या पंक्ति टाइमिंग, गायक की भूमिकाएँ, बैकग्राउंड वोकल्स, और लिप्यंतरण के साथ</string>
     <string name="lyrics_provider_unknown_description">अतिरिक्त लिरिक्स स्रोत</string>
     <string name="lyrics_text_position_left">बाए</string>
     <string name="lyrics_text_position_center">बीच</string>

@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.DrawableResource
 
 enum class SettingsPlatform {
     ANDROID,
@@ -31,6 +32,10 @@ enum class SettingsPlatform {
 enum class SettingsPageId {
     APPEARANCE,
     APPEARANCE_NAVIGATION,
+    NATUNE_LIQUID_GLASS,
+    NATUNE_HOME_DESIGN,
+    NATUNE_PLAYER_DESIGN,
+    NATUNE_LYRICS,
     PLAYER,
     PLAYER_QUEUE,
     CONTENT,
@@ -65,6 +70,7 @@ enum class SettingsPageId {
     DEVICE_CONNECT,
     LISTEN_TOGETHER,
     EQUALIZER,
+    MOCHY_MODULES,
 }
 
 enum class SettingsChangeEffect {
@@ -192,6 +198,7 @@ data class SettingsItemRegistration(
     val onSliderChanged: ((Float) -> Unit)? = null,
     val onTextChanged: ((String) -> Unit)? = null,
     val customContent: (@Composable (onSettingValueChanged: () -> Unit) -> Unit)? = null,
+    val icon: DrawableResource? = null,
 )
 
 data class SettingsGroupRegistration(
@@ -286,6 +293,7 @@ class SettingsGroupRegistryBuilder internal constructor(
         checked: Boolean,
         enabled: Boolean = true,
         annotatedDescription: AnnotatedString? = null,
+        icon: DrawableResource? = null,
         onCheckedChange: (Boolean) -> Unit,
     ) {
         items +=
@@ -298,6 +306,7 @@ class SettingsGroupRegistryBuilder internal constructor(
                 checked = checked,
                 annotatedDescription = annotatedDescription,
                 onCheckedChange = onCheckedChange,
+                icon = icon,
             )
     }
 
@@ -329,11 +338,13 @@ class SettingsGroupRegistryBuilder internal constructor(
         choices: List<SettingsChoice>,
         selectedChoiceId: String,
         enabled: Boolean = true,
+        icon: DrawableResource? = null,
         onChoiceSelected: (String) -> Unit,
     ) {
         items +=
             SettingsItemRegistration(
                 id = id,
+                icon = icon,
                 title = title,
                 description = description,
                 control = SettingsControl.CHOICE,
@@ -356,11 +367,13 @@ class SettingsGroupRegistryBuilder internal constructor(
         enabled: Boolean = true,
         valueFormatter: (@Composable (Float) -> String)? = null,
         preview: (@Composable (Float) -> Unit)? = null,
+        icon: DrawableResource? = null,
         onValueChange: (Float) -> Unit,
     ) {
         items +=
             SettingsItemRegistration(
                 id = id,
+                icon = icon,
                 title = title,
                 description = description,
                 control = SettingsControl.SLIDER,
@@ -384,11 +397,13 @@ class SettingsGroupRegistryBuilder internal constructor(
         enabled: Boolean = true,
         secret: Boolean = false,
         multiline: Boolean = false,
+        icon: DrawableResource? = null,
         onValueChange: (String) -> Unit,
     ) {
         items +=
             SettingsItemRegistration(
                 id = id,
+                icon = icon,
                 title = title,
                 description = description,
                 control = SettingsControl.TEXT,
@@ -408,10 +423,12 @@ class SettingsGroupRegistryBuilder internal constructor(
         description: String? = null,
         valueLabel: String? = null,
         enabled: Boolean = true,
+        icon: DrawableResource? = null,
     ) {
         items +=
             SettingsItemRegistration(
                 id = id,
+                icon = icon,
                 title = title,
                 description = description,
                 control = SettingsControl.NAVIGATION,
@@ -428,11 +445,13 @@ class SettingsGroupRegistryBuilder internal constructor(
         valueLabel: String? = null,
         confirmationMessage: String? = null,
         enabled: Boolean = true,
+        icon: DrawableResource? = null,
         onClick: () -> Unit,
     ) {
         items +=
             SettingsItemRegistration(
                 id = id,
+                icon = icon,
                 title = title,
                 description = description,
                 control = SettingsControl.ACTION,
@@ -448,11 +467,13 @@ class SettingsGroupRegistryBuilder internal constructor(
         title: String,
         description: String? = null,
         enabled: Boolean = true,
+        icon: DrawableResource? = null,
         content: @Composable (onSettingValueChanged: () -> Unit) -> Unit,
     ) {
         items +=
             SettingsItemRegistration(
                 id = id,
+                icon = icon,
                 title = title,
                 description = description,
                 control = SettingsControl.CUSTOM,

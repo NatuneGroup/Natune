@@ -384,7 +384,6 @@
     <string name="lyrics_provider_lrclib_description">Base de dades de la comunitat amb lletra sincronitzada per línia o sense sincronització</string>
     <string name="lyrics_provider_kugou_description">LRC sincronitzada per línia amb ajust de durada, especialment útil per a música xinesa i asiàtica</string>
     <string name="lyrics_provider_paxsenix_description">Paxsenix cerca a Apple Music i obté lletres sincronitzades per paraula, veus d’acompanyament i transliteracions</string>
-    <string name="lyrics_provider_lyrics_plus_description">Font amb diversos serveis de suport, sincronització per paraula o per línia, rols dels cantants, veus d’acompanyament i transliteracions</string>
     <string name="lyrics_provider_unknown_description">Font de lletra addicional</string>
     <string name="lyrics_text_position_left">Esquerra</string>
     <string name="lyrics_text_position_center">Centre</string>

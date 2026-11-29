@@ -123,6 +123,7 @@ import com.metrolist.shared.model.LyricsEntry
 import com.metrolist.shared.model.LyricsTranslationProgress
 import com.metrolist.shared.model.MlxMeta
 import com.metrolist.shared.playback.PlaybackSeekSource
+import com.metrolist.shared.settings.NatuneLyricsRendererStyle
 import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.zoomedLyricsTextSize
@@ -132,6 +133,7 @@ import com.metrolist.shared.ui.components.lyrics.words.LocalLyricsAnimationVisib
 import com.metrolist.shared.ui.components.lyrics.words.LyricsAnimationStyle
 import com.metrolist.shared.ui.components.lyrics.words.withLyricsMotion
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.natune.lyrics.NatuneLyricsSurface
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.artworkVerticalProgressiveBlur
@@ -264,6 +266,22 @@ fun LyricsView(
     isLiquidBackground: Boolean = Settings.shared.playerBackgroundStyle == PlayerBackgroundStyle.LIQUID,
 ) {
     val textColor = resolveLyricsTextColor(textColor)
+    if (Settings.shared.natuneLyricsRendererStyle != NatuneLyricsRendererStyle.METROLIST) {
+        NatuneLyricsSurface(
+            lyrics = lyrics,
+            noLyricsText = noLyricsText,
+            isLoading = isLoading,
+            isPlaying = isPlaying,
+            currentPosition = currentPosition,
+            currentPositionFlow = currentPositionFlow,
+            positionReader = positionReader,
+            timingOffsetMs = timingOffsetMs,
+            textColor = textColor,
+            onSeek = onSeek,
+            modifier = modifier,
+        )
+        return
+    }
     val translationShimmer = rememberTranslationShimmer(translationProgress.isTranslating && isVisible)
     val shimmerColor = MaterialTheme.colorScheme.primary
     val globalOffsetMs = Settings.shared.globalLyricsOffsetMs

@@ -385,7 +385,6 @@
     <string name="lyrics_provider_lrclib_description">Satır senkronizasyonlu veya düz şarkı sözleri içeren topluluk veritabanı</string>
     <string name="lyrics_provider_kugou_description">Süre eşleşmeli satır senkronizasyonlu LRC; özellikle Çince ve Asya müzikleri için kullanışlıdır</string>
     <string name="lyrics_provider_paxsenix_description">Apple Music’te arama yapar ve kelime senkronizasyonlu sözler, arka plan vokalleri ve transkripsiyonlar alır</string>
-    <string name="lyrics_provider_lyrics_plus_description">Kelime veya satır zamanlaması, şarkıcı rolleri, arka plan vokalleri ve transkripsiyonları destekleyen çoklu sağlayıcı kaynağı</string>
     <string name="lyrics_provider_unknown_description">Ek şarkı sözü kaynağı</string>
     <string name="lyrics_text_position_left">Sol</string>
     <string name="lyrics_text_position_center">Orta</string>

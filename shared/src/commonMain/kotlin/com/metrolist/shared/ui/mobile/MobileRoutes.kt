@@ -179,7 +179,7 @@ private fun partyInvitation(code: String?): MobileDeepLink? =
 
 internal fun resolveMobilePodcastBrowseLink(value: String): MobileRoute.Podcast? {
     val link = value.trim()
-    if (link.startsWith("metrolist://", ignoreCase = true)) {
+    if (link.startsWith("metrolist://", ignoreCase = true) || link.startsWith("natune://", ignoreCase = true)) {
         // Explicit app routes keep their own destination/id; "open" just wraps a media link.
         val path = link.substringAfter("://").trimStart('/').substringBefore('?')
         if (!path.equals("open", ignoreCase = true)) return null
@@ -190,9 +190,10 @@ internal fun resolveMobilePodcastBrowseLink(value: String): MobileRoute.Podcast?
 internal fun resolveMobileDeepLink(callback: String): MobileDeepLink? {
     parseListenTogetherInvitation(callback)?.let { return MobileDeepLink.Destination(MobileRoute.ListenTogether(it)) }
     resolveMobilePodcastBrowseLink(callback)?.let { return MobileDeepLink.Destination(it) }
-    val uri = runCatching { Url(callback.replace("metrolist://", "https://app.metrolist/")) }.getOrNull()
-    val path = uri?.encodedPath?.trim('/') ?: callback.removePrefix("metrolist://").substringBefore('?').trim('/')
-    if (!callback.startsWith("metrolist://")) {
+    val normalized = callback.replace("natune://", "metrolist://")
+    val uri = runCatching { Url(normalized.replace("metrolist://", "https://app.natune/")) }.getOrNull()
+    val path = uri?.encodedPath?.trim('/') ?: normalized.removePrefix("metrolist://").substringBefore('?').trim('/')
+    if (!normalized.startsWith("metrolist://")) {
         val host = uri?.host?.lowercase()?.removeSuffix(".")
         val isMetrolistHost =
             uri?.protocol == URLProtocol.HTTPS && (host == "metrolist.cc" || host?.endsWith(".metrolist.cc") == true)

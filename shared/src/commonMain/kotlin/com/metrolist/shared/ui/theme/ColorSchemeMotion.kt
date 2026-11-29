@@ -35,7 +35,7 @@ fun animateColorScheme(
     LaunchedEffect(colorScheme, motionScheme, enabled) {
         start = current
         end = colorScheme
-        val animate = enabled && start !== end
+        val animate = enabled && start != end
         progress.snapTo(if (animate) 0f else 1f)
         if (animate) progress.animateTo(1f, motionScheme.defaultEffectsSpec())
     }

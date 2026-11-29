@@ -63,7 +63,7 @@ import com.metrolist.shared.ui.utils.toPolygonShape
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.ceil
-import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration
 
 internal const val OVERLAY_SCRIM_ALPHA = 0.6f
 

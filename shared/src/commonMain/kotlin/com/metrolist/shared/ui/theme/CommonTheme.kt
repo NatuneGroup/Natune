@@ -32,6 +32,8 @@ import com.materialkolor.score.Score
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.ThemePaletteStyle
 import com.metrolist.shared.ui.haptics.MetrolistHapticsProvider
+import com.metrolist.shared.ui.natune.theme.ProvideNatuneThemeContext
+import com.metrolist.shared.ui.natune.theme.applyNatuneThemeAdjustments
 import com.metrolist.shared.ui.settings.IosAppearanceProvider
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.utils.artworkColors
@@ -93,11 +95,19 @@ fun MetrolistTheme(
     val baseColorScheme = colorScheme ?: rememberDynamicColorScheme(seedColor, darkTheme, seedFromArtwork)
 
     val colorScheme =
-        remember(baseColorScheme, pureBlack, darkTheme) {
+        remember(
+            baseColorScheme,
+            pureBlack,
+            darkTheme,
+            Settings.shared.natuneAppleMusicPalette,
+            Settings.shared.natuneYumaThemeEnabled,
+            Settings.shared.natuneDarkThemeBrightness,
+        ) {
+            val adjusted = baseColorScheme.applyNatuneThemeAdjustments(isDark = darkTheme)
             if (darkTheme && pureBlack) {
-                baseColorScheme.pureBlack()
+                adjusted.pureBlack()
             } else {
-                baseColorScheme
+                adjusted
             }
         }
 
@@ -105,13 +115,15 @@ fun MetrolistTheme(
     val animatedColorScheme = animateColorScheme(colorScheme, motionScheme)
 
     IosAppearanceProvider {
-        MaterialExpressiveTheme(
-            colorScheme = animatedColorScheme,
-            typography = MetrolistTypography(),
-            shapes = MetrolistShapes,
-            motionScheme = motionScheme,
-            content = { MetrolistHapticsProvider(content) },
-        )
+        ProvideNatuneThemeContext {
+            MaterialExpressiveTheme(
+                colorScheme = animatedColorScheme,
+                typography = MetrolistTypography(),
+                shapes = MetrolistShapes,
+                motionScheme = motionScheme,
+                content = { MetrolistHapticsProvider(content) },
+            )
+        }
     }
 }
 

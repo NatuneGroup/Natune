@@ -18,7 +18,7 @@ def main():
             if "    uses: ./.github/workflows/reusable-ios-build.yml" not in job:
                 continue
             callers.append(workflow.name)
-            for secret in ("LASTFM_API_KEY", "LASTFM_SECRET", "LYPRIO_BASE_URL", "LYPRIO_HMAC_KEY"):
+            for secret in ("LASTFM_API_KEY", "LASTFM_SECRET"):
                 assert f"      {secret}: ${{{{ secrets.{secret} }}}}" in job, (workflow.name, secret)
             if workflow.name == "release.yml":
                 assert "      build-ipa: true" in job
@@ -36,8 +36,8 @@ def main():
     xcconfig_path = repository / "iosApp/Configuration/Config.xcconfig"
     xcconfig = xcconfig_path.read_text()
     inherited_settings = {
-        "PRODUCT_NAME": "Metrolist",
-        "PRODUCT_BUNDLE_IDENTIFIER": "com.metrolist.MetrolistApp",
+        "PRODUCT_NAME": "Natune",
+        "PRODUCT_BUNDLE_IDENTIFIER": "app.natune.NatuneApp",
         "CODE_SIGN_ENTITLEMENTS": "Configuration/iosApp.entitlements",
         "SWIFT_VERSION": "5.9",
         "IPHONEOS_DEPLOYMENT_TARGET": "15.0",

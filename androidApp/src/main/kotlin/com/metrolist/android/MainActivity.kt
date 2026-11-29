@@ -4,8 +4,11 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.os.Trace
 import android.util.Log
@@ -75,6 +78,7 @@ import com.metrolist.shared.state.applyContentRegion
 import com.metrolist.shared.ui.LocalIsInPipMode
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.theme.appearanceDensity
+import com.metrolist.shared.ui.utils.applyHighestRefreshRate
 import com.metrolist.shared.youtube.playback.AndroidTokenProvider
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import com.metrolist.shared.youtube.playback.StreamResolver
@@ -103,8 +107,8 @@ internal class NavigationRestorationViewModel(
 
 class MainActivity : ComponentActivity() {
     companion object {
-        const val ACTION_SEARCH = "com.metrolist.music.action.SEARCH"
-        const val ACTION_PLAYLIST_IMPORT = "com.metrolist.music.action.PLAYLIST_IMPORT"
+        const val ACTION_SEARCH = "app.natune.action.SEARCH"
+        const val ACTION_PLAYLIST_IMPORT = "app.natune.action.PLAYLIST_IMPORT"
         const val EXTRA_IMPORT_RESULT_MESSAGE = "import_result_message"
         const val ACTION_DOWNLOADS = "com.metrolist.music.action.DOWNLOADS"
         const val ACTION_LISTEN_TOGETHER = "com.metrolist.music.action.LISTEN_TOGETHER"
@@ -167,15 +171,30 @@ class MainActivity : ComponentActivity() {
             recovery.capture(error)
         }
         super.onCreate(savedInstanceState)
+        preferHighestRefreshRate()
+        displayManager?.registerDisplayListener(refreshRateDisplayListener, Handler(Looper.getMainLooper()))
         lifecycleScope.launch {
             recovery.report.collect { id -> if (id != null) showStartupRecovery() }
         }
         recovery.run { initializeActivity(savedInstanceState) }
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        preferHighestRefreshRate()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        preferHighestRefreshRate()
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) showStartupRecovery()
+        if (hasFocus) {
+            preferHighestRefreshRate()
+            showStartupRecovery()
+        }
     }
 
     private fun showStartupRecovery() {
@@ -362,6 +381,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        displayManager?.unregisterDisplayListener(refreshRateDisplayListener)
         endStartupTrace()
         super.onDestroy()
     }
@@ -401,6 +421,25 @@ class MainActivity : ComponentActivity() {
             if (error !is CancellationException) app.recovery.capture(error)
             false
         }
+    }
+
+    private val displayManager by lazy(LazyThreadSafetyMode.NONE) {
+        getSystemService(DisplayManager::class.java)
+    }
+
+    private val refreshRateDisplayListener =
+        object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) = Unit
+
+            override fun onDisplayRemoved(displayId: Int) = Unit
+
+            override fun onDisplayChanged(displayId: Int) {
+                preferHighestRefreshRate()
+            }
+        }
+
+    private fun preferHighestRefreshRate() {
+        applyHighestRefreshRate(this)
     }
 
     private fun consumeDiscordCallback(callback: Intent) {

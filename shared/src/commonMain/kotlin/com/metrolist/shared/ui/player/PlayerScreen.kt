@@ -202,6 +202,7 @@ import com.metrolist.shared.generated.resources.unlike
 import com.metrolist.shared.generated.resources.video
 import com.metrolist.shared.playback.LocalPlayerSession
 import com.metrolist.shared.playback.SleepTimerState
+import com.metrolist.shared.settings.NatunePlayerDesignStyle
 import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.PlayerThumbnailStyle
 import com.metrolist.shared.settings.PlayerType
@@ -248,6 +249,7 @@ import com.metrolist.shared.ui.components.vintageOnButtonColor
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.natune.player.NatunePlayerHost
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.theme.ComponentShapes
@@ -3086,6 +3088,81 @@ fun PlayerScreen(
                                 }
                             }
                         }
+                    }
+
+                    val natuneDesignStyle = Settings.shared.natunePlayerDesignStyle
+                    if (
+                        !isFullscreen &&
+                        !useLandscapeLayout &&
+                        playerContentState.isVisible &&
+                        natuneDesignStyle != NatunePlayerDesignStyle.METROLIST_KMP
+                    ) {
+                        val natunePosition = viewModel.currentPosition.collectAsState()
+                        NatunePlayerHost(
+                            style = natuneDesignStyle,
+                            title = currentSong?.title.orEmpty(),
+                            artist = currentSong?.artists?.joinToString(", ") { it.name }.orEmpty(),
+                            album = currentSong?.album,
+                            artworkUrl = currentSong?.displayThumbnail,
+                            queueTitle = uiState.queueTitle,
+                            nextSongTitle = queueItems.getOrNull(currentQueueIndex + 1)?.title,
+                            dominantColor = uiState.dominantColor,
+                            gradientColors = uiState.gradientColors,
+                            isPlaying = isPlaying,
+                            isLoading = isPlaybackLoading,
+                            isLive = currentSong?.isLive == true,
+                            isLiked = isLiked,
+                            isShuffleOn = isShuffleOn,
+                            repeatMode = repeatMode,
+                            isLyricsVisible = uiState.isLyricsVisible,
+                            isCasting = castState.isConnected,
+                            supportsCasting = platform.supportsCasting && Settings.shared.isPlayerCastButtonVisible,
+                            sleepTimerActive = sleepTimerState.isActive,
+                            position = natunePosition,
+                            durationMs = duration,
+                            lyrics = if (uiState.isLyricsVisible) uiState.lyrics else emptyList(),
+                            sliderStyle = Settings.shared.natunePlayerSliderStyle,
+                            backgroundStyle = Settings.shared.natunePlayerBackgroundStyle,
+                            artworkCornerRadiusDp = Settings.shared.natunePlayerArtworkCornerRadius,
+                            showLyricsButton = Settings.shared.natunePlayerShowLyricsButton,
+                            showNextUpHint = Settings.shared.natunePlayerShowNextUpHint,
+                            vinylSpin = Settings.shared.natunePlayerVinylSpin,
+                            onClose = onClose,
+                            onTogglePlayPause = { viewModel.togglePlayPause() },
+                            onPrevious = { viewModel.previous() },
+                            onNext = { viewModel.next() },
+                            onSeek = { fraction ->
+                                viewModel.seekTo(fraction, duration, uiState.currentSong?.id)
+                            },
+                            onToggleLike = toggleDisplayedLike,
+                            onToggleShuffle = { viewModel.toggleShuffle() },
+                            onToggleRepeat = { viewModel.toggleRepeat() },
+                            onToggleLyrics = { viewModel.setLyricsVisible(!uiState.isLyricsVisible) },
+                            onOpenQueue = ::openQueueSheet,
+                            onShowMenu = { showPlayerMenu = true },
+                            onShowSleepTimer = { showSleepTimerDialog = true },
+                            onShare = { shareDisplayedSong() },
+                            onOpenCast = openCastDialog,
+                            onArtistClick = {
+                                currentSong
+                                    ?.artists
+                                    ?.firstOrNull()
+                                    ?.id
+                                    ?.let(onNavigateToArtist)
+                            },
+                            onAlbumClick = {
+                                currentSong?.albumId?.let(onNavigateToAlbum)
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                            artworkSwipeModifier =
+                                Modifier.artworkSwipe(
+                                    enabled = artworkSwipeEnabled,
+                                    sensitivity = Settings.shared.swipeSensitivity,
+                                    onPrevious = { viewModel.previous() },
+                                    onNext = { viewModel.next() },
+                                ),
+                            artworkOverlay = artworkOverlay,
+                        )
                     }
 
                     PopupVisibility(visible = showPlayerMenu) {
