@@ -1,9 +1,8 @@
 name: CI
 
 on:
-  # Main is verified once a day, which also refreshes the Gradle caches PRs read. Releases dispatch CI on main.
-  schedule:
-    - cron: '0 2 * * *'
+  push:
+    branches: [main, feat/natune-kmp-ui]
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
@@ -92,7 +91,7 @@ jobs:
     if: needs.changes.outputs.desktop == 'true'
     uses: ./.github/workflows/reusable-desktop-verify.yml
     with:
-      compile: ${{ github.event_name != 'schedule' }}
+      compile: true
       shared-only: ${{ needs.changes.outputs.shared-only == 'true' }}
       cache-read-only: ${{ github.event_name == 'pull_request' }}
     secrets:
