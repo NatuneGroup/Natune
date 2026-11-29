@@ -580,7 +580,6 @@ fun List<YTItem>.filterPodcasts(hidePodcasts: Boolean): List<YTItem> = if (hideP
 enum class LyricsProvider {
     AUTO,
     USER,
-    LYPRIO,
     BETTERLYRICS,
     LRCRED,
     UNISON,
@@ -595,18 +594,12 @@ enum class LyricsProvider {
 
     companion object {
         val userConfigurable: List<LyricsProvider> =
+            listOf(BETTERLYRICS, LRCRED, UNISON, LRCLIB, KUGOU, PAXSENIX)
+
+        private val legacyDefaultUserOrders =
             listOf(
-                LYPRIO,
-                LRCRED,
-                LRCLIB,
-                BETTERLYRICS,
-                UNISON,
-                KUGOU,
-                PAXSENIX,
-                LIMUSIC,
-                YOUTUBESUBTITLE,
-                YOUTUBE,
-                SIMPMUSIC,
+                listOf("LYRICSPLUS", "BETTERLYRICS", "LRCLIB", "KUGOU"),
+                listOf("BETTERLYRICS", "UNISON", "LRCLIB", "KUGOU", "PAXSENIX", "LYRICSPLUS", "ZEMER"),
             )
 
         // Stored provider lists predate these sources, so each has its own switch instead of reading as disabled.
@@ -635,7 +628,6 @@ enum class LyricsProvider {
             entries.find { it.name == t }?.let { return it }
             return when (t) {
                 "User" -> USER
-                "Lyprio" -> LYPRIO
                 "BetterLyrics" -> BETTERLYRICS
                 "lrc.red" -> LRCRED
                 "Unison" -> UNISON

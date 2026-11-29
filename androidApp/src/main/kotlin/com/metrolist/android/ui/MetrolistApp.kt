@@ -378,7 +378,7 @@ import com.metrolist.shared.ui.settings.SettingsPageId
 import com.metrolist.shared.ui.theme.resolveThemeSeedColor
 import com.metrolist.shared.ui.theme.spatialMotion
 import com.metrolist.shared.ui.tv.tvFocusHighlight
-import com.metrolist.shared.ui.utils.LocalContentBackdrop
+import com.metrolist.shared.ui.utils.HighRefreshWhile
 import com.metrolist.shared.ui.utils.LocalMouseScrollFactors
 import com.metrolist.shared.ui.utils.contentBackdropSource
 import com.metrolist.shared.ui.utils.derivedInset
@@ -1218,6 +1218,12 @@ fun MetrolistApp(
                         derivedStateOf {
                             playerBottomSheetState.isExpanded || playerBottomSheetState.progress > 0f
                         }
+                    }
+                    // Hold top refresh rate during player sheet drags/settles and while expanded visual playback runs
+                    HighRefreshWhile {
+                        playerBottomSheetState.isDragging ||
+                            (playerBottomSheetState.progress > 0f && !playerBottomSheetState.isSettledExpanded) ||
+                            (isPlayerExpandedOrExpanding && isPlaying)
                     }
 
                     val contentObscured by remember(playerBottomSheetState) {

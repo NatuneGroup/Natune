@@ -128,7 +128,7 @@ import com.metrolist.shared.model.isPodcast
 import com.metrolist.shared.model.isVideoSong
 import com.metrolist.shared.model.playlistOccurrenceIdentity
 import com.metrolist.shared.model.previewThumbnailUrl
-import com.metrolist.shared.playback.CACHED_AUDIO_PROFILE_ID
+import com.metrolist.shared.modules.resolveMochyAudio
 import com.metrolist.shared.playback.MusicQueueEntry
 import com.metrolist.shared.playback.PauseOnMuteController
 import com.metrolist.shared.playback.PlaybackErrorContext
@@ -2848,42 +2848,27 @@ class MusicService :
                             durationMs = resource.durationSeconds?.times(1000L) ?: 0L,
                         )
                     }
-            }
-            var budget = PlaybackRecoveryBudget.starting(SystemClock.elapsedRealtime())
-            // Prepare the resolved replacement even when it consumed the final recovery request.
-            while (canCommitSelection()) {
-                val currentQueueSong =
-                    selectionQueueSong(stagedQueueReplacement = stagedShouldCommit != null, sourceSong = sourceSong) {
-                        player.songQueue.value
-                            .getOrNull(player.currentMediaItemIndex.value)
-                            ?.let(SongMetadataState::apply)
-                    } ?: return false
-                val mergedSong = mergeSelectedQueueSong(playbackSong, sourceSong, currentQueueSong)
-                playbackSong = mergedSong.matchingLiveState(resource)
-                var prepareFailure: Throwable? = null
-                if (wantVideo && resource.hasVideo) {
-                    videoMode.markQueueTarget(playbackSong.id)
-                }
-                if (
-                    player.prepareAndPlay(
-                        song = playbackSong,
-                        resource = resource,
-                        positionMs = playbackPosition,
-                        resumePlayback = request.resumePlayback,
-                        shouldCommit = ::canCommitSelection,
-                        playWhenReadyProvider = { if (stagedShouldCommit == null) player.wantsPlayback else false },
-                        positionMsProvider = if (stagedShouldCommit == null) null else ({ playbackPosition }),
-                        stageQueueReplacement = stagedShouldCommit != null,
-                        onPrepareFailure = { prepareFailure = it },
-                        replaceCurrentQueueItem = playbackSong.id != request.song.id,
-                    )
-                ) {
-                    if (budget.urlRefreshesRemaining < PlaybackRecoveryBudget.URL_REFRESHES) {
-                        urlRecoveryBudget =
-                            PlaybackRecoveryBudget.starting(SystemClock.elapsedRealtime()).copy(
-                                urlRefreshesRemaining = budget.urlRefreshesRemaining,
-                                playerConfigReloaded = budget.playerConfigReloaded,
-                            )
+                    if (!canCommitSelection()) return@withQueueLoading false
+
+                    val currentFailure = prepareFailure ?: IllegalStateException("Prepared stream could not start")
+                    if (resource.moduleStream != null) {
+                        val original = fetchPlaybackResource(playbackSong, wantVideo = false, allowMochyModules = false)
+                        playbackFailure = original.failure ?: currentFailure
+                        errorReason = original.errorReason
+                        resource = original.resource ?: break
+                        continue
+                    }
+                    val fallback = fallbackToOriginalAudioSelection(sourceSong, playbackSong, targetPosition, cachedAudio)
+                    if (fallback != null) {
+                        playbackSong = fallback.song
+                        playbackPosition = fallback.positionMs
+                        hints = playbackSong.toAndroidContentHints(wantVideo = false)
+                        val originalAudio =
+                            fallback.cachedAudio?.let { PlaybackFetchResult(resource = it) } ?: resolveWithinBudget(video = false)
+                        errorReason = originalAudio.errorReason
+                        playbackFailure = originalAudio.failure ?: currentFailure
+                        resource = originalAudio.resource ?: break
+                        continue
                     }
                     return true
                 }
@@ -3961,7 +3946,7 @@ class MusicService :
     private suspend fun fetchPlaybackResource(
         song: SongItem,
         wantVideo: Boolean = song.isVideoSong,
-        readSpanProbe: Boolean = false,
+        allowMochyModules: Boolean = true,
     ): PlaybackFetchResult =
         withContext(Dispatchers.IO) {
             val connected = PlaybackNetworkStateStore.current.connected
@@ -3980,6 +3965,12 @@ class MusicService :
             }
             if (!connected && !song.isLocal && !song.id.startsWith("local_")) return@withContext PlaybackFetchResult()
             val hints = song.toAndroidContentHints(wantVideo = wantVideo)
+            if (allowMochyModules && !wantVideo && hints.playbackClientOverrideId == null &&
+                !castManager.state.value.isConnected && !AndroidDeviceConnect.manager.remote.isActive &&
+                AndroidListenTogetherManager.currentManager?.hasActiveOrPendingRoom != true
+            ) {
+                resolveMochyAudio(song, supportsDash = false)?.let { return@withContext PlaybackFetchResult(resource = it) }
+            }
             Timber.tag(MUSIC_VIDEO_TAG).d(
                 "resource resolve start videoId=%s wantVideo=%s songIsVideo=%s quality=%s maxVideoHeight=%s",
                 song.id,

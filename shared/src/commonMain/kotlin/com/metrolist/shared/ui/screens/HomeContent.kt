@@ -243,14 +243,16 @@ fun HomeContent(
         val contentWidth = if (isWide) minOf(maxWidth, ContentMaxWidth) else maxWidth
         val horizontalShelves = prefersHorizontalShelves(maxWidth, maxHeight)
         val effectiveShelves =
-            (shelves ?: (shelfCache ?: localShelfCache).build(uiState, text)).let { built ->
-                // Without its endpoint, a shelf's own page lists only the saved items.
-                if (offlineMode) {
-                    built.map { it.copy(browseId = null, params = null, continuation = null) }
-                } else {
-                    built
-                }
+            shelves ?: (shelfCache ?: localShelfCache).build(uiState, text, maxWidth)
+        val heroItems =
+            remember(effectiveShelves) {
+                effectiveShelves
+                    .firstOrNull { it.items.isNotEmpty() }
+                    ?.items
+                    .orEmpty()
             }
+
+        NatuneHomeAtmosphereBackground(subtle = isWide)
 
         DragScrollableColumn(
             desktopScrollbar = true,
@@ -261,6 +263,22 @@ fun HomeContent(
             verticalArrangement = Arrangement.spacedBy(if (isWide) 16.dp else 8.dp),
         ) {
             header?.invoke(this, horizontalShelves)
+
+            item(key = "natune_home_welcome") {
+                NatuneHomeWelcomeHeader(accountName = Settings.shared.accountName)
+            }
+
+            if (heroItems.isNotEmpty()) {
+                item(key = "natune_home_hero") {
+                    NatuneHeroCarouselRow(
+                        items = heroItems,
+                        activeMediaId = activeSongId.value,
+                        isPlaying = isPlaying.value,
+                        onItemClick = onItemClick,
+                        onItemLongClick = { item -> onItemLongClick(item, emptyList()) },
+                    )
+                }
+            }
 
             renderHomeShelves(
                 shelves = effectiveShelves,

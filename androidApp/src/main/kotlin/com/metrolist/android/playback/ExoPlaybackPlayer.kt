@@ -4917,13 +4917,12 @@ private fun buildDirectDataSourceFactory(
             ).also(onSourceOpened)
         return DataSource.Factory { SeekableMediaDataSource(source) }
     }
-    return DefaultDataSource.Factory(
-        context,
+    val httpFactory =
         StatusReportingHttpDataSourceFactory(
             OfflineModeDataSourceFactory(DefaultHttpDataSource.Factory().setDefaultRequestProperties(resource.headers)),
             onResponseStatus,
-        ),
-    )
+        )
+    return if (resource.moduleStream != null) httpFactory else DefaultDataSource.Factory(context, httpFactory)
 }
 
 internal fun buildMediaSource(

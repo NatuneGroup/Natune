@@ -62,8 +62,6 @@ jobs:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-      LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
-      LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
 
   windows:
     needs: changes
@@ -81,8 +79,6 @@ jobs:
     secrets:
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-      LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
-      LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
 
   windows-manager:
     name: Verify Windows installer
@@ -129,107 +125,3 @@ jobs:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-      LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
-      LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
-
-  windows-sign:
-    name: Test Windows signing
-    # Signing uses only the x64 installer, so an ARM64 installer failure must not skip it. Staging fails if the x64 installer is missing.
-    if: >-
-      always() && inputs.windows-test-signing && github.repository == 'MetrolistGroup/Metrolist'
-      && needs.changes.result == 'success' && needs.windows.result == 'success' && needs.windows-arm64.result == 'success'
-      && (needs.windows-manager.result == 'success' || needs.windows-manager.result == 'failure')
-    needs: [changes, windows, windows-arm64, windows-manager]
-    runs-on: windows-2025
-    timeout-minutes: 40
-    permissions:
-      contents: read
-      actions: read
-    env:
-      APP_VERSION: ${{ needs.changes.outputs.version }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          pattern: '{desktop-windows,desktop-windows-arm64,release-windows-manager}'
-          path: packages
-
-      - name: Collect and check five Windows executables
-        run: ./scripts/build_windows_signing.ps1 stage
-
-      - name: Generate MSIX logos
-        uses: ./.github/actions/generate-icons
-        env:
-          MSIX_ASSETS_DIR: msix-assets
-
-      - name: Upload unsigned executables
-        id: binaries
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: unsigned-windows-binaries
-          path: unsigned/
-          if-no-files-found: error
-          retention-days: 1
-
-      - name: Test sign executables
-        id: sign-binaries
-        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: 1baed3ef-0499-4574-8f98-a921c8022d71
-          project-slug: metrolist
-          signing-policy-slug: test-signing
-          artifact-configuration-slug: windows-binaries
-          github-artifact-id: ${{ steps.binaries.outputs.artifact-id }}
-          parameters: |
-            version: ${{ toJSON(env.APP_VERSION) }}
-          wait-for-completion: true
-          output-artifact-directory: signed
-
-      - name: Verify signatures and assemble portable ZIPs and MSIX bundle
-        run: ./scripts/build_windows_signing.ps1 package
-
-      - name: Upload unsigned bundle
-        id: bundle
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: unsigned-windows-msix
-          path: bundle/*.msixbundle
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 1
-
-      - name: Test sign MSIX bundle
-        id: sign-bundle
-        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: 1baed3ef-0499-4574-8f98-a921c8022d71
-          project-slug: metrolist
-          signing-policy-slug: test-signing
-          artifact-configuration-slug: windows-msix
-          github-artifact-id: ${{ steps.bundle.outputs.artifact-id }}
-          parameters: |
-            version: ${{ toJSON(env.APP_VERSION) }}
-          wait-for-completion: true
-          output-artifact-directory: signed-bundle
-
-      - name: Verify bundle and record signing requests
-        env:
-          BINARIES_URL: ${{ steps.sign-binaries.outputs.signing-request-web-url }}
-          BUNDLE_URL: ${{ steps.sign-bundle.outputs.signing-request-web-url }}
-        run: |
-          ./scripts/build_windows_signing.ps1 verify
-          "Test certificate only. [Executables]($env:BINARIES_URL) and [MSIX bundle]($env:BUNDLE_URL)" >> $env:GITHUB_STEP_SUMMARY
-
-      - name: Upload test packages
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: windows-test-signed
-          path: test-packages/
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 4

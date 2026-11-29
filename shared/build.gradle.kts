@@ -422,6 +422,7 @@ kotlin {
                 implementation(libs.materialKolor)
 
                 api(libs.shimmer)
+                api(libs.backdrop)
 
                 implementation("io.coil-kt.coil3:coil-compose:${libs.versions.coil.get()}") {
                     exclude(group = "org.jetbrains.skiko", module = "skiko")
@@ -805,44 +806,9 @@ val generateBuildConfig =
                 .orNull
                 ?.let { !it.equals("Release", ignoreCase = true) }
         val debugValue: Boolean = metrolistDebugProp ?: xcodeDebug ?: !isReleaseTask
-        val lyprioBaseUrl =
-            providers
-                .gradleProperty("LYPRIO_BASE_URL")
-                .filter { it.isNotEmpty() }
-                .orElse(providers.environmentVariable("LYPRIO_BASE_URL").filter { it.isNotEmpty() })
-                .orElse(providers.provider { localProperties.getProperty("LYPRIO_BASE_URL").orEmpty() }.filter { it.isNotEmpty() })
-                .orElse(providers.provider { "" })
-                .get()
-                .trim()
-        val lyprioHmacKey =
-            providers
-                .gradleProperty("LYPRIO_HMAC_KEY")
-                .filter { it.isNotEmpty() }
-                .orElse(providers.environmentVariable("LYPRIO_HMAC_KEY").filter { it.isNotEmpty() })
-                .orElse(providers.provider { localProperties.getProperty("LYPRIO_HMAC_KEY").orEmpty() }.filter { it.isNotEmpty() })
-                .orElse(providers.provider { "" })
-                .get()
-                .trim()
-        require(lyprioBaseUrl.isBlank() == lyprioHmacKey.isBlank()) {
-            "LYPRIO_BASE_URL and LYPRIO_HMAC_KEY must be configured together"
-        }
-        if (lyprioBaseUrl.isNotBlank()) {
-            val uri = URI(lyprioBaseUrl)
-            require(
-                !uri.host.isNullOrBlank() &&
-                    uri.rawUserInfo == null &&
-                    uri.rawQuery == null &&
-                    uri.rawFragment == null &&
-                    (
-                        (uri.scheme == "https" && (uri.port == -1 || uri.port == 443)) ||
-                            (debugValue && uri.scheme == "http")
-                    ),
-            ) { "LYPRIO_BASE_URL must use HTTPS on port 443; HTTP is allowed only in debug builds" }
-            require(Base64.getDecoder().decode(lyprioHmacKey).size == 32) {
-                "LYPRIO_HMAC_KEY must be a base64-encoded 32-byte key"
-            }
-        }
-        val sentryDsn =
+        inputs.property("lastFmKey", lastFmKey)
+        inputs.property("lastFmSecret", lastFmSecret)
+        val sourceRevision =
             providers
                 .gradleProperty("SENTRY_DSN")
                 .filter { it.isNotBlank() }
@@ -882,9 +848,6 @@ val generateBuildConfig =
                 object BuildConfig {
                     const val LASTFM_API_KEY = "${inputs.properties["lastFmKey"]}"
                     const val LASTFM_SECRET = "${inputs.properties["lastFmSecret"]}"
-                    const val LYPRIO_BASE_URL = "${inputs.properties["lyprioBaseUrl"]}"
-                    const val LYPRIO_HMAC_KEY = "${inputs.properties["lyprioHmacKey"]}"
-                    const val SENTRY_DSN = "${inputs.properties["sentryDsn"]}"
                     const val APP_VERSION = "${inputs.properties["appVersion"]}"
                     const val BUNDLED_LANGUAGE_TAGS = "${inputs.properties["bundledLanguageTags"]}"
                     const val DEBUG = ${inputs.properties["debug"]}

@@ -35,6 +35,8 @@ import com.materialkolor.score.Score
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.ThemePaletteStyle
 import com.metrolist.shared.ui.haptics.MetrolistHapticsProvider
+import com.metrolist.shared.ui.natune.theme.ProvideNatuneThemeContext
+import com.metrolist.shared.ui.natune.theme.applyNatuneThemeAdjustments
 import com.metrolist.shared.ui.settings.IosAppearanceProvider
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.utils.artworkColors
@@ -103,25 +105,33 @@ fun MetrolistTheme(
             ?: if (darkTheme && colorScheme == null) baseColorScheme else rememberDynamicColorScheme(seedColor, true, seedFromArtwork)
 
     val colorScheme =
-        remember(baseColorScheme, pureBlack, darkTheme) {
+        remember(
+            baseColorScheme,
+            pureBlack,
+            darkTheme,
+            Settings.shared.natuneAppleMusicPalette,
+            Settings.shared.natuneYumaThemeEnabled,
+            Settings.shared.natuneDarkThemeBrightness,
+        ) {
+            val adjusted = baseColorScheme.applyNatuneThemeAdjustments(isDark = darkTheme)
             if (darkTheme && pureBlack) {
-                baseColorScheme.pureBlack()
+                adjusted.pureBlack()
             } else {
-                baseColorScheme
+                adjusted
             }
         }
 
     val motionScheme = rememberAppMotionScheme()
     val animatedColorScheme = animateColorScheme(colorScheme, motionScheme)
 
-    CompositionLocalProvider(LocalPlayerDarkThemeColorScheme provides darkPlayerColorScheme) {
-        IosAppearanceProvider {
+    IosAppearanceProvider {
+        ProvideNatuneThemeContext {
             MaterialExpressiveTheme(
                 colorScheme = animatedColorScheme,
                 typography = MetrolistTypography(),
                 shapes = MetrolistShapes,
                 motionScheme = motionScheme,
-                content = { AppMotionProvider { MetrolistHapticsProvider(content) } },
+                content = { MetrolistHapticsProvider(content) },
             )
         }
     }

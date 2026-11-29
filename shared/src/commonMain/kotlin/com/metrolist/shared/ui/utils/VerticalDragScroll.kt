@@ -50,6 +50,7 @@ fun Modifier.verticalScrollWithDrag(
     reverseScrolling: Boolean = false,
 ): Modifier =
     composed {
+        HighRefreshWhile { state.isScrollInProgress }
         val resolvedFlingBehavior = flingBehavior ?: ScrollableDefaults.flingBehavior()
         verticalMouseDragScroll(state, enabled, resolvedFlingBehavior, reverseScrolling)
             .verticalScroll(state, enabled, resolvedFlingBehavior, reverseScrolling)
@@ -89,6 +90,7 @@ fun DragScrollableColumn(
     desktopScrollbar: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
+    HighRefreshWhile { state.isScrollInProgress }
     val flingBehavior = ScrollableDefaults.flingBehavior()
     WithDesktopScrollbar(desktopScrollbar && userScrollEnabled, state, modifier, contentPadding) { listModifier ->
         LazyColumn(
@@ -117,6 +119,7 @@ fun DragScrollableGrid(
     desktopScrollbar: Boolean = false,
     content: LazyGridScope.() -> Unit,
 ) {
+    HighRefreshWhile { state.isScrollInProgress }
     val flingBehavior = ScrollableDefaults.flingBehavior()
     WithDesktopScrollbar(desktopScrollbar && userScrollEnabled, state, modifier, contentPadding) { listModifier ->
         LazyVerticalGrid(

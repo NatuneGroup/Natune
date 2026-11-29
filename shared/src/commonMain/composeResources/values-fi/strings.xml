@@ -537,7 +537,6 @@
     <string name="lyrics_provider_lrcred_description">Riveihin ja sanoihin synkronoitujen sanoitusten tietokanta, tukee sekä aikaleimallisia että automaattisesti synkronoituja sanoituksia</string>
     <string name="lyrics_provider_kugou_description">Riveihin synkronoituja LRC-tiedostoja kestotiedoilla, erityisen hyödyllinen kiinalaiselle/aasialaiselle musiikille</string>
     <string name="lyrics_provider_paxsenix_description">Paxsenix hakee Apple Musicista sanoihin synkronoituja sanoituksia, taustalaulua ja translitterointeja</string>
-    <string name="lyrics_provider_lyrics_plus_description">Useamman palvelun lähde sanoihin tai riveihin synkronoituna, laulajien rooleilla, taustalaululla ja translitteroinneilla</string>
     <string name="lyrics_provider_youtube_captions_description">Tietyn Youtube-videon tekstitykset, sanoihin synkronoituna kun mahdollista</string>
     <string name="lyrics_provider_youtube_music_description">Riveihin synkronoituja tai synkronoimattomia sanoituksia Youtube Musicista</string>
     <string name="lyrics_provider_simpmusic_description">Yhteidön tekemiä sanoituksia Youtuben tunnuksen mukaan. Automaattinen haku käyttää tätä lähdettä vain musiikkivideoille.</string>

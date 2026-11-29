@@ -2293,7 +2293,7 @@ private fun ArtistSongListItem(
         Box(
             Modifier
                 .squareArtworkSlot(40.dp, if (isCurrent) 1f else song.previewAspectRatio)
-                .turn { artworkRotation.value }
+                .graphicsLayer { rotationZ = artworkRotation.value }
                 .clip(artworkShape),
             contentAlignment = Alignment.Center,
         ) {

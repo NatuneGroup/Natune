@@ -69,6 +69,7 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.settings.MiniPlayerLayout
 import com.metrolist.shared.settings.MiniPlayerType
+import com.metrolist.shared.settings.NatuneMiniPlayerBackgroundStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.settings.miniPlayerButtons
@@ -78,13 +79,16 @@ import com.metrolist.shared.ui.components.MiniPlayerControls
 import com.metrolist.shared.ui.components.PlayerSheetSurface
 import com.metrolist.shared.ui.components.WavyCircularProgressIndicator
 import com.metrolist.shared.ui.components.currentSongArtworkShape
+import com.metrolist.shared.ui.components.forAccessibility
 import com.metrolist.shared.ui.components.forArtwork
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.isDark
 import com.metrolist.shared.ui.components.miniPlayerContainerColor
 import com.metrolist.shared.ui.components.rememberArtworkShapeRotation
 import com.metrolist.shared.ui.components.rememberTrackMarquee
+import com.metrolist.shared.ui.natune.player.NatuneMiniPlayerBackground
 import com.metrolist.shared.ui.theme.dimmed
+import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
 import com.metrolist.shared.ui.theme.rememberMotionDurationScale
 import com.metrolist.shared.ui.theme.rememberReducedMotion
 import com.metrolist.shared.ui.theme.spatialMotion
@@ -132,8 +136,12 @@ fun ExpressiveMiniPlayer(
     val canSkipPrevious = controls.canSkipPrevious
     val scheme = MaterialTheme.colorScheme
     val background = settings.displayedMiniPlayerBackground(MiniPlayerType.EXPRESSIVE).forArtwork(song.previewThumbnailUrl)
-    val containerColor = miniPlayerContainerColor(background, scheme.primaryContainer)
-    val onContainer = if (background.isDark) Color.White else scheme.onPrimaryContainer
+    val natuneMiniStyle = settings.natuneMiniPlayerBackgroundStyle.forAccessibility()
+    val useNatuneBackground = natuneMiniStyle != NatuneMiniPlayerBackgroundStyle.THEME
+    val containerColor = if (useNatuneBackground) Color.Transparent else miniPlayerContainerColor(background, scheme.primaryContainer)
+    val onContainer = if (useNatuneBackground || background.isDark) Color.White else scheme.onPrimaryContainer
+    val natuneSeedColor =
+        if (useNatuneBackground && active) rememberArtworkSeedColor(song.previewThumbnailUrl) ?: scheme.primary else scheme.primary
     val artworkShape = if (settings.expressiveMiniPlayerCookieArtwork) currentSongArtworkShape() else CircleShape
     val marquee = rememberTrackMarquee(song.id, active, 3_000L)
     val layoutDirection = LocalLayoutDirection.current
@@ -213,13 +221,22 @@ fun ExpressiveMiniPlayer(
         elevation = 3.dp,
     ) {
         Box(Modifier.fillMaxWidth().height(playerHeight)) {
-            MiniPlayerBackgroundImage(
-                background = background,
-                artworkUrl = song.previewThumbnailUrl,
-                active = active,
-                containerColor = containerColor,
-                modifier = Modifier.fillMaxSize(),
-            )
+            if (useNatuneBackground) {
+                NatuneMiniPlayerBackground(
+                    style = natuneMiniStyle,
+                    artworkUrl = song.previewThumbnailUrl,
+                    seedColor = natuneSeedColor,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                MiniPlayerBackgroundImage(
+                    background = background,
+                    artworkUrl = song.previewThumbnailUrl,
+                    active = active,
+                    containerColor = containerColor,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxSize().padding(start = 10.dp, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,

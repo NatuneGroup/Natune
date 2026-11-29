@@ -368,7 +368,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.metrolist.music"
+        applicationId = "app.natune"
         minSdk = 24
         targetSdk = 37
         versionCode = 158
@@ -426,7 +426,7 @@ android {
             // The embedded git revision would make a rebuild from any other commit, even a store text fix, differ.
             vcsInfo.include = false
             ndk.debugSymbolLevel = "FULL"
-            manifestPlaceholders["appLabel"] = "@string/app_name"
+            manifestPlaceholders["appLabel"] = "Natune"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -441,9 +441,15 @@ android {
             isProfileable = true
             matchingFallbacks += "release"
         }
+        // IzzyOnDroid ships updates itself and must not carry Sentry credentials.
+        create("izzy") {
+            initWith(getByName("release"))
+            buildConfigField("Boolean", "UPDATER_ENABLED", "false")
+            matchingFallbacks += "release"
+        }
         debug {
             applicationIdSuffix = ".debug"
-            manifestPlaceholders["appLabel"] = "@string/app_name_debug"
+            manifestPlaceholders["appLabel"] = "Natune Debug"
         }
     }
 

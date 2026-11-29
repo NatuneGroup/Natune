@@ -588,7 +588,6 @@
     <string name="lyrics_provider_lrcred_description">Base de données contenant les paroles ligne par ligne et mot à mot, avec horodatage ou synchronisation automatique</string>
     <string name="lyrics_provider_kugou_description">Paroles LRC synchronisées ligne par ligne avec correspondance de durée, particulièrement utile pour la musique chinoise et plus généralement asiatique</string>
     <string name="lyrics_provider_paxsenix_description">Recherche dans Apple Music et récupère les paroles synchronisées mot par mot, les voix de fond, et les transcriptions</string>
-    <string name="lyrics_provider_lyrics_plus_description">Source multi-backend avec des paroles synchronisées mot par mot ou ligne par ligne, les rôles des chanteurs, les voix de fond, et les transcriptions</string>
     <string name="lyrics_provider_youtube_captions_description">Sous-titres de la vidéo YouTube en question, avec l'indication de la durée des mots lorsque celle-ci est disponible</string>
     <string name="lyrics_provider_youtube_music_description">Paroles synchronisées ou simples issues de YouTube Music</string>
     <string name="lyrics_provider_simpmusic_description">Paroles fournies par la communauté et associées à un identifiant YouTube. La recherche automatique utilise cette source uniquement pour les clips musicaux.</string>

@@ -579,7 +579,6 @@
     <string name="lyrics_provider_lrcred_description">Bază de date cu versuri la nivel de linie și cuvânt cu cuvânt cu marcaje temporale și sincronizare automată</string>
     <string name="lyrics_provider_kugou_description">LRC sincronizat după rânduri cu potrivirea duratelor, util în special pentru muzica chinezească și asiatică</string>
     <string name="lyrics_provider_paxsenix_description">Paxsenix caută pe Apple Music și preia versuri sincronizate la nivel de cuvânt, voci de fundal și transliterări</string>
-    <string name="lyrics_provider_lyrics_plus_description">Sursă multi-backend cu sincronizare după cuvinte sau rânduri, rolurile cântăreților, voci de fundal și transliterări</string>
     <string name="lyrics_provider_youtube_captions_description">Subtitrări ale videoclipului respectiv de pe YouTube, cu sincronizarea cuvintelor, atunci când este disponibilă</string>
     <string name="lyrics_provider_youtube_music_description">Versuri sincronizate cu melodia sau simple, de pe YouTube Music</string>
     <string name="lyrics_provider_simpmusic_description">Versuri din comunitate asociate cu un ID YouTube. Căutarea automată utilizează această sursă numai pentru videoclipuri muzicale.</string>

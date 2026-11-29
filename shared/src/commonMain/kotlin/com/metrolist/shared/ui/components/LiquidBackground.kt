@@ -34,7 +34,7 @@ import coil3.size.Precision
 import com.metrolist.shared.ui.player.LocalPlayerTrackArtwork
 import com.metrolist.shared.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.flow.collectLatest
-import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration
 
 internal data class LayerArt(
     val painter: Painter,

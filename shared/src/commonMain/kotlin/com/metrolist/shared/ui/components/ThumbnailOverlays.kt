@@ -60,7 +60,7 @@ import com.metrolist.shared.ui.utils.toPolygonShape
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.ceil
-import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration
 
 private val ZeroFloatState: State<Float> = mutableFloatStateOf(0f)
 

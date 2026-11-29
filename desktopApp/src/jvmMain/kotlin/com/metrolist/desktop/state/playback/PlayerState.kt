@@ -3588,7 +3588,7 @@ object PlayerState {
         song: SongItem,
         showError: Boolean = false,
         onFailure: (Throwable) -> Unit = {},
-        canShowError: () -> Boolean = { true },
+        allowMochyModules: Boolean = true,
     ): PlaybackResource? =
         selectDesktopPlaybackResource(
             song = song,
@@ -3628,7 +3628,15 @@ object PlayerState {
                 }
             },
             fetchByHints = { hints, reportError ->
-                fetchPlaybackResource(song.id, hints, reportError, song, onFailure = onFailure, canShowError = canShowError)
+                val moduleResource =
+                    if (allowMochyModules && !hints.wantVideo && forcedPlaybackClientId() == null &&
+                        !keepsCanonicalMedia() && !castManager.state.value.isConnected
+                    ) {
+                        resolveMochyAudio(song)
+                    } else {
+                        null
+                    }
+                moduleResource ?: fetchPlaybackResource(song.id, hints, reportError, song, onFailure = onFailure)
             },
         )
 

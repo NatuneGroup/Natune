@@ -84,6 +84,7 @@ import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.settings.MiniPlayerBackground
 import com.metrolist.shared.settings.MiniPlayerLayout
 import com.metrolist.shared.settings.MiniPlayerType
+import com.metrolist.shared.settings.NatuneMiniPlayerBackgroundStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.settings.miniPlayerButtons
@@ -91,8 +92,11 @@ import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.design.expressive.components.ExpressiveMiniPlayer
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
-import com.metrolist.shared.ui.theme.dimmed
-import com.metrolist.shared.ui.theme.spatialMotion
+import com.metrolist.shared.ui.natune.player.NatuneMiniPlayerBackground
+import com.metrolist.shared.ui.theme.getGradientColors
+import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
+import com.metrolist.shared.ui.utils.artworkBlur
+import com.metrolist.shared.ui.utils.supportsNativeBlur
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -164,10 +168,23 @@ fun MiniPlayer(
     val isVideoSong = song.isVideoSong
     val cornerRadius = if (isModern) modernMiniPlayerHeight(LocalDensity.current) / 2 else 16.dp
 
-    val background = settings.displayedMiniPlayerBackground(settings.miniPlayerType).forArtwork(song.previewThumbnailUrl)
-    val backgroundColor = miniPlayerContainerColor(background, MaterialTheme.colorScheme.surfaceContainer)
-    val contentColor = if (background.isDark) Color.White else MaterialTheme.colorScheme.onSurface
-    val secondaryContentColor = if (background == MiniPlayerBackground.BLURRED_ARTWORK) contentColor else contentColor.dimmed(0.7f)
+    val bgStyle = Settings.shared.miniPlayerBackgroundStyle
+    val useSolidBlack = bgStyle == "SOLID_BLACK"
+    val useBlur = bgStyle == "BLURRED_ARTWORK" && song.thumbnail != null
+    val useGradient = bgStyle == "GRADIENT"
+    val baseSeedColor = MaterialTheme.colorScheme.primary
+    val natuneMiniStyle = Settings.shared.natuneMiniPlayerBackgroundStyle
+    val useNatuneBackground = natuneMiniStyle != NatuneMiniPlayerBackgroundStyle.THEME
+    val natuneSeedColor =
+        if (useNatuneBackground && active) rememberArtworkSeedColor(song.thumbnail) ?: baseSeedColor else baseSeedColor
+    val artworkSeedColor = if (useGradient && active) rememberArtworkSeedColor(song.thumbnail) else null
+    val effectiveSeedColor = artworkSeedColor ?: baseSeedColor
+    val gradientColors = remember(effectiveSeedColor) { getGradientColors(effectiveSeedColor) }
+
+    val backgroundColor = if (useSolidBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+    val contentColor =
+        if (useSolidBlack || useBlur || useGradient || useNatuneBackground) Color.White else MaterialTheme.colorScheme.onSurface
+    val secondaryContentColor = if (useBlur) contentColor else contentColor.copy(alpha = 0.7f)
     val buttonBorderColor = contentColor.copy(alpha = 0.25f)
 
     val layoutDirection = LocalLayoutDirection.current
@@ -241,13 +258,42 @@ fun MiniPlayer(
             ),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            MiniPlayerBackgroundImage(
-                background = background,
-                artworkUrl = song.previewThumbnailUrl,
-                active = active,
-                containerColor = backgroundColor,
-                modifier = Modifier.fillMaxSize(),
-            )
+            if (useNatuneBackground) {
+                NatuneMiniPlayerBackground(
+                    style = natuneMiniStyle,
+                    artworkUrl = song.previewThumbnailUrl,
+                    seedColor = natuneSeedColor,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            if (useBlur) {
+                if (!supportsNativeBlur()) {
+                    BlurredArtworkBackground(
+                        url = song.previewThumbnailUrl,
+                        modifier = Modifier.fillMaxSize(),
+                        blurRadiusPx = with(LocalDensity.current) { 24.dp.toPx() },
+                        crossfade = true,
+                    )
+                } else {
+                    AsyncImage(
+                        url = song.previewThumbnailUrl,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize().artworkBlur(24.dp, backgroundColor),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+                Box(
+                    modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)),
+                )
+            } else if (useGradient) {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .background(Brush.horizontalGradient(gradientColors))
+                            .background(Color.Black.copy(alpha = 0.2f)),
+                )
+            }
 
             if (isModern) {
                 Row(

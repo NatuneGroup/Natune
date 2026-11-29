@@ -244,9 +244,9 @@ class RecognitionWidgetService : Service() {
         private const val EXTRA_PROJECTION_RESULT_CODE = "com.metrolist.music.recognizer.EXTRA_PROJECTION_RESULT_CODE"
         private const val EXTRA_PROJECTION_DATA = "com.metrolist.music.recognizer.EXTRA_PROJECTION_DATA"
 
-        const val ACTION_STOP = "com.metrolist.music.recognizer.STOP"
-        const val ACTION_START = "com.metrolist.music.recognizer.START"
-        const val ACTION_TOGGLE = "com.metrolist.music.widget.recognizer.TOGGLE"
+        const val ACTION_STOP = "app.natune.recognizer.STOP"
+        const val ACTION_START = "app.natune.recognizer.START"
+        const val ACTION_TOGGLE = "app.natune.widget.recognizer.TOGGLE"
         private const val CHANNEL_ID = "widget_recognition"
         private const val NOTIFICATION_ID = 1500
     }

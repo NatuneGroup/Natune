@@ -408,23 +408,25 @@ fun SongListItem(
                 modifier =
                     Modifier
                         .squareArtworkSlot(if (numberedArtwork) 36.dp else 48.dp, if (isCurrent) 1f else song.previewAspectRatio)
-                        .then(if (hasRotation) Modifier.turn { artworkRotation.value } else Modifier)
+                        .graphicsLayer { rotationZ = artworkRotation.value }
                         .clip(artworkShape)
                         .background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
-                val imageModifier =
-                    if (hasRotation) {
-                        Modifier.fillMaxSize().graphicsLayer { rotationZ = -artworkRotation.value }
-                    } else {
-                        Modifier.fillMaxSize()
-                    }
-                AsyncImage(
-                    url = song.previewThumbnailUrl,
-                    contentDescription = null,
-                    modifier = imageModifier,
-                    contentScale = ContentScale.Crop,
-                )
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { rotationZ = -artworkRotation.value },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AsyncImage(
+                        url = song.previewThumbnailUrl,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
             }
             Spacer(Modifier.width(if (numberedArtwork) 8.dp else 12.dp))
         }
@@ -886,25 +888,22 @@ fun YTListItem(
                 if (item is ArtistItem) artistArtworkShape(item.id) else gridCellShape(),
             )
         val artworkRotation = rememberCurrentSongArtworkRotation(currentSong, isPlaying)
-        val hasRotation by remember(currentSong, artworkRotation) { derivedStateOf { currentSong || artworkRotation.value != 0f } }
 
         Box(
             modifier =
                 Modifier
                     .then(pageArtwork?.modifier(12.dp, includePageSource = false) ?: Modifier)
                     .squareArtworkSlot(48.dp, if (currentSong) 1f else item.thumbnailAspectRatio)
-                    .then(if (hasRotation) Modifier.turn { artworkRotation.value } else Modifier)
+                    .graphicsLayer { rotationZ = artworkRotation.value }
                     .clip(shape)
                     .background(MaterialTheme.colorScheme.secondaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Box(
                 modifier =
-                    if (hasRotation) {
-                        Modifier.fillMaxSize().graphicsLayer { rotationZ = -artworkRotation.value }
-                    } else {
-                        Modifier.fillMaxSize()
-                    },
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { rotationZ = -artworkRotation.value },
                 contentAlignment = Alignment.Center,
             ) {
                 if (item is PlaylistItem) {
@@ -1305,24 +1304,21 @@ fun Artwork(
 ) {
     val artworkShape = animatedCurrentSongArtworkShape(isCurrent, shape)
     val artworkRotation = rememberCurrentSongArtworkRotation(isCurrent, isPlaying)
-    val hasRotation by remember(isCurrent, artworkRotation) { derivedStateOf { isCurrent || artworkRotation.value != 0f } }
     Box(modifier) {
         Box(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .then(if (hasRotation) Modifier.turn { artworkRotation.value } else Modifier)
+                    .graphicsLayer { rotationZ = artworkRotation.value }
                     .clip(artworkShape)
                     .background(MaterialTheme.colorScheme.secondaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Box(
                 modifier =
-                    if (hasRotation) {
-                        Modifier.fillMaxSize().graphicsLayer { rotationZ = -artworkRotation.value }
-                    } else {
-                        Modifier.fillMaxSize()
-                    },
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { rotationZ = -artworkRotation.value },
                 contentAlignment = Alignment.Center,
             ) {
                 if (cover != null) {

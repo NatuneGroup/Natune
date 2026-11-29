@@ -2,7 +2,6 @@ package com.metrolist.shared.repository
 
 import com.metrolist.shared.api.lyrics.AiModelCatalog
 import com.metrolist.shared.api.lyrics.AiProviderPresets
-import com.metrolist.shared.api.lyrics.LyprioLyricsProvider
 import com.metrolist.shared.api.lyrics.LyricsAiResult
 import com.metrolist.shared.api.lyrics.LyricsFetcher
 import com.metrolist.shared.api.lyrics.LyricsTranslationClient
@@ -31,6 +30,11 @@ import com.metrolist.shared.model.MlxDocument
 import com.metrolist.shared.model.MlxSong
 import com.metrolist.shared.model.WordTimestamp
 import com.metrolist.shared.model.lyricsProviderLabel
+import com.metrolist.shared.modules.MochyModuleRegistry
+import com.metrolist.shared.modules.ModuleFeature
+import com.metrolist.shared.modules.TrackQuery
+import com.metrolist.shared.modules.mochyLyricsModuleId
+import com.metrolist.shared.modules.mochyLyricsProvider
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.utils.systemCountryCode
@@ -87,8 +91,15 @@ private fun automaticLyricsProviders(
 private fun providerPriority(
     provider: String,
     providers: List<LyricsProvider>,
-): Int =
-    providers
+): Int {
+    mochyLyricsModuleId(provider)?.let { id ->
+        return if (MochyModuleRegistry.shared.activeEntries(ModuleFeature.Lyrics).any { it.id == id }) {
+            providers.size
+        } else {
+            Int.MAX_VALUE
+        }
+    }
+    return providers
         .indexOf(
             if (provider == "YouTube Subtitle") {
                 LyricsProvider.YOUTUBESUBTITLE
@@ -96,6 +107,7 @@ private fun providerPriority(
                 LyricsProvider.parseTokenFromSettings(provider.substringBefore('/'))
             },
         ).takeIf { it >= 0 } ?: Int.MAX_VALUE
+}
 
 internal fun prefersLyrics(
     candidate: LyricsWithProviderModel,
@@ -491,6 +503,21 @@ class LyricsRepository(
             if (bestTimingKind >= preferredTiming && index >= bestProviderIndex) break
         }
 
+        if (lookupKey.moduleIds.isNotEmpty() && (finalResult == null || bestTimingKind < preferredTiming)) {
+            val track = TrackQuery(title, listOf(artist).filter(String::isNotBlank), album, duration)
+            val moduleResult =
+                MochyModuleRegistry.shared.fetchModuleLyrics(track) { raw ->
+                    val lines = LyricsUtils.parseLyrics(raw)
+                    usableProviderLyrics(lines) && (finalResult == null || lyricsTimingKind(lines) > bestTimingKind)
+                }
+            if (moduleResult != null) {
+                val (id, raw) = moduleResult
+                acceptFetch(ProviderLyricsFetch(lyrics = listOf(LyricsWithProviderModel(raw, mochyLyricsProvider(id)))), providers.size)
+            } else {
+                hadProviderFailure = true
+            }
+        }
+
         val selectedResult = finalResult
         if (skipCache && selectedResult == null && !cachedLyrics?.lyrics.isNullOrBlank()) return null
         if (databaseDao != null && selectedResult?.isComplete != false && (selectedResult != null || !hadProviderFailure)) {
@@ -613,9 +640,7 @@ class LyricsRepository(
     ): ProviderLyricsFetch {
         val normalizedVideoId = videoId?.takeIf { it.isNotBlank() }
         return try {
-            withTimeoutOrNull(
-                (if (provider == LyricsProvider.LYPRIO) LyprioLyricsProvider.SEARCH_TIMEOUT_MS else PROVIDER_TIMEOUT_MS).milliseconds,
-            ) {
+            withTimeoutOrNull(PROVIDER_TIMEOUT_MS.milliseconds) {
                 ProviderLyricsFetch(
                     lyrics =
                         if (allSources) {
@@ -725,6 +750,7 @@ class LyricsRepository(
         val providers: List<LyricsProvider>,
         val isVideoContext: Boolean,
         val preferWordSynced: Boolean = false,
+        val moduleIds: List<String> = emptyList(),
     )
 
     suspend fun selectProviderResult(
