@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/natune-kmp-ui]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -76,7 +76,7 @@ jobs:
     if: needs.changes.outputs.desktop == 'true'
     uses: ./.github/workflows/reusable-desktop-verify.yml
     with:
-      compile: ${{ github.event_name != 'push' }}
+      compile: true
       shared-only: ${{ needs.changes.outputs.shared-only == 'true' }}
       cache-read-only: ${{ github.event_name == 'pull_request' }}
     secrets:
