@@ -191,11 +191,6 @@ fun ColorScheme.pureBlack() =
 expect class ThemeColorExtractor() {
     fun extractSeedColor(image: Any): Color
 
-    fun extractGradientColors(
-        image: Any,
-        fallback: Color = DefaultThemeColor,
-    ): List<Color>
-
     fun isArtworkBright(image: Any): Boolean
 }
 

@@ -610,8 +610,8 @@ private fun onHorizontalDragEnd(
 internal fun MiniPlayerCard(
     useDesktopLayout: Boolean,
     currentSong: SongItem,
-    isLive: Boolean = false,
     modifier: Modifier = Modifier,
+    isLive: Boolean = false,
     marqueeModifier: Modifier,
     nextArtworkUrl: String? = null,
     artworkCrossfadeProgress: () -> Float = { 0f },
@@ -913,8 +913,8 @@ internal fun MiniPlayerCard(
 private fun MiniPlayerContent(
     useDesktopLayout: Boolean,
     active: Boolean,
-    isLive: Boolean = false,
     modifier: Modifier = Modifier,
+    isLive: Boolean = false,
     metadataModifier: Modifier,
     currentSong: SongItem,
     marqueeModifier: Modifier,
