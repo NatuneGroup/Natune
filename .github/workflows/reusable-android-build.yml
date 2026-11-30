@@ -303,7 +303,11 @@ jobs:
           fi
           test -x "$aapt_bin" || { echo "aapt2/aapt was not found" >&2; exit 1; }
           for apk in dist/*.apk; do
-            signer="$("${apksigners[-1]}" verify --print-certs "$apk" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}')"
+            # Build Tools 37 labels v3 signers by scheme. Check every APK signer, excluding the source stamp.
+            signer="$("${apksigners[-1]}" verify --print-certs "$apk" | awk '
+              /^Source Stamp Signer:/ || /^Source Stamp Signer / { next }
+              / certificate SHA-256 digest: / { print $NF }
+            ' | sort -u)"
             # Public signing certificate of the last pre-KMP Natune release (N202611211207).
             [[ "$signer" == "c26a1a6f5bbc62f50330bf5631fd6a7902f3dff7171a68023053d913a2288c17" ]] || {
               echo "The APK is not signed by the existing Natune release signer" >&2; exit 1;
