@@ -28,6 +28,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.metrolist.desktop.spotifyimport.desktopSpotifyHomeLogin
 import com.metrolist.desktop.state.app.DesktopNavigation
 import com.metrolist.desktop.state.content.ArtistState
 import com.metrolist.desktop.state.content.BrowseState
@@ -35,6 +36,7 @@ import com.metrolist.desktop.state.content.HomeState
 import com.metrolist.desktop.state.content.LibraryState
 import com.metrolist.desktop.state.content.PlaylistAlbumState
 import com.metrolist.desktop.state.content.PodcastState
+import com.metrolist.desktop.state.content.SearchState
 import com.metrolist.desktop.state.playback.PlayerState
 import com.metrolist.desktop.ui.components.AlbumContextMenu
 import com.metrolist.desktop.ui.components.ArtistContextMenu
@@ -84,8 +86,15 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun HomeScreen() {
-    val uiState = HomeState.uiState.forOfflineMode()
-    val networkState by PlaybackNetworkStateStore.state.collectAsState()
+    if (showingSpotifyHome) {
+        SpotifyHomeContent(
+            onSearchYouTube = { SearchState.search(it) },
+            login = desktopSpotifyHomeLogin,
+            contentPadding = PaddingValues(top = MdSpacing.sm, bottom = 32.dp),
+        )
+        return
+    }
+    val uiState = HomeState.uiState
     val listState = rememberLazyListState()
     val contextMenu = rememberCursorContextMenuState()
     var selectedMenuItem by remember { mutableStateOf<YTItem?>(null) }

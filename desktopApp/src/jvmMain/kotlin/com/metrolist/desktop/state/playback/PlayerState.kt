@@ -884,13 +884,12 @@ object PlayerState {
     private val localQueueRemovalPlaybackIntents = mutableListOf<Pair<WeakReference<QueueRemoval>, Boolean>>()
     var currentTrack: SongItem? by mutableStateOf(null)
         private set
-    var currentTrackOccurrenceId: String? by mutableStateOf(null)
-        private set
+    private var moduleMetadata: MochyDisplayMetadata? by mutableStateOf(null)
+    val displayedTrack: SongItem? by derivedStateOf { currentTrack?.let { moduleMetadata?.apply(it) ?: it } }
     private val artwork = DesktopAnimatedArtwork(scope)
     val animatedCoverSongId: String? get() = artwork.animatedCoverSongId
     val animatedCoverUrl: String? get() = artwork.animatedCoverUrl
-
-    val currentArtworkUrl: String? get() = currentTrack?.previewThumbnailUrl
+    val currentArtworkUrl: String? get() = displayedTrack?.previewThumbnailUrl
     internal var artworkPreview by mutableStateOf(PlayerArtworkPreview())
         private set
     var isPlaying by mutableStateOf(false)
@@ -1559,6 +1558,12 @@ object PlayerState {
     init {
         scope.launch { playbackUiVisible.collect(player::setProgressUiVisible) }
         scope.launch { playbackUiVisible.collect(DiscordRpcManager::setForeground) }
+        scope.launch {
+            snapshotFlow { currentTrack }.mochyDisplayMetadata().collect { metadata ->
+                moduleMetadata = metadata
+                artworkPreview = artworkPreview.forTrack(currentTrack?.id, currentArtworkUrl)
+            }
+        }
         scope.launch {
             observeSponsorBlockSkipping(
                 currentSong = player.currentSong,

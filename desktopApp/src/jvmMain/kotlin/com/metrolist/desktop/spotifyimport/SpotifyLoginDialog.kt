@@ -51,6 +51,7 @@ import com.metrolist.shared.generated.resources.webview_runtime_unavailable
 import com.metrolist.shared.playlistimport.awaitProviderCredentials
 import com.metrolist.shared.spotifyimport.spotifySessionCookie
 import com.metrolist.shared.ui.components.signInBlockedByOfflineMode
+import com.metrolist.shared.ui.natune.home.SpotifyHomeLoginContent
 import com.metrolist.shared.utils.OsUtil
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +62,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
+
+internal val desktopSpotifyHomeLogin: SpotifyHomeLoginContent = { busy, failed, _, dismiss, submit ->
+    SpotifyLoginDialog(busy, failed, dismiss, submit)
+}
 
 @Composable
 internal fun SpotifyLoginDialog(

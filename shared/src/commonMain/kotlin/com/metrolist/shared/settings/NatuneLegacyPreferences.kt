@@ -1,0 +1,123 @@
+package com.metrolist.shared.settings
+
+import com.metrolist.shared.constants.NatuneAppleMusicExperienceKey
+import com.metrolist.shared.constants.NatuneAppleMusicMenusChosenKey
+import com.metrolist.shared.constants.NatuneAppleMusicMenusKey
+import com.metrolist.shared.constants.NatuneAppleMusicPaletteKey
+import com.metrolist.shared.constants.NatuneAppleMusicSearchBarKey
+import com.metrolist.shared.constants.NatuneHomeScreenStyleKey
+import com.metrolist.shared.constants.NatuneLibraryStyleKey
+import com.metrolist.shared.constants.NatuneLiquidGlassAdaptiveLuminanceKey
+import com.metrolist.shared.constants.NatuneLiquidGlassBackdropVibrancyKey
+import com.metrolist.shared.constants.NatuneLiquidGlassBlurRadiusKey
+import com.metrolist.shared.constants.NatuneLiquidGlassChromaticAberrationKey
+import com.metrolist.shared.constants.NatuneLiquidGlassDepth3DKey
+import com.metrolist.shared.constants.NatuneLiquidGlassEnabledKey
+import com.metrolist.shared.constants.NatuneLiquidGlassIntensityKey
+import com.metrolist.shared.constants.NatuneLiquidGlassRefractionAmountKey
+import com.metrolist.shared.constants.NatuneLiquidGlassRefractionHeightKey
+import com.metrolist.shared.constants.NatuneLiquidGlassShadowDepthKey
+import com.metrolist.shared.constants.NatuneLiquidGlassTintOpacityKey
+import com.metrolist.shared.constants.NatuneLyricsBlurInactiveKey
+import com.metrolist.shared.constants.NatuneLyricsFontSizeKey
+import com.metrolist.shared.constants.NatuneLyricsLineSpacingKey
+import com.metrolist.shared.constants.NatuneLyricsRendererStyleKey
+import com.metrolist.shared.constants.NatuneMiniPlayerBackgroundStyleKey
+import com.metrolist.shared.constants.NatuneNavStyleBeforeAppleMusicKey
+import com.metrolist.shared.constants.NatuneNavigationBarCompactBehaviorKey
+import com.metrolist.shared.constants.NatuneNavigationBarCornerRadiusKey
+import com.metrolist.shared.constants.NatuneNavigationBarHeightKey
+import com.metrolist.shared.constants.NatuneNavigationBarShowLabelsKey
+import com.metrolist.shared.constants.NatuneNavigationBarStyleKey
+import com.metrolist.shared.constants.NatuneNavigationBarWidthKey
+import com.metrolist.shared.constants.NatunePlayerArtworkCornerRadiusKey
+import com.metrolist.shared.constants.NatunePlayerBackgroundStyleKey
+import com.metrolist.shared.constants.NatunePlayerDesignStyleKey
+import com.metrolist.shared.constants.NatunePlayerMenuStyleKey
+import com.metrolist.shared.constants.NatunePlayerSliderStyleKey
+import com.metrolist.shared.constants.NatuneSearchBarPositionKey
+import com.metrolist.shared.constants.NatuneStyleBeforeAppleMusicKey
+
+// Pre-KMP Android stored style names; shared Settings stores these enums as ordinals.
+internal fun mappedNatunePreferences(read: (String) -> Any?): Map<String, Any> =
+    buildMap {
+        fun add(
+            source: String,
+            target: String,
+            convert: (Any) -> Any?,
+        ) {
+            if (read(target) == null) read(source)?.let(convert)?.let { put(target, it) }
+        }
+
+        fun choice(
+            source: String,
+            target: String,
+            choices: List<Enum<*>>,
+            aliases: Map<String, String> = emptyMap(),
+        ) = add(source, target) { raw ->
+            val name = (raw as? String)?.let { aliases[it] ?: it }
+            choices.firstOrNull { it.name == name }?.ordinal
+        }
+
+        fun flag(
+            source: String,
+            target: String,
+        ) = add(source, target) { it as? Boolean }
+
+        fun number(
+            source: String,
+            target: String,
+        ) = add(source, target) { (it as? Number)?.toFloat()?.takeIf(Float::isFinite) }
+
+        choice("playerDesignStyle", NatunePlayerDesignStyleKey, NatunePlayerDesignStyle.entries)
+        choice("homeScreenStyle", NatuneHomeScreenStyleKey, NatuneHomeScreenStyle.entries)
+        choice("player_menu_style", NatunePlayerMenuStyleKey, NatunePlayerMenuStyle.entries)
+        choice("navigationBarStyle", NatuneNavigationBarStyleKey, NatuneNavigationBarStyle.entries)
+        choice("navigationBarCompactBehavior", NatuneNavigationBarCompactBehaviorKey, NatuneNavigationBarCompactBehavior.entries)
+        choice("searchBarPosition", NatuneSearchBarPositionKey, NatuneSearchBarPosition.entries)
+        choice("libraryStyle", NatuneLibraryStyleKey, NatuneLibraryStyle.entries)
+        choice("playerBackgroundStyle", NatunePlayerBackgroundStyleKey, NatunePlayerBackgroundStyle.entries)
+        choice("miniPlayerBackgroundStyle", NatuneMiniPlayerBackgroundStyleKey, NatuneMiniPlayerBackgroundStyle.entries)
+        choice("sliderStyle", NatunePlayerSliderStyleKey, NatuneSliderStyle.entries, mapOf("Standard" to "DEFAULT", "Wavy" to "SQUIGGLY"))
+        choice("lyricsMode", NatuneLyricsRendererStyleKey, NatuneLyricsRendererStyle.entries, mapOf("SPOTIFY" to "ALTERNATE_SPOTIFY"))
+        flag("apple_music_experience", NatuneAppleMusicExperienceKey)
+        flag("apple_music_menus", NatuneAppleMusicMenusKey)
+        flag("apple_music_search_bar", NatuneAppleMusicSearchBarKey)
+        flag("apple_music_palette", NatuneAppleMusicPaletteKey)
+        add("player_menu_style", NatuneAppleMusicMenusChosenKey) { value ->
+            true.takeIf {
+                NatunePlayerMenuStyle.entries.any {
+                    it.name ==
+                        value
+                }
+            }
+        }
+        add("style_before_apple_music", NatuneStyleBeforeAppleMusicKey) { it as? String }
+        add("navigation_style_before_apple_music", NatuneNavStyleBeforeAppleMusicKey) { it as? String }
+        number("navigationBarWidth", NatuneNavigationBarWidthKey)
+        number("navigationBarHeight", NatuneNavigationBarHeightKey)
+        number("navigationBarCornerRadius", NatuneNavigationBarCornerRadiusKey)
+        add("hideNavigationBarLabels", NatuneNavigationBarShowLabelsKey) { (it as? Boolean)?.not() }
+        number("thumbnailCornerRadius", NatunePlayerArtworkCornerRadiusKey)
+        number("lyricsTextSize", NatuneLyricsFontSizeKey)
+        number("lyricsLineSpacing", NatuneLyricsLineSpacingKey)
+        flag("lyricsLineBlur", NatuneLyricsBlurInactiveKey)
+        flag("liquidGlassEnabled", NatuneLiquidGlassEnabledKey)
+        add("liquidGlassIntensity", NatuneLiquidGlassIntensityKey) { value ->
+            (value as? String)?.takeIf { name ->
+                LiquidGlassIntensity.entries.any {
+                    it.name ==
+                        name
+                }
+            }
+        }
+        number("liquidGlassRefractionHeight", NatuneLiquidGlassRefractionHeightKey)
+        number("liquidGlassRefractionAmount", NatuneLiquidGlassRefractionAmountKey)
+        number("liquidGlassBlurRadius", NatuneLiquidGlassBlurRadiusKey)
+        number("liquidGlassTintOpacity", NatuneLiquidGlassTintOpacityKey)
+        number("liquidGlassShadowDepth", NatuneLiquidGlassShadowDepthKey)
+        flag("liquidGlassDepth3D", NatuneLiquidGlassDepth3DKey)
+        flag("liquidGlassChromaticAberration", NatuneLiquidGlassChromaticAberrationKey)
+        flag("liquidGlassBackdropVibrancy", NatuneLiquidGlassBackdropVibrancyKey)
+        flag("liquidGlassAdaptiveLuminance", NatuneLiquidGlassAdaptiveLuminanceKey)
+    }

@@ -16,6 +16,7 @@ import com.metrolist.shared.api.lyrics.AiProviderPreset
 import com.metrolist.shared.api.lyrics.AiProviderPresets
 import com.metrolist.shared.auth.hasSupportedYouTubeAuthCookie
 import com.metrolist.shared.backup.AutoBackupFrequency
+import com.metrolist.shared.constants.ActiveHomeSourcesKey
 import com.metrolist.shared.constants.ActiveLyricsAboveArtworkKey
 import com.metrolist.shared.constants.ActiveLyricsTextPositionKey
 import com.metrolist.shared.constants.AddToQueueBeforeUpcomingKey
@@ -139,6 +140,7 @@ import com.metrolist.shared.constants.HideSettingsDescriptionsKey
 import com.metrolist.shared.constants.HideShortSongsKey
 import com.metrolist.shared.constants.HighContrastKey
 import com.metrolist.shared.constants.HistoryPlaylistsEnabledKey
+import com.metrolist.shared.constants.HomeSourceKey
 import com.metrolist.shared.constants.IosCustomFontFileKey
 import com.metrolist.shared.constants.IosCustomFontNameKey
 import com.metrolist.shared.constants.IosCustomFontRevisionKey
@@ -1457,6 +1459,10 @@ class Settings(
     var natuneLibraryStyle by preference(NatuneLibraryStyleKey, NatuneLibraryStyle.DEFAULT)
     var natuneAppFont by preference(NatuneAppFontKey, NatuneAppFontPreference.DEFAULT)
     var natuneHomeScreenStyle by preference(NatuneHomeScreenStyleKey, NatuneHomeScreenStyle.EXPRESSIVE)
+
+    // Keep the Android Natune names and wire values so existing installs and backups retain the selection.
+    var homeSource by preference(HomeSourceKey, HomeSource.YOUTUBE.name)
+    var activeHomeSources by preference(ActiveHomeSourcesKey, "")
     var natuneHomeShowQuickPicks by preference(NatuneHomeShowQuickPicksKey, true)
     var natuneHomeShowSpeedDial by preference(NatuneHomeShowSpeedDialKey, true)
     var natuneHomeShowHeroCard by preference(NatuneHomeShowHeroCardKey, true)
@@ -1680,13 +1686,12 @@ class Settings(
         validatePortableSettings(backup)
         val normalized =
             backup.copy(entries = backup.entries.map { it.copy(value = normalizeLegacyStringSetting(it.key, it.value)) })
-        val supportedKeys =
-            normalized.entries
-                .asSequence()
-                .filter(::isSupported)
-                .mapTo(mutableSetOf(), PortableSetting::key)
-        val replacedKeys = miniPlayerButtonKeysReplacedBy(supportedKeys)
-        importSettings(normalized, backupExcludedKeys, backupCredentialKeys + ArtistNameAliasesJsonKey + replacedKeys)
+        if (backup.includesAccountData) {
+            importSettings(normalized, backupExcludedKeys, backupCredentialKeys + ArtistNameAliasesJsonKey)
+        } else {
+            // A Natune settings-only export leaves the signed-in account and any uncopied settings alone.
+            importSettings(normalized, nonPortableKeys, emptySet())
+        }
     }
 
     fun restoreBackupSettingsSnapshot(snapshot: PortableSettings) {
@@ -1780,6 +1785,7 @@ class Settings(
                 values
                     .toMutableMap()
                     .also { legacy ->
+                        legacy.putAll(mappedNatunePreferences(legacy::get))
                         if ("keepScreenOnMode" !in legacy) {
                             legacy.remove("keepScreenOn")?.let(::legacyBoolean)?.let { enabled ->
                                 val mode = if (enabled) KeepScreenOnMode.PLAYER_AND_LYRICS else KeepScreenOnMode.NEVER
@@ -1952,6 +1958,7 @@ class Settings(
                     "spotifySession",
                     LyricsOpenRouterOAuthSessionKey,
                     DiscordPendingAuthSessionKey,
+                    MochyModulesStateJsonKey,
                 )
         private val nonPortableKeys =
             secureSettingsKeys +
@@ -2037,6 +2044,7 @@ class Settings(
 data class PortableSettings(
     val formatVersion: Int = 1,
     val entries: List<PortableSetting>,
+    val includesAccountData: Boolean = true,
 )
 
 @Serializable
@@ -2075,6 +2083,8 @@ private fun legacyValue(
 ): String? =
     when (type) {
         SettingType.BOOLEAN -> legacyBoolean(value)?.toString()
+        SettingType.INT if key.startsWith("natune") && value is Int -> value.toString()
+        SettingType.FLOAT if key.startsWith("natune") && value is Float -> value.takeIf(Float::isFinite)?.toString()
         else -> convertLegacyValue(key, value)?.toString()
     }
 

@@ -617,12 +617,64 @@ fun StandardBottomPlayer(
                         PlayerBarCover(44.dp)
                         Spacer(Modifier.width(8.dp))
 
-                        PlayerBarTrackText(
-                            titleStyle = MaterialTheme.typography.bodyMedium,
-                            artistStyle = MaterialTheme.typography.bodySmall,
-                            colorScheme = colorScheme,
-                            modifier = Modifier.weight(1f),
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            val trackMarquee =
+                                rememberTrackMarquee(
+                                    PlayerState.currentTrack?.id.orEmpty(),
+                                    !UiState.videoFullscreenObscuresPlayer,
+                                    10_000L,
+                                )
+                            Text(
+                                PlayerState.displayedTrack?.title ?: stringResource(Res.string.not_playing),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                color = colorScheme.onSurface,
+                                modifier =
+                                    Modifier
+                                        .wrapContentWidth(Alignment.Start)
+                                        .then(trackMarquee)
+                                        .clickable(
+                                            enabled = PlayerState.currentTrack != null,
+                                            indication = null,
+                                            interactionSource = remember { MutableInteractionSource() },
+                                        ) { openCurrentTrackCollection() },
+                            )
+
+                            Row(
+                                modifier =
+                                trackMarquee,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                artists.forEachIndexed { idx, artist ->
+                                    Text(
+                                        text = artist.displayName,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        modifier =
+                                            Modifier.clickable(
+                                                enabled = artist.id != null,
+                                                indication = null,
+                                                interactionSource = remember { MutableInteractionSource() },
+                                            ) {
+                                                artist.id?.let { ArtistState.fetchArtistData(it) }
+                                            },
+                                    )
+                                    if (idx < artists.lastIndex) {
+                                        Text(
+                                            ", ",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                if (PlayerState.currentTrack?.isExplicit == true) {
+                                    Spacer(Modifier.width(4.dp))
+                                    ExplicitBadge()
+                                }
+                            }
+                        }
                     }
 
                     Spacer(Modifier.width(8.dp))
@@ -702,12 +754,64 @@ fun StandardBottomPlayer(
                             PlayerBarCover(48.dp)
                             Spacer(Modifier.width(8.dp))
 
-                            PlayerBarTrackText(
-                                titleStyle = MaterialTheme.typography.titleMedium,
-                                artistStyle = MaterialTheme.typography.bodyMedium,
-                                colorScheme = colorScheme,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
+                            Column(modifier = Modifier.weight(1f, fill = false)) {
+                                val trackMarquee =
+                                    rememberTrackMarquee(
+                                        PlayerState.currentTrack?.id.orEmpty(),
+                                        !UiState.videoFullscreenObscuresPlayer,
+                                        10_000L,
+                                    )
+                                Text(
+                                    PlayerState.displayedTrack?.title ?: stringResource(Res.string.not_playing),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    color = colorScheme.onSurface,
+                                    modifier =
+                                        Modifier
+                                            .wrapContentWidth(Alignment.Start)
+                                            .then(trackMarquee)
+                                            .clickable(
+                                                enabled = PlayerState.currentTrack != null,
+                                                indication = null,
+                                                interactionSource = remember { MutableInteractionSource() },
+                                            ) { openCurrentTrackCollection() },
+                                )
+
+                                Row(
+                                    modifier =
+                                    trackMarquee,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    artists.forEachIndexed { idx, artist ->
+                                        Text(
+                                            text = artist.displayName,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            modifier =
+                                                Modifier.clickable(
+                                                    enabled = artist.id != null,
+                                                    indication = null,
+                                                    interactionSource = remember { MutableInteractionSource() },
+                                                ) {
+                                                    artist.id?.let { ArtistState.fetchArtistData(it) }
+                                                },
+                                        )
+                                        if (idx < artists.lastIndex) {
+                                            Text(
+                                                ", ",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
+                                    if (PlayerState.currentTrack?.isExplicit == true) {
+                                        Spacer(Modifier.width(4.dp))
+                                        ExplicitBadge()
+                                    }
+                                }
+                            }
 
                             if (isWide) {
                                 Spacer(Modifier.width(12.dp))

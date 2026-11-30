@@ -46,9 +46,9 @@ on:
       SENTRY_DSN:
         required: false
       LASTFM_API_KEY:
-        required: true
+        required: false
       LASTFM_SECRET:
-        required: true
+        required: false
 
 permissions:
   contents: read

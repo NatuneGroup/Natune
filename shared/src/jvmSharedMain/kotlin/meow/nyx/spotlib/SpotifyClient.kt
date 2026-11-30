@@ -7,6 +7,8 @@ import com.metrolist.shared.playlistimport.ImportException
 import com.metrolist.shared.playlistimport.MAX_IMPORT_RETRY_AFTER
 import com.metrolist.shared.playlistimport.TRANSIENT_IMPORT_STATUSES
 import com.metrolist.shared.youtube.playback.retryAfterDelayMs
+import com.metrolist.shared.spotifyimport.SpotifyHomeShelf
+import com.metrolist.shared.spotifyimport.SpotifyHomeTracks
 import io.ktor.client.HttpClient
 import io.ktor.client.request.headers
 import io.ktor.client.request.setBody
@@ -29,6 +31,7 @@ import kotlinx.serialization.json.put
 import java.io.IOException
 import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
+import java.util.TimeZone
 import kotlin.time.Duration.Companion.seconds
 
 private const val PAGE_SIZE = 50
@@ -244,6 +247,54 @@ class SpotifyClient internal constructor(
         if (includeLikedSongs) likedSongs?.let { result.add(0, it) }
         Log.info("Loaded ${result.size} Spotify playlists")
         return result
+    }
+
+    internal suspend fun homeShelves(): List<SpotifyHomeShelf> =
+        parseHomeShelves(
+            query(
+                "home",
+                Queries.HOME_HASH,
+                buildJsonObject {
+                    put("homeEndUserIntegration", "INTEGRATION_WEB_PLAYER")
+                    put("timeZone", TimeZone.getDefault().id)
+                    put("sp_t", "")
+                    put("facet", "")
+                    put("sectionItemsLimit", 10)
+                    put("includeEpisodeContentRatingsV2", false)
+                },
+            ),
+        )
+
+    private suspend fun trackPage(
+        uri: String,
+        offset: Int,
+    ): TrackPage {
+        val liked = uri == "spotify:collection:tracks"
+        val response =
+            query(
+                if (liked) "fetchLibraryTracks" else "fetchPlaylistContents",
+                if (liked) Queries.LIBRARY_TRACKS_HASH else Queries.PLAYLIST_CONTENTS_HASH,
+                buildJsonObject {
+                    if (!liked) {
+                        put("uri", uri)
+                        put("includeEpisodeContentRatingsV2", true)
+                    }
+                    put("offset", offset)
+                    put("limit", PAGE_SIZE)
+                },
+            )
+        return if (liked) parseLikedSongsPage(response) else parsePlaylistContentsPage(response)
+    }
+
+    internal suspend fun homePlaylistTracks(
+        uri: String,
+        offset: Int,
+    ): SpotifyHomeTracks {
+        val page = trackPage(uri, offset)
+        return SpotifyHomeTracks(
+            page.tracks.filter { !it.isLocal && it.type == "Track" && it.name.isNotBlank() },
+            (offset + page.received).takeIf { it > offset && it < page.total },
+        )
     }
 
     suspend fun playlistTracks(

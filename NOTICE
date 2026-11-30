@@ -1,0 +1,16 @@
+Natune (Multiplatform)
+Licensed under the GNU General Public License v3.0 (GPL-3.0).
+
+This project combines and credits the following open-source works:
+
+- Metrolist by MetrolistGroup (https://github.com/MetrolistGroup/Metrolist)
+  Multiplatform YouTube Music client base for Android, Desktop, and iOS.
+- Mochy Music by realidkroo (https://github.com/realidkroo/mochy-music)
+  Settings interface, plugin/modules system, motion utilities, and icons.
+- ArchiveTune by Rukamori (https://github.com/rukamori/ArchiveTune) and Natune (https://github.com/NatuneGroup/Natune)
+  Player designs, lyrics renderers, Liquid Glass surfaces, navigation bar styles, and home feed layouts.
+- BitChord (https://github.com/kushagrasinghx/BitChord) and YumaPlayer (https://github.com/MuwMx/YumaPlayer)
+  Additional UI and Spotify Home catalog adaptations.
+- InnerTune (upstream of Metrolist) and ViviMusic (upstream of Mochy Music).
+
+All original licenses, copyright headers, and contributor attributions are preserved under GPL-3.0.

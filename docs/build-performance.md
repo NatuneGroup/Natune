@@ -1,5 +1,11 @@
 # Build performance
 
+## CI path selection
+
+[CI](../.github/workflows/ci.yml) uses one Linux selection job and runs cheap repository checks there. Docs-only changes need no build runner. Common production sources and Compose resources select Android, desktop x64 and iOS. Common tests and JVM shared sources select Android and desktop. Platform source sets select their platform. Global build inputs and unreadable diffs select every platform. Deleted paths and both sides of renames count. See [CI](checks.md#ci) for platform checks and manual packaging commands.
+
+Pushes to `dev` and `main` run the affected platform's ktlint and unit tests. CI omits debug APK assembly and its separate desktop compile task on push. Nightly packages `dev`; Stable packages a new version on `main` after same-commit verification. Tests still compile their dependencies. ARM64 verification, other desktop packaging and launch probes stay manual. iOS targets need Apple SDKs and run only on macOS.
+
 ## Release verification gate
 
 A version-only bump and its release metadata skip automatic platform verification. Before any packaging or staging, the release gate checks the equivalent source revision. It accepts only successful GitHub Actions check runs from the expected main-branch workflows, including the actual verification jobs. Missing, failed, pending and skipped required checks block the release. The gate retries transient API failures twice. Workflow display names do not affect it; renaming a workflow file requires updating the tested `CHECKS` mapping in `.github/scripts/release_verification.py`. See [releasing](releasing.md#reuse-verification) for recovery.
@@ -20,7 +26,7 @@ Packaging jobs always keep the macOS architecture inspection, APK signature chec
 
 Blacksmith routes the upstream `actions/cache` and Gradle setup requests to its [colocated cache](https://docs.blacksmith.sh/blacksmith-caching/dependencies-actions). Keep the pinned upstream actions; no cache fork, extra cache step or sticky disk is needed. Preserve these rules when changing workflows:
 
-- Stable apps use the declared version. Only nightly builds append the first seven commit characters as version metadata.
+- Stable apps use the declared version. Natune nightly builds append their `N<yyyyMMddHHmm>` name and first seven commit characters as version metadata; see [Nightly prereleases](releasing.md#nightly-prereleases).
 - The [setup-jdk action](../.github/actions/setup-jdk/action.yml) downloads each JDK 25 archive from its release URL, checks its SHA-256 and caches it from main. It does not query api.adoptium.net. New Java updates are not picked up automatically: change the URL and checksum together, along with `gradle/gradle-daemon-jvm.properties`, `scripts/deps.sh` and the Flatpak manifest.
 - Give each distinct task graph its own `prepare-ci-gradle` cache scope. Android debug and release, and iOS tests and packaging, must not overwrite each other's caches.
 - Do not persist the configuration cache for builds that read credentials during configuration, including Android debug and iOS jobs. Release Android and desktop packaging use `--no-configuration-cache` to avoid serializing secrets into a cache entry.
@@ -73,7 +79,7 @@ Android release packaging uses 8 vCPUs for compilation and R8; debug verificatio
 
 ## Blacksmith scheduling
 
-Scheduled Nightly jobs and the monthly [AI model update](ai-translation-models.md) opt into [Flex scheduling](https://docs.blacksmith.sh/blacksmith-runners/flex-scheduling). The reusable build workflows default to standard scheduling, so PR checks, stable releases and manual builds keep on-demand runners. Each queued Flex job can take up to 24 hours to start; the workflow's dependent stages can extend the total wait beyond a day.
+The monthly [AI model update](ai-translation-models.md) opts into [Flex scheduling](https://docs.blacksmith.sh/blacksmith-runners/flex-scheduling). The reusable build workflows also support Flex for scheduled callers, but Natune's Nightly runs on `dev` pushes, not the upstream daily schedule. Reusable builds default to standard scheduling, so PR checks, stable releases, push nightlies and manual builds keep on-demand runners. Each queued Flex job can take up to 24 hours to start; the workflow's dependent stages can extend the total wait beyond a day.
 
 Use [right-sizing](https://docs.blacksmith.sh/blacksmith-runners/rightsizing) metrics before changing runner sizes. Review the last seven days with `blacksmith jobs diagnose rightsize --org MetrolistGroup --repo MetrolistGroup/Metrolist --since 7d --objective cost`. Keep runner sizes when no safe downsizing is recommended. Speed recommendations can increase cost and need a separate decision. New Apple nightly jobs need their own run history before right-sizing them.
 

@@ -182,6 +182,8 @@ import com.metrolist.android.playback.SongDownloadManager
 import com.metrolist.android.playback.isRunnable
 import com.metrolist.android.playback.resolveIncomingPlaybackSong
 import com.metrolist.android.playback.voiceSearchRequest
+import com.metrolist.android.spotifyimport.androidSpotifyHomeLogin
+import com.metrolist.android.ui.component.BottomSheetMenu
 import com.metrolist.android.ui.component.FloatingTopAppBar
 import com.metrolist.android.ui.component.LocalSwipeFeedback
 import com.metrolist.android.ui.component.TabTopBarHeight
@@ -345,6 +347,7 @@ import com.metrolist.shared.ui.menu.contextMenuAnchor
 import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
 import com.metrolist.shared.ui.menu.settingsPage
 import com.metrolist.shared.ui.mobile.rememberSongsPlaylistAdder
+import com.metrolist.shared.ui.natune.home.HomeSourceToggleButton
 import com.metrolist.shared.ui.navigation.AdaptiveFormFactor
 import com.metrolist.shared.ui.navigation.AdaptiveHeightBreakpoint
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
@@ -1829,6 +1832,10 @@ fun MetrolistApp(
                                                                 navigator,
                                                                 { pendingSearchQuery },
                                                                 { pendingSearchQuery = null },
+                                                                { query ->
+                                                                    pendingSearchQuery = query
+                                                                    navigator.navigateToRoot(Screen.Search)
+                                                                },
                                                                 { pendingRoomCode },
                                                                 { pendingCancelAllDownloads },
                                                                 { pendingCancelAllDownloads = false },
@@ -2023,7 +2030,7 @@ fun MetrolistApp(
                                 CompositionLocalProvider(LocalContentBackdrop provides miniPlayerBackdrop) {
                                     MiniPlayer(
                                         useDesktopLayout = useDesktopMiniPlayer,
-                                        isVisible = !immersiveContent.value && !playerBottomSheetState.isDismissed,
+                                        moduleMetadata = playerViewModel.moduleMetadata,
                                         onExpand = {
                                             focusManager.clearFocus(force = true)
                                             keyboardController?.hide()
@@ -2664,6 +2671,7 @@ fun getEntryProvider(
     // Getters: nav3 keeps a retained entry's content across provider changes, so entries must read the current value.
     pendingSearchQuery: () -> String?,
     onSearchQueryConsumed: () -> Unit,
+    onSearchYouTube: (String) -> Unit,
     pendingRoomCode: () -> String?,
     pendingCancelAllDownloads: () -> Boolean,
     onCancelAllDownloadsPromptShown: () -> Unit,
@@ -2677,6 +2685,7 @@ fun getEntryProvider(
     entryProvider<NavKey> {
         entry<Screen.Home>(metadata = navTabMetadata) {
             HomeScreen(
+                onSearchYouTube = onSearchYouTube,
                 floatingActionsBottomInset = floatingActionsBottomInset,
                 onNavigateToAlbum = { albumId -> navigator.navigate(Screen.Album(albumId)) },
                 onNavigateToArtist = { artistId -> navigator.navigate(Screen.Artist(artistId)) },

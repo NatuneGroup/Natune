@@ -10,7 +10,6 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
-import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
@@ -28,6 +27,7 @@ import org.objectweb.asm.Opcodes
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 import java.util.Locale
+import java.util.Properties
 import java.util.zip.ZipFile
 import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.stream.XMLInputFactory
@@ -35,6 +35,44 @@ import javax.xml.stream.XMLStreamConstants
 import javax.xml.transform.TransformerFactory
 import javax.xml.transform.dom.DOMSource
 import javax.xml.transform.stream.StreamResult
+
+@CacheableTask
+abstract class GenerateDiscordSdkManifestTask : DefaultTask() {
+    @get:Input
+    abstract val redirectScheme: Property<String>
+
+    @get:OutputFile
+    abstract val manifestOutputFile: RegularFileProperty
+
+    @TaskAction
+    fun generate() {
+        val output = manifestOutputFile.get().asFile
+        output.parentFile.mkdirs()
+        output.writeText(
+            """
+            <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+                xmlns:tools="http://schemas.android.com/tools">
+                <application>
+                    <!-- Official SDK mobile authorization uses a scheme-only callback filter. -->
+                    <activity
+                        android:name="com.discord.socialsdk.AuthenticationActivity"
+                        android:exported="true"
+                        tools:replace="android:exported">
+                        <intent-filter>
+                            <action android:name="android.intent.action.VIEW" />
+                            <category android:name="android.intent.category.DEFAULT" />
+                            <category android:name="android.intent.category.BROWSABLE" />
+                            <data android:scheme="${redirectScheme.get()}" />
+                        </intent-filter>
+                    </activity>
+                    <!-- Natune uses authorization and rich presence, not the SDK voice service. -->
+                    <service android:name="com.discord.socialsdk.ForegroundService" tools:node="remove" />
+                </application>
+            </manifest>
+            """.trimIndent(),
+        )
+    }
+}
 
 @CacheableTask
 abstract class GenerateAndroidStringsTask : DefaultTask() {
@@ -349,6 +387,24 @@ sentry {
     authToken.set(sentryAuthToken)
 }
 
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.inputStream().use(localProperties::load)
+}
+
+val discordApplicationIdLong =
+    sequenceOf(
+        localProperties.getProperty("DISCORD_APPLICATION_ID"),
+        System.getenv("DISCORD_APPLICATION_ID"),
+    ).mapNotNull { value -> value?.trim()?.toLongOrNull()?.takeIf { it > 0L } }
+        .firstOrNull() ?: 1569030685010821170L
+val discordRedirectScheme = "discord-$discordApplicationIdLong"
+val discordSocialSdkAar = rootProject.file("third_party/discord-social-sdk/android/discord_partner_sdk.aar")
+// Both the explicit opt-in and licensed AAR are required. Other builds have no native SDK task or dependency.
+val discordSocialSdkEnabled =
+    providers.gradleProperty("natune.discordSdk").orNull?.toBooleanStrictOrNull() == true && discordSocialSdkAar.isFile
+
 android {
     namespace = "com.metrolist.android"
     compileSdk {
@@ -377,9 +433,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
-        buildConfigField("Long", "DISCORD_APP_ID", "1447278780795064401L")
-        // The primitive type makes this a compile-time constant, so foss builds drop the code it guards.
-        buildConfigField("boolean", "UPDATER_ENABLED", "true")
+        buildConfigField("Boolean", "DISCORD_SOCIAL_SDK_AVAILABLE", discordSocialSdkEnabled.toString())
+        buildConfigField("Long", "DISCORD_APPLICATION_ID_LONG", "${discordApplicationIdLong}L")
+        buildConfigField("Boolean", "UPDATER_ENABLED", "true")
         buildConfigField("String", "BUNDLED_LANGUAGE_TAGS", "\"${bundledLanguageTags.joinToString(",")}\"")
     }
 
@@ -462,6 +518,24 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        prefab = discordSocialSdkEnabled
+    }
+
+    if (discordSocialSdkEnabled) {
+        defaultConfig {
+            externalNativeBuild {
+                cmake {
+                    arguments += "-DANDROID_STL=c++_shared"
+                    arguments += "-DNATUNE_DISCORD_SOCIAL_SDK=ON"
+                }
+            }
+        }
+        externalNativeBuild {
+            cmake {
+                path = file("src/main/cpp/CMakeLists.txt")
+                version = "4.1.2"
+            }
+        }
     }
 
     sourceSets {
@@ -554,28 +628,26 @@ androidComponents {
         variant.sources.manifests.addGeneratedManifestFile(generateLauncherAliases, GenerateLauncherAliasesTask::manifest)
         variant.instrumentation.transformClassesWith(NavDisplayZIndexFallback::class.java, InstrumentationScope.ALL) {}
         variant.instrumentation.setAsmFramesComputationMode(FramesComputationMode.COMPUTE_FRAMES_FOR_INSTRUMENTED_METHODS)
-        // Debug builds and the foss flavor keep the no-op reporters from src/debug/kotlin, so only the
-        // shipping store builds take the crash-reporting implementations.
-        if (variant.flavorName == "standard" && variant.buildType != "debug") {
-            val kotlinSources =
-                checkNotNull(variant.sources.kotlin) { "Kotlin sources are not registered for ${variant.name}" }
-            kotlinSources.addStaticSourceDirectory(if (includeCrashReporting) "src/sentry/kotlin" else "src/debug/kotlin")
+        if (discordSocialSdkEnabled) {
+            val capitalizedVariantName = variant.name.replaceFirstChar(Char::uppercaseChar)
+            val sdkManifest =
+                tasks.register<GenerateDiscordSdkManifestTask>("generate${capitalizedVariantName}DiscordSdkManifest") {
+                    redirectScheme.set(discordRedirectScheme)
+                    manifestOutputFile.set(layout.buildDirectory.file("generated/discordSdk/${variant.name}/AndroidManifest.xml"))
+                }
+            variant.sources.manifests.addGeneratedManifestFile(sdkManifest, GenerateDiscordSdkManifestTask::manifestOutputFile)
         }
-        val variantName = variant.name.replaceFirstChar(Char::uppercaseChar)
-        val verification =
-            tasks.register<VerifyComposeResourcesTask>("verify${variantName}ComposeResources") {
-                apkDirectory.set(
-                    layout.buildDirectory.dir(
-                        "outputs/apk/" + listOfNotNull(variant.flavorName, variant.buildType).joinToString("/"),
-                    ),
-                )
-                resourceRoot.set("assets/composeResources/com.metrolist.shared.generated.resources")
-                beatweaveLicenses.set(
-                    rootProject.layout.projectDirectory.dir("shared/src/commonMain/composeResources/files/licenses/beatweave"),
-                )
-            }
-        tasks.configureEach {
-            if (name == "assemble$variantName") finalizedBy(verification)
+    }
+}
+
+val composeStringsResource =
+    "assets/composeResources/com.metrolist.shared.generated.resources/values/strings.commonMain.cvr"
+
+listOf("debug", "release", "benchmark", "izzy").forEach { variant ->
+    val verification =
+        tasks.register<VerifyComposeResourcesTask>("verify${variant.replaceFirstChar(Char::uppercaseChar)}ComposeResources") {
+            apkDirectory.set(layout.buildDirectory.dir("outputs/apk/$variant"))
+            resourcePath.set(composeStringsResource)
         }
     }
 }
@@ -603,6 +675,11 @@ val standardBenchmarkImplementation = configurations.create("standardBenchmarkIm
 
 dependencies {
     implementation(project(":shared"))
+
+    if (discordSocialSdkEnabled) {
+        implementation(files(discordSocialSdkAar))
+        implementation(libs.browser)
+    }
 
     implementation(libs.activity)
     implementation(libs.androidx.exifinterface)

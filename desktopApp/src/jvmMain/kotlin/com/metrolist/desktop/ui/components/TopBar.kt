@@ -125,6 +125,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.desktop.deviceconnect.DesktopDeviceConnect
+import com.metrolist.desktop.spotifyimport.desktopSpotifyHomeLogin
 import com.metrolist.desktop.state.app.UiState
 import com.metrolist.desktop.state.auth.AuthState
 import com.metrolist.desktop.state.content.ArtistState
@@ -232,6 +233,10 @@ fun DesktopWindowScope.CustomTitleBar(
 
     val isMacOS = OsUtil.isMac
 
+    val navItems: @Composable () -> Unit = {
+        if (LocalNavigator.current.state.currentRoute == Screen.Home) HomeSourceToggleButton(desktopSpotifyHomeLogin)
+        TopBarRefreshButton(onRefresh)
+    }
     val titlebarContent: @Composable () -> Unit = {
         TitleBarLayout(
             background = colorScheme.surfaceContainer,
@@ -302,13 +307,18 @@ fun DesktopWindowScope.TopBarWithPlayer(
     onBack: () -> Unit,
     onForward: () -> Unit,
 ) {
-    val currentTrack = PlayerState.currentTrack
+    val currentTrack = PlayerState.displayedTrack
     val isPlaying = PlayerState.isPlaying
     val deviceConnectState by DesktopDeviceConnect.manager.remote.state
         .collectAsState()
     val swapControls = PlayerState.swapPlayerControls
     val isListenTogetherGuest = ListenTogetherState.isListenTogetherGuest()
     val isMacOS = OsUtil.isMac
+    var showAccountPanel by remember { mutableStateOf(false) }
+    val navItems: @Composable () -> Unit = {
+        if (LocalNavigator.current.state.currentRoute == Screen.Home) HomeSourceToggleButton(desktopSpotifyHomeLogin)
+        TopBarRefreshButton(onRefresh)
+    }
     val backInteractionSource = remember { MutableInteractionSource() }
     val nextInteractionSource = remember { MutableInteractionSource() }
     val playPauseInteractionSource = remember { MutableInteractionSource() }

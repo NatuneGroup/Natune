@@ -2381,7 +2381,7 @@ fun MobileApp(
                                     MiniPlayer(
                                         modifier = Modifier.absolutePadding(left = collapsedLeft, right = collapsedRight),
                                         isActive = miniPlayerActive,
-                                        song = displayedSong,
+                                        song = presentation,
                                         isPlaying = playbackState.isPlaying,
                                         isLoading = playbackState.isLoading,
                                         positionMs = { positionMs.value },
