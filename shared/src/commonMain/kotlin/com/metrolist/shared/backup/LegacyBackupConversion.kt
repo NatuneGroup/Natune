@@ -29,10 +29,22 @@ fun copyLegacyBackupTables(
     try {
         database.execSQL("BEGIN IMMEDIATE TRANSACTION")
         try {
-            requireSupportedBackupDatabaseTables(legacyVersion, database.userTables("legacy").toSet())
+            val identity =
+                if (database.legacyTableExists("room_master_table")) {
+                    database.prepare("SELECT identity_hash FROM legacy.room_master_table WHERE id=42").use {
+                        if (it.step() && !it.isNull(0)) it.getText(0) else null
+                    }
+                } else {
+                    null
+                }
+            requireSupportedBackupDatabaseTables(legacyVersion, database.userTables("legacy").toSet(), identity)
             database.userTables("main").forEach { table -> database.copyLegacyTable(table, legacyVersion) }
             if (legacyVersion == 1) database.importVersionOne()
-            legacyBackupDataMigrations(legacyVersion).forEach(database::execSQL)
+            if (isLegacyNatuneDatabase(legacyVersion, identity)) {
+                database.importNatuneFields(legacyVersion)
+            } else {
+                legacyBackupDataMigrations(legacyVersion).forEach(database::execSQL)
+            }
             if (legacyVersion < 66) database.execSQL(PROTECT_LEGACY_LYRICS_SQL)
             database.recoverLegacyUserLyrics()
             database.removeLegacyOrphans()
@@ -119,7 +131,10 @@ private fun SQLiteConnection.copyLegacyTable(
             )
             if (needsSpeedDialIndex) add(legacySpeedDialIndexExpression(sourceTable))
             if (needsCachedAudioKind) add("'CACHE'")
-        }.joinToString(",")
+        }.joinToString(",") { expression ->
+            // The early Android schemas allowed NULL for an album track's index.
+            if (table == "song_album_map" && legacyVersion in 2..4 && expression == "\"index\"") "coalesce($expression, 0)" else expression
+        }
     execSQL(
         "INSERT INTO main.${table.sqlIdentifier()} ($targetColumns) " +
             "SELECT $sourceColumns FROM ${legacyTableSourceExpression(sourceTable, needsSpeedDialIndex)}",
@@ -156,6 +171,55 @@ private fun SQLiteConnection.requiredColumns(table: String): Set<String> =
             }
         }
     }
+
+private fun SQLiteConnection.importNatuneFields(version: Int) {
+    if (version >= 33) {
+        execSQL("UPDATE song SET isVideo = COALESCE((SELECT old.isMusicVideo FROM legacy.song AS old WHERE old.id = song.id), 0)")
+    }
+    if (version >= 35) execSQL("UPDATE song SET customTitle = title WHERE id IN (SELECT id FROM legacy.song WHERE titleOverride != 0)")
+    if (version >= 38) {
+        execSQL(
+            """
+            UPDATE song SET
+                customTitle = COALESCE((SELECT title FROM legacy.song_metadata_override WHERE songId = song.id), customTitle),
+                customArtist = (SELECT replace(artistNames, char(10), ', ') FROM legacy.song_metadata_override WHERE songId = song.id)
+            WHERE id IN (SELECT songId FROM legacy.song_metadata_override)
+            """.trimIndent(),
+        )
+    }
+    if (version >= 29) {
+        val provider = if (version >= 34) "old.providerName" else "NULL"
+        execSQL(
+            """
+            UPDATE lyrics SET
+                provider = COALESCE((SELECT CASE WHEN old.source = 'USER_EDIT' THEN 'Manual' ELSE $provider END
+                    FROM legacy.lyrics AS old WHERE old.id = lyrics.id), provider),
+                isUserSelected = EXISTS(SELECT 1 FROM legacy.lyrics AS old WHERE old.id = lyrics.id AND old.source = 'USER_SELECTION'),
+                offsetMs = COALESCE((SELECT lyricsOffset FROM song WHERE id = lyrics.id), 0)
+            """.trimIndent(),
+        )
+    }
+    if (version >= 32) {
+        // KMP doesn't have a separate mix entity. Preserve the named, ordered collections as local playlists.
+        execSQL(
+            "INSERT INTO playlist (id,name,description,createdAt,bookmarkedAt,isLocal,isEditable) " +
+                "SELECT 'natune:mix:' || id,title,description,createdAt,createdAt,1,1 FROM legacy.library_top_mix",
+        )
+        execSQL(
+            "INSERT INTO playlist_song_map (playlistId,songId,position) " +
+                "SELECT 'natune:mix:' || mixId,songId,position FROM legacy.library_top_mix_song_map",
+        )
+    }
+    if (version >= 37) {
+        execSQL(
+            """
+            UPDATE song SET isEpisode = 1, playbackPosition =
+                (SELECT CASE WHEN finished THEN 0 ELSE positionMs END FROM legacy.podcast_progress WHERE episodeId = song.id)
+            WHERE id IN (SELECT episodeId FROM legacy.podcast_progress)
+            """.trimIndent(),
+        )
+    }
+}
 
 private fun SQLiteConnection.importVersionOne() {
     execSQL(

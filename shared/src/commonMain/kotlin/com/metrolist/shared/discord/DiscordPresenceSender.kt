@@ -11,11 +11,10 @@ import kotlin.time.TimeSource
 
 internal class DiscordPresenceSender(
     scope: CoroutineScope,
-    private val send: suspend (String) -> Boolean,
     private val nowMs: () -> Long = monotonicClock(),
 ) {
     private class Request(
-        val frame: String,
+        val send: suspend () -> Boolean,
         val onSuccess: () -> Unit,
         val onFailure: () -> Unit,
     )
@@ -36,7 +35,7 @@ internal class DiscordPresenceSender(
                 val attempt = state.value
                 val request = attempt.request
                 if (!attempt.ready || request == null) continue
-                val success = send(request.frame)
+                val success = request.send()
                 // Leave margin under Discord's five presence updates per twenty seconds, including retries.
                 nextSendAt = nowMs() + 5_000L
                 if (success) {
@@ -48,11 +47,11 @@ internal class DiscordPresenceSender(
         }
 
     fun submit(
-        frame: String,
+        send: suspend () -> Boolean,
         onSuccess: () -> Unit,
         onFailure: () -> Unit,
     ) {
-        state.update { it.copy(request = Request(frame, onSuccess, onFailure)) }
+        state.update { it.copy(request = Request(send, onSuccess, onFailure)) }
     }
 
     fun setReady(ready: Boolean) {

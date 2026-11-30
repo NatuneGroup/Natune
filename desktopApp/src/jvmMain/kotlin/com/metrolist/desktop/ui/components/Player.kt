@@ -658,7 +658,7 @@ fun StandardBottomPlayer(
                                     10_000L,
                                 )
                             Text(
-                                PlayerState.currentTrack?.title ?: stringResource(Res.string.not_playing),
+                                PlayerState.displayedTrack?.title ?: stringResource(Res.string.not_playing),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
@@ -897,7 +897,7 @@ fun StandardBottomPlayer(
                                         10_000L,
                                     )
                                 Text(
-                                    PlayerState.currentTrack?.title ?: stringResource(Res.string.not_playing),
+                                    PlayerState.displayedTrack?.title ?: stringResource(Res.string.not_playing),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,

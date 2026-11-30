@@ -10,6 +10,7 @@ data class BackupManifest(
     val formatVersion: Int = CURRENT_FORMAT_VERSION,
     val platform: BackupPlatform,
     val databaseVersion: Int? = null,
+    val format: String? = null,
 ) {
     companion object {
         const val CURRENT_FORMAT_VERSION = 2
@@ -73,7 +74,9 @@ fun requireBackupSize(
 }
 
 fun BackupManifest.requireSupportedFormat() {
-    if (formatVersion !in 1..BackupManifest.CURRENT_FORMAT_VERSION) {
+    if (formatVersion !in 1..BackupManifest.CURRENT_FORMAT_VERSION ||
+        (format != null && (format != "natune.android.backup" || formatVersion != 1 || platform != BackupPlatform.ANDROID))
+    ) {
         throw BackupValidationException(BackupValidationFailure.UNSUPPORTED_FORMAT, message = "Unsupported backup format")
     }
 }
@@ -83,8 +86,9 @@ fun shouldMigrateDatabaseLikes(settingKeys: Set<String>?): Boolean = LIKED_SONGS
 fun requireSupportedBackupDatabaseVersion(
     version: Int,
     currentVersion: Int,
+    roomIdentity: String? = null,
 ) {
-    if (version != 1 && version !in 36..currentVersion) {
+    if (version != 1 && version !in 36..currentVersion && !isLegacyNatuneDatabase(version, roomIdentity)) {
         throw BackupValidationException(
             BackupValidationFailure.UNSUPPORTED_DATABASE,
             message = "Backup database version $version is not supported",
@@ -95,12 +99,80 @@ fun requireSupportedBackupDatabaseVersion(
 // Holds per-query scratch rows only, so its presence says nothing about the backup's version.
 private val TRANSIENT_TABLES = setOf("history_stat_exclusion")
 
+// From app/schemas/app.natune.db.InternalDatabase in the pre-KMP Android app.
+private val natuneRoomIdentities =
+    mapOf(
+        1 to "38686a738e9e794eca8e1f635cf072b0",
+        2 to "3a7db15c3d60f94f6a7acc75fad88d79",
+        3 to "b0a90e3281fad7803ea9fadbc6aac04f",
+        4 to "fe70b678dc51b8cad5fd1cb4eadbb95d",
+        5 to "2ab124580a16b74c86883a1a06edae27",
+        6 to "e099eec2e21e2def3fd2dc8b29798a02",
+        7 to "8badff35bb8509366509650a5b15634a",
+        8 to "8de04c586d6be08319c8fab4240706ff",
+        9 to "ccad10efd9b5c5ee1dc9b42c6e3715fd",
+        10 to "465b6d837bb0b1291e375df6f08219cb",
+        11 to "de2e37d1206f721ad51de3a08f66f99c",
+        12 to "8db3d5731dbcc716a90427d4dde63c66",
+        13 to "8db3d5731dbcc716a90427d4dde63c66",
+        14 to "8d828b8d2d5ddc5730c653d29c853ff0",
+        15 to "b2aefbaf97375d551a710d2cbc5e3393",
+        16 to "b78ea238955043c3308d49775d7267a8",
+        17 to "59f80ce4b59b0c31db6e5895871ae26d",
+        18 to "a92d7d81fc8b49d3b1e9f92f6a1c4b7e",
+        19 to "c8f37a94d4c749f6a6c07a53f7b2e1fc",
+        20 to "d9f47b95e5d749f7b7c08a64f8c3f2fd",
+        21 to "e0f58c96f6e849f8c8d09b75f9d4f3fe",
+        22 to "e0f58c96f6e849f8c8d09b75f9d4f3fe",
+        25 to "8c313bbe74554f85ff9bfb1e3c435c92",
+        27 to "a710122992e4ef53d01bfebf9c28e06f",
+        29 to "772edecd05bfe416759b288b67803110",
+        32 to "daf0d041ea5cf135417580ee796bc8dd",
+        33 to "742f2985647ef4a39516e543e0d5ad09",
+        34 to "92ba879b4210216ecb5c7aa4a427c69a",
+        35 to "1f5d17cf2c97c4b3bd1decaf230c3296",
+        36 to "7f6fc454b3f0d77468bc4ae9d5a71c3f",
+        37 to "ea9228eb769d7cdde2b6a9a6a4532182",
+        38 to "db2d6e2258ab375d62fdf5e543be2b09",
+        39 to "5d24a191640ead2be1499cd924f7155d",
+    )
+
+fun isLegacyNatuneDatabase(
+    version: Int,
+    identity: String?,
+): Boolean = identity != null && natuneRoomIdentities[version] == identity
+
 fun requireSupportedBackupDatabaseTables(
     version: Int,
     allTables: Set<String>,
+    roomIdentity: String? = null,
 ) {
-    requireSupportedBackupDatabaseVersion(version, DATABASE_VERSION)
+    requireSupportedBackupDatabaseVersion(version, DATABASE_VERSION, roomIdentity)
     val tables = allTables - TRANSIENT_TABLES
+    if (isLegacyNatuneDatabase(version, roomIdentity)) {
+        val expected =
+            buildSet {
+                addAll(listOf("song", "artist", "playlist"))
+                if (version < 10) add("download")
+                if (version == 1) {
+                    add("playlist_song")
+                } else {
+                    addAll(listOf("album", "album_artist_map", "playlist_song_map", "search_history", "song_album_map", "song_artist_map"))
+                }
+                if (version >= 3) add("format")
+                if (version >= 4) add("lyrics")
+                if (version >= 8) add("event")
+                if (version >= 9) add("related_song_map")
+                if (version >= 16) add("set_video_id")
+                if (version >= 18) add("playCount")
+                if (version >= 25) addAll(listOf("tag", "playlist_tag_map"))
+                if (version >= 32) addAll(listOf("library_top_mix", "library_top_mix_song_map"))
+                if (version >= 37) add("podcast_progress")
+                if (version >= 38) add("song_metadata_override")
+            }
+        require(tables == expected) { "Natune backup tables do not match the Room schema" }
+        return
+    }
     val required =
         when {
             version == 1 -> setOf("song", "artist", "playlist", "playlist_song")

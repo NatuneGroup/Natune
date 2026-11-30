@@ -1,0 +1,1 @@
+Natune now uses the shared Android, desktop and iOS music library. Update over your existing Natune install to migrate its library and settings. Spotify Home recommends music; playback still uses YouTube Music.

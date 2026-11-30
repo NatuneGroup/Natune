@@ -19,17 +19,14 @@ class NightlyWorkflowTest(unittest.TestCase):
         workflow = WORKFLOW.read_text()
         events = workflow.split('on:\n', 1)[1].split('\npermissions:', 1)[0]
         self.assertEqual(['push', 'workflow_dispatch'], re.findall(r'^  (\w+):', events, re.MULTILINE))
-        self.assertIn('branches: [main]', events)
-        self.assertEqual(
-            ['docs/**', '**/*.md', 'fastlane/**', 'assets/**'],
-            re.findall(r"^      - '([^']+)'$", events, re.MULTILINE),
-        )
+        self.assertIn('branches: [dev]', events)
+        self.assertNotIn('paths-ignore:', events)
         self.assertIn('concurrency:\n  group: nightly\n  cancel-in-progress: true', workflow)
         self.assertIn('permissions:\n  contents: read', workflow)
         jobs = dict(re.findall(r'(?ms)^  ([\w-]+):\n(.*?)(?=^  [\w-]+:|\Z)', workflow.split('jobs:\n', 1)[1]))
         self.assertEqual({'version', 'notes', 'android', 'linux', 'windows', 'publish'}, jobs.keys())
         self.assertIn('needs: [version, notes, android, linux, windows]', jobs['publish'])
-        self.assertIn("if: github.ref == 'refs/heads/main'", jobs['version'])
+        self.assertIn("if: github.ref == 'refs/heads/dev'", jobs['version'])
         self.assertNotIn('    if:', jobs['publish'])
         self.assertIn('contents: write', jobs['publish'])
         self.assertNotIn('secrets.', jobs['publish'])

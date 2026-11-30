@@ -2,6 +2,8 @@ package meow.nyx.spotlib
 
 import com.metrolist.shared.network.ExpectedHttpFailureStatusCodes
 import com.metrolist.shared.network.TextResponse
+import com.metrolist.shared.spotifyimport.SpotifyHomeShelf
+import com.metrolist.shared.spotifyimport.SpotifyHomeTracks
 import io.ktor.client.HttpClient
 import io.ktor.client.request.headers
 import io.ktor.client.request.setBody
@@ -22,6 +24,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import java.time.Instant
+import java.util.TimeZone
 import kotlin.time.Duration.Companion.seconds
 
 private const val PAGE_SIZE = 50
@@ -211,6 +214,54 @@ class SpotifyClient internal constructor(
         return result
     }
 
+    internal suspend fun homeShelves(): List<SpotifyHomeShelf> =
+        parseHomeShelves(
+            query(
+                "home",
+                Queries.HOME_HASH,
+                buildJsonObject {
+                    put("homeEndUserIntegration", "INTEGRATION_WEB_PLAYER")
+                    put("timeZone", TimeZone.getDefault().id)
+                    put("sp_t", "")
+                    put("facet", "")
+                    put("sectionItemsLimit", 10)
+                    put("includeEpisodeContentRatingsV2", false)
+                },
+            ),
+        )
+
+    private suspend fun trackPage(
+        uri: String,
+        offset: Int,
+    ): Pair<List<TrackItem>, Int> {
+        val liked = uri == "spotify:collection:tracks"
+        val response =
+            query(
+                if (liked) "fetchLibraryTracks" else "fetchPlaylistContents",
+                if (liked) Queries.LIBRARY_TRACKS_HASH else Queries.PLAYLIST_CONTENTS_HASH,
+                buildJsonObject {
+                    if (!liked) {
+                        put("uri", uri)
+                        put("includeEpisodeContentRatingsV2", true)
+                    }
+                    put("offset", offset)
+                    put("limit", PAGE_SIZE)
+                },
+            )
+        return if (liked) parseLikedSongsPage(response) else parsePlaylistContentsPage(response)
+    }
+
+    internal suspend fun homePlaylistTracks(
+        uri: String,
+        offset: Int,
+    ): SpotifyHomeTracks {
+        val (items, total) = trackPage(uri, offset)
+        return SpotifyHomeTracks(
+            items.filter { !it.isLocal && it.type == "Track" && it.name.isNotBlank() },
+            (offset + PAGE_SIZE).takeIf { it < total },
+        )
+    }
+
     suspend fun playlistTracks(
         uri: String,
         maxTracks: Int = Int.MAX_VALUE,
@@ -221,18 +272,7 @@ class SpotifyClient internal constructor(
         val output = ArrayList<TrackItem>()
         var offset = 0
         while (true) {
-            val page =
-                query(
-                    "fetchPlaylistContents",
-                    Queries.PLAYLIST_CONTENTS_HASH,
-                    buildJsonObject {
-                        put("uri", uri)
-                        put("offset", offset)
-                        put("limit", PAGE_SIZE)
-                        put("includeEpisodeContentRatingsV2", true)
-                    },
-                )
-            val (items, total) = parsePlaylistContentsPage(page)
+            val (items, total) = trackPage(uri, offset)
             output.addAll(items)
             onProgress?.invoke(output.size.coerceAtMost(maxTracks), total)
             offset += PAGE_SIZE
@@ -250,16 +290,7 @@ class SpotifyClient internal constructor(
         val output = ArrayList<TrackItem>()
         var offset = 0
         while (true) {
-            val page =
-                query(
-                    "fetchLibraryTracks",
-                    Queries.LIBRARY_TRACKS_HASH,
-                    buildJsonObject {
-                        put("offset", offset)
-                        put("limit", PAGE_SIZE)
-                    },
-                )
-            val (items, total) = parseLikedSongsPage(page)
+            val (items, total) = trackPage("spotify:collection:tracks", offset)
             output.addAll(items)
             onProgress?.invoke(output.size.coerceAtMost(maxTracks), total)
             offset += PAGE_SIZE

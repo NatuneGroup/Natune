@@ -61,6 +61,7 @@ swiftly-x86_64.tar.gz
 # Secrets
 secrets.properties
 chucker-export-*
+third_party/discord-social-sdk/
 
 # OS
 .DS_Store

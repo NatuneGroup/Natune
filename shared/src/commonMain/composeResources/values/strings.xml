@@ -784,6 +784,7 @@
     <string name="credits_license_name">License</string>
     <!-- Translators: Supporting text beneath the credits license option in the About screen. -->
     <string name="credits_license_desc">Natune is licensed under GPL-3.0</string>
+    <string name="mochy_source_credit">Settings and modules based on Mochy Music by realidkroo</string>
     <!-- Translators: Confirmation prompt for wanna play favorite song; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Message explaining yeah; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for credits collaborators section in the About screen. -->

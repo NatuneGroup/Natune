@@ -1,11 +1,16 @@
 package com.metrolist.shared.settings
 
+import com.metrolist.shared.backup.BackupManifest
+import com.metrolist.shared.backup.BackupPlatform
+import com.metrolist.shared.backup.readBackupSettings
+import com.metrolist.shared.backup.readNatuneSettingsXml
 import com.metrolist.shared.constants.DownloadedCollectionSortDirectionKey
 import com.metrolist.shared.constants.DownloadedCollectionSortKey
 import com.metrolist.shared.model.CollectionSort
 import com.metrolist.shared.model.LyricsProvider
 import com.metrolist.shared.model.SortDirection
 import com.russhwolf.settings.MapSettings
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -13,6 +18,35 @@ import kotlin.test.assertTrue
 import com.russhwolf.settings.Settings as KmpSettings
 
 class LegacySettingsMigrationTest {
+    @Test
+    fun natuneSettingsRestoreStylesWithoutReplacingTheSignedInAccount() {
+        val settings = Settings(MapSettings()).apply { innerTubeCookie = "local-test-session" }
+        val json =
+            """
+            {"formatVersion":1,"entries":[
+                {"name":"playerDesignStyle","kind":"STRING","value":"LOOPER"},
+                {"name":"homeSource","kind":"STRING","value":"SPOTIFY"},
+                {"name":"innerTubeCookie","kind":"STRING","value":"not-imported"}
+            ]}
+            """.trimIndent()
+        val manifest = BackupManifest(1, BackupPlatform.ANDROID, 39, "natune.android.backup")
+        settings.importBackupSettings(settings.readBackupSettings(Json, json, manifest))
+        assertEquals(NatunePlayerDesignStyle.LOOPER, settings.natunePlayerDesignStyle)
+        assertEquals("SPOTIFY", settings.homeSource)
+        assertEquals("local-test-session", settings.innerTubeCookie)
+        val xml =
+            """
+            <ArchiveTuneBackup><Settings>
+                <string name="playerDesignStyle" value="V7"/>
+                <float name="lyricsTextSize" value="28.5"/>
+            </Settings></ArchiveTuneBackup>
+            """.trimIndent()
+        settings.importBackupSettings(settings.readNatuneSettingsXml(xml))
+        assertEquals(NatunePlayerDesignStyle.V7, settings.natunePlayerDesignStyle)
+        assertEquals(28.5f, settings.natuneLyricsFontSize)
+        assertEquals("local-test-session", settings.innerTubeCookie)
+    }
+
     @Test
     fun legacyLocaleSentinelsAreRepairedEvenAfterEarlierMigrations() {
         for (version in listOf(0, 2, 11, 14)) {
@@ -195,7 +229,7 @@ class LegacySettingsMigrationTest {
             assertEquals("OpenRouter", backing.getString("lyricsAiProvider", ""))
             assertEquals("~google/gemini-flash-latest", backing.getString("lyricsAiModel", ""))
             assertEquals("google/gemini-flash-latest", backing.getString("lyricsAiDetectorModel", ""))
-            assertEquals(14, backing.getInt("settingsMigrationVersion", 0))
+            assertEquals(15, backing.getInt("settingsMigrationVersion", 0))
         }
     }
 
@@ -215,7 +249,7 @@ class LegacySettingsMigrationTest {
             assertTrue(settings.forceBottomNavBar)
             migrateLegacySettings(backing)
             assertEquals(0.85f, backing.getFloat("density_scale_factor", 1f))
-            assertEquals(14, backing.getInt("settingsMigrationVersion", 0))
+            assertEquals(15, backing.getInt("settingsMigrationVersion", 0))
         }
     }
 
@@ -319,7 +353,7 @@ class LegacySettingsMigrationTest {
         assertEquals(PlayerThumbnailStyle.COMPACT, settings.playerThumbnailStyle)
         assertEquals(PlayerBackgroundStyle.SOLID, settings.playerBackgroundStyle)
         assertFalse(settings.enableAnimatedCovers)
-        assertEquals(14, backing.getInt("settingsMigrationVersion", 0))
+        assertEquals(15, backing.getInt("settingsMigrationVersion", 0))
     }
 
     @Test
@@ -335,7 +369,7 @@ class LegacySettingsMigrationTest {
         assertTrue(settings.enableAnimatedCovers)
         assertTrue(settings.playerCanvasEnabled)
         assertEquals(PlayerThumbnailStyle.COMPACT, settings.playerThumbnailStyle)
-        assertEquals(14, backing.getInt("settingsMigrationVersion", 0))
+        assertEquals(15, backing.getInt("settingsMigrationVersion", 0))
     }
 
     @Test
@@ -418,7 +452,7 @@ class LegacySettingsMigrationTest {
 
         assertEquals(ThemeMode.PURE_BLACK, settings.themeMode)
         assertFalse(backing.hasKey("pureBlack"))
-        assertEquals(14, backing.getInt("settingsMigrationVersion", 0))
+        assertEquals(15, backing.getInt("settingsMigrationVersion", 0))
     }
 
     @Test
@@ -616,7 +650,7 @@ class LegacySettingsMigrationTest {
 
         migrateLegacySettings(backing)
 
-        assertEquals(14, backing.getInt("settingsMigrationVersion", 0))
+        assertEquals(15, backing.getInt("settingsMigrationVersion", 0))
         assertTrue(listOf("desktopSidebarExpanded", "discordRpcAppId", "lastLibraryItemsJson").none(backing::hasKey))
         assertTrue(backing.getBoolean("enableDiscordIntegration", false))
     }
@@ -644,7 +678,7 @@ class LegacySettingsMigrationTest {
 
         migrateLegacySettings(backing)
 
-        assertEquals(14, backing.getInt("settingsMigrationVersion", 0))
+        assertEquals(15, backing.getInt("settingsMigrationVersion", 0))
         assertTrue(
             listOf(
                 "enableMusicVideos",

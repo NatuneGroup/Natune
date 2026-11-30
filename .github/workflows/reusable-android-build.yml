@@ -43,6 +43,16 @@ on:
         required: false
         default: false
         type: boolean
+      require-lastfm:
+        description: Fail release builds when Last.fm API credentials are missing
+        required: false
+        default: true
+        type: boolean
+      discord-sdk:
+        description: Fetch and bundle the licensed Discord Social SDK into shipping APKs
+        required: false
+        default: false
+        type: boolean
       upload-sentry:
         description: Require Sentry credentials and upload release mappings
         required: false
@@ -70,6 +80,8 @@ on:
         required: false
       LASTFM_SECRET:
         required: false
+      DISCORD_SDK_TOKEN:
+        required: false
 
 jobs:
   build:
@@ -96,6 +108,9 @@ jobs:
           APP_VERSION_OVERRIDE: ${{ inputs.app-version }}
           BUILD_VARIANT: ${{ inputs.variant }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          REQUIRE_SIGNING: ${{ inputs.require-signing }}
+          REQUIRE_LASTFM: ${{ inputs.require-lastfm }}
+          DISCORD_SDK_ENABLED: ${{ inputs.discord-sdk }}
           UPLOAD_SENTRY: ${{ inputs.upload-sentry }}
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
@@ -103,6 +118,10 @@ jobs:
           set -euo pipefail
           if [[ "$BUILD_VARIANT" != "debug" && "$BUILD_VARIANT" != "release" && "$BUILD_VARIANT" != "izzy" ]]; then
             echo "Unsupported Android variant: $BUILD_VARIANT" >&2
+            exit 1
+          fi
+          if [[ "$DISCORD_SDK_ENABLED" == "true" && ( "$BUILD_VARIANT" == "debug" || "$GITHUB_EVENT_NAME" == "pull_request" ) ]]; then
+            echo "Discord Social SDK credentials are only allowed in non-debug shipping builds" >&2
             exit 1
           fi
 
@@ -127,8 +146,15 @@ jobs:
             test -n "$SENTRY_AUTH_TOKEN" || { echo "SENTRY_AUTH_TOKEN is required when Sentry upload is enabled" >&2; exit 1; }
           fi
           if [[ "$BUILD_VARIANT" != "debug" ]]; then
-            test -n "$LASTFM_API_KEY" || { echo "LASTFM_API_KEY is required for release builds" >&2; exit 1; }
-            test -n "$LASTFM_SECRET" || { echo "LASTFM_SECRET is required for release builds" >&2; exit 1; }
+            if [[ "$REQUIRE_LASTFM" == "true" ]]; then
+              test -n "$LASTFM_API_KEY" || { echo "LASTFM_API_KEY is required for release builds" >&2; exit 1; }
+              test -n "$LASTFM_SECRET" || { echo "LASTFM_SECRET is required for release builds" >&2; exit 1; }
+            fi
+            if [[ "$REQUIRE_SIGNING" == "true" ]]; then
+              code=$(( $(date -u +%s) + 6833 ))
+              (( code > 1795269661 && code <= 2147483647 )) || { echo "Invalid Natune upgrade version code" >&2; exit 1; }
+              echo "VERSION_CODE_OVERRIDE=$code" >> "$GITHUB_ENV"
+            fi
           fi
 
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -150,6 +176,28 @@ jobs:
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           packages: platform-tools
+
+      - name: Install native SDK tools for Discord Social SDK
+        if: inputs.discord-sdk && inputs.variant != 'debug' && github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ndk_version="$(sed -nE 's/^androidNdk[[:space:]]*=[[:space:]]*"([^"]+)"/\1/p' gradle/libs.versions.toml)"
+          test -n "$ndk_version" || { echo "Could not read androidNdk from gradle/libs.versions.toml" >&2; exit 1; }
+          sdkmanager_bin="$(command -v sdkmanager || ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -n 1)"
+          test -x "$sdkmanager_bin" || { echo "sdkmanager was not found" >&2; exit 1; }
+          set +o pipefail
+          yes | "$sdkmanager_bin" --licenses >/dev/null 2>&1 || true
+          set -o pipefail
+          "$sdkmanager_bin" --install "ndk;$ndk_version" "cmake;4.1.2"
+          test -d "$ANDROID_HOME/ndk/$ndk_version"
+          test -d "$ANDROID_HOME/cmake/4.1.2"
+
+      - name: Fetch Discord Social SDK
+        if: inputs.discord-sdk && inputs.variant != 'debug' && github.event_name != 'pull_request'
+        uses: ./.github/actions/fetch-discord-sdk
+        with:
+          token: ${{ secrets.DISCORD_SDK_TOKEN }}
 
       - name: Prepare Android signing
         if: inputs.variant != 'debug'
@@ -174,6 +222,8 @@ jobs:
           BUILD_VARIANT: ${{ inputs.variant }}
           ASSEMBLE: ${{ inputs.assemble }}
           VERIFICATION_ONLY: ${{ inputs.variant == 'debug' && !inputs.upload-artifact && inputs.staging-release-tag == '' }}
+          DISCORD_SDK_ENABLED: ${{ inputs.discord-sdk }}
+          DISCORD_APPLICATION_ID: ${{ vars.DISCORD_APPLICATION_ID }}
           KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -194,6 +244,9 @@ jobs:
             extra_args=(--no-configuration-cache)
             # Keep lint tasks registered for verification; skip release analysis after debug lint passes.
             extra_args+=(-x ":androidApp:lintVital$build_type")
+            if [[ "${DISCORD_SDK_ENABLED:-false}" == "true" ]]; then
+              extra_args+=(-Pnatune.discordSdk=true)
+            fi
           else
             tasks=(
               ":androidApp:lintDebug"
@@ -237,12 +290,31 @@ jobs:
       - name: Verify APK signature
         if: inputs.variant != 'debug' && inputs.require-signing
         shell: bash
+        env:
+          DISCORD_SDK_ENABLED: ${{ inputs.discord-sdk }}
         run: |
           set -euo pipefail
           apksigners=("$ANDROID_HOME"/build-tools/*/apksigner)
           test -x "${apksigners[-1]}" || { echo "apksigner was not found" >&2; exit 1; }
+          tools_dir="$(dirname "${apksigners[-1]}")"
+          aapt_bin="$tools_dir/aapt2"
+          if [[ ! -x "$aapt_bin" ]]; then
+            aapt_bin="$tools_dir/aapt"
+          fi
+          test -x "$aapt_bin" || { echo "aapt2/aapt was not found" >&2; exit 1; }
           for apk in dist/*.apk; do
-            "${apksigners[-1]}" verify --verbose --print-certs "$apk"
+            signer="$("${apksigners[-1]}" verify --print-certs "$apk" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}')"
+            # Public signing certificate of the last pre-KMP Natune release (N202611211207).
+            [[ "$signer" == "c26a1a6f5bbc62f50330bf5631fd6a7902f3dff7171a68023053d913a2288c17" ]] || {
+              echo "The APK is not signed by the existing Natune release signer" >&2; exit 1;
+            }
+            identity="$("$aapt_bin" dump badging "$apk" | awk '/^package: / {print $2, $3}')"
+            [[ "$identity" == "name='app.natune' versionCode='$VERSION_CODE_OVERRIDE'" ]] || {
+              echo "The APK cannot update the existing Natune package" >&2; exit 1;
+            }
+            if [[ "${DISCORD_SDK_ENABLED:-false}" == "true" ]]; then
+              python3 scripts/check_discord_sdk_apk.py "$apk"
+            fi
           done
 
       - name: Upload Android artifact

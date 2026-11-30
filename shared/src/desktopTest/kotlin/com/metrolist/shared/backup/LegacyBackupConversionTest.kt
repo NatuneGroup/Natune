@@ -17,6 +17,59 @@ import kotlin.test.assertFalse
 
 class LegacyBackupConversionTest {
     @Test
+    fun natuneAndroidLibraryKeepsTrackEditsAndDuplicatePlaylistEntries() =
+        runBlocking {
+            val directory = Files.createTempDirectory("natune-upgrade").toFile()
+            try {
+                val legacy = directory.resolve("old.db")
+                val current = directory.resolve("new.db")
+                JdbcSQLiteDriver().open(legacy.path).use { connection ->
+                    checkNotNull(javaClass.getResourceAsStream("/backup/natune-39.sql")).bufferedReader().useLines { statements ->
+                        statements.filter(String::isNotBlank).forEach(connection::execSQL)
+                    }
+                }
+                val database = getDatabaseBuilder(current).build()
+                try {
+                    database.dao().eventCount().first()
+                } finally {
+                    database.close()
+                }
+                JdbcSQLiteDriver().open(current.path).use { db ->
+                    copyLegacyBackupTables(db, legacy.path, 39)
+                    validateBackupDatabase(db)
+                    assertEquals(
+                        listOf("My first edit", "Saved title", "-"),
+                        db.texts("SELECT coalesce(customTitle,'-') FROM song ORDER BY id"),
+                    )
+                    assertEquals(listOf("First artist, Second artist"), db.texts("SELECT customArtist FROM song WHERE id='b'"))
+                    assertEquals(listOf("a"), db.texts("SELECT id FROM song WHERE liked=1 AND isVideo=1"))
+                    assertEquals(
+                        listOf("set-a", "set-b", "set-c"),
+                        db.texts("SELECT setVideoId FROM playlist_song_map WHERE playlistId='local-playlist' ORDER BY position"),
+                    )
+                    assertEquals(
+                        listOf("b", "a"),
+                        db.texts(
+                            "SELECT songId FROM playlist_song_map JOIN playlist ON playlist.id=playlistId WHERE name='My top mix' AND isLocal=1 ORDER BY position",
+                        ),
+                    )
+                    assertEquals(listOf("My edited lyrics"), db.texts("SELECT userLyrics FROM lyrics WHERE id='a' AND offsetMs=450"))
+                    assertEquals(
+                        listOf("LrcLib"),
+                        db.texts("SELECT provider FROM lyrics WHERE id='b' AND isUserSelected=1 AND offsetMs=-125"),
+                    )
+                    assertEquals(listOf("18200"), db.texts("SELECT playbackPosition FROM song WHERE id='c' AND isEpisode=1"))
+                    assertEquals(listOf("96000"), db.texts("SELECT SUM(playTime) FROM event"))
+                }
+                JdbcSQLiteDriver().open(legacy.path).use { db ->
+                    assertEquals(listOf("Saved Natune tag"), db.texts("SELECT name FROM tag"))
+                }
+            } finally {
+                directory.deleteRecursively()
+            }
+        }
+
+    @Test
     fun conversionKeepsVersionThirteenArtistEdits() =
         runBlocking {
             val directory = Files.createTempDirectory("edited-artist-conversion").toFile()

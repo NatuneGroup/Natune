@@ -34,6 +34,7 @@ import com.metrolist.android.backup.BackupRestoreManager
 import com.metrolist.android.carlights.CarLights
 import com.metrolist.android.deviceconnect.AndroidDeviceConnect
 import com.metrolist.android.di.appModule
+import com.metrolist.android.discord.DiscordSocialSdkRuntime
 import com.metrolist.android.locale.AppLocale
 import com.metrolist.android.onboarding.LegacyInstallMigration
 import com.metrolist.android.onboarding.OnboardingManager
@@ -69,6 +70,7 @@ import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.checkAndroidDatabaseVersion
 import com.metrolist.shared.discord.DiscordRpcManager
 import com.metrolist.shared.discord.DiscordTokenStore
+import com.metrolist.shared.discord.configureDiscordSocialSdk
 import com.metrolist.shared.discord.observeDiscordInitialization
 import com.metrolist.shared.equalizer.EqualizerProfiles
 import com.metrolist.shared.listentogether.network.isAllowedListenTogetherServerUrl
@@ -176,6 +178,11 @@ class App :
         AndroidContextProvider.applicationContext = applicationContext
         val processName = currentProcessName()
         if (processName == packageName) {
+            DiscordSocialSdkRuntime.register(this)
+            configureDiscordSocialSdk(
+                applicationId = BuildConfig.DISCORD_APPLICATION_ID_LONG,
+                enabled = BuildConfig.DISCORD_SOCIAL_SDK_AVAILABLE,
+            )
             Settings.shared.hasCanvasToggle = true
             recovery.run { initializeMainProcess() }
             return

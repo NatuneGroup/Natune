@@ -23,6 +23,7 @@ Read these when working on the corresponding feature. They are not prerequisites
 | Android service binding and startup | [Android startup](android-startup.md) |
 | Device pairing and remote playback | [Device Connect](device-connect.md) |
 | Shared rooms, codecs and invitation links | [Listen Together](listen-together.md) |
+| Android Discord OAuth and rich presence | [Discord Social SDK](discord-social-sdk.md) |
 | Playback failures and automatic error skipping | [Playback errors](playback.md) |
 | Audio processing and equalizer profiles | [Audio processing](audio-processing.md) |
 | iOS Opus playback | [iOS Opus](ios-opus.md) |

@@ -95,6 +95,8 @@ enum class NatuneAppFontPreference {
     CUSTOM,
 }
 
+enum class HomeSource { YOUTUBE, SPOTIFY }
+
 /** All Natune Home UI feed designs. */
 enum class NatuneHomeScreenStyle {
     EXPRESSIVE,

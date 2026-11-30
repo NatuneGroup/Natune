@@ -1,0 +1,13 @@
+# Notice
+
+Natune (Multiplatform) builds on [Metrolist](https://github.com/MetrolistGroup/Metrolist) as its Kotlin Multiplatform base and incorporates code, designs, and artwork from the following GPL-3.0 projects:
+
+- **Metrolist** by Mostafa Alagamy and Metrolist contributors (https://github.com/MetrolistGroup/Metrolist) — Cross-platform base, YouTube Music streaming/InnerTubeX integration, library, sync, Listen Together, Device Connect, and desktop/iOS targets.
+- **Mochy Music** by realidkroo (https://github.com/realidkroo/mochy-music) and [NatuneGroup/Mochy](https://github.com/NatuneGroup/Mochy) — Settings interface, plugin/modules system, motion helpers, and iconography.
+- **Natune / ArchiveTune** by Rukamori (https://github.com/rukamori/ArchiveTune) and vossgraves (https://github.com/NatuneGroup/Natune) — Player styles, lyrics renderers, Liquid Glass surfaces, navigation bars, home feeds, Discord Social SDK bridge, and legacy migration/backup support.
+- **BitChord** by kushagrasinghx (https://github.com/kushagrasinghx/BitChord) — Player and home feed design adaptations.
+- **YumaPlayer** by MuwMx (https://github.com/MuwMx/YumaPlayer) — Spotify Home catalog integration adaptation.
+
+Source code in this repository is licensed under the [GNU General Public License, version 3](LICENSE). Original copyright notices and contributor attributions remain in the source files.
+
+Inter font files in `shared/src/commonMain/composeResources/font/mochy_inter_*.ttf` are distributed under the [SIL Open Font License 1.1](shared/src/commonMain/composeResources/files/licenses/inter.txt) from [the Inter Project](https://github.com/rsms/inter).

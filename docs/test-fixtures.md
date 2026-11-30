@@ -41,6 +41,13 @@ ffmpeg -hide_banner -loglevel error -y \
 
 Copy the generated MP4 to `shared/src/desktopTest/resources/ffmpeg/canvas-source.mp4` for desktop audio-only decoding checks against a muxed video source.
 
+## Natune Android upgrade
+
+`shared/src/desktopTest/resources/backup/natune-39.sql` uses the table definitions and Room identity from the
+[pre-KMP Natune schema](https://github.com/NatuneGroup/Natune/blob/60bbf75733e299cef382edf45acb6433b62deeb5/app/schemas/app.natune.db.InternalDatabase/39.json).
+The tracks, playlist occurrences, edits and listening records are invented. To regenerate the schema, substitute
+each export's `tableName` into its `createSql`, append `setupQueries` and `PRAGMA user_version=39`, then retain the fixture's inserts.
+
 ## Prism backup import
 
 `shared/src/desktopTest/resources/backup/prism.sql` contains invented songs and listening events. `PrismBackupImportTest` constructs a database from that SQL and adds synthetic JSON/XML companion records in a ZIP. Edit those sources to regenerate the fixture; never substitute a user's backup.

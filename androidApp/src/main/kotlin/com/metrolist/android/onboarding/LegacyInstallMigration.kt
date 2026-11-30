@@ -6,6 +6,7 @@ import androidx.room3.useReaderConnection
 import com.metrolist.android.backup.BackupRestoreManager
 import com.metrolist.android.backup.createFrameworkDatabaseSnapshot
 import com.metrolist.shared.backup.BACKUP_DATABASE_ENTRY
+import com.metrolist.shared.backup.isLegacyNatuneDatabase
 import com.metrolist.shared.db.getDatabaseBuilder
 import com.metrolist.shared.settings.ArtistNameAliases
 import kotlinx.coroutines.Dispatchers
@@ -37,11 +38,7 @@ class LegacyInstallMigration(
         if (!database.isFile) return false
         return runCatching {
             SQLiteDatabase.openDatabase(database.path, null, SQLiteDatabase.OPEN_READONLY) { }.use { db ->
-                val identity =
-                    db.rawQuery("SELECT identity_hash FROM room_master_table WHERE id = 42", null).use { cursor ->
-                        if (cursor.moveToFirst()) cursor.getString(0) else null
-                    }
-                !isKmpIdentity(identity)
+                !isKmpIdentity(db.roomIdentity())
             }
         }.getOrDefault(true)
     }
@@ -112,7 +109,20 @@ class LegacyInstallMigration(
         val current = context.getDatabasePath(DATABASE_NAME)
         val snapshot = File(context.cacheDir, "onboarding-legacy-$BACKUP_DATABASE_ENTRY")
         snapshot.delete()
-        createSnapshot(current, snapshot)
+        if (createSnapshot(current, snapshot)) {
+            // Some Natune metadata, such as tag colors, has no KMP equivalent. Keep the original snapshot.
+            val recovery = File(context.filesDir, "$RECOVERY_DIRECTORY/${UUID.randomUUID()}")
+            check(recovery.mkdirs()) { "Could not create library recovery directory" }
+            try {
+                File(recovery, DATABASE_NAME).outputStream().use { output ->
+                    snapshot.inputStream().use { it.copyTo(output) }
+                    output.fd.sync()
+                }
+            } catch (error: Throwable) {
+                recovery.deleteRecursively()
+                throw error
+            }
+        }
 
         migrationMarker.writeText(MARKER_STAGING)
         val backups = mutableListOf<Pair<File, File>>()
@@ -155,11 +165,20 @@ class LegacyInstallMigration(
     private fun createSnapshot(
         source: File,
         destination: File,
-    ) {
+    ): Boolean =
         SQLiteDatabase.openDatabase(source.path, null, SQLiteDatabase.OPEN_READWRITE) { }.use { database ->
             createFrameworkDatabaseSnapshot(database, source, destination)
+            check(destination.isFile && destination.length() > 0L) { "Could not snapshot the legacy database" }
+            isLegacyNatuneDatabase(database.version, database.roomIdentity())
         }
-        check(destination.isFile && destination.length() > 0L) { "Could not snapshot the legacy database" }
+
+    private fun SQLiteDatabase.roomIdentity(): String? {
+        val hasMasterTable =
+            rawQuery("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'room_master_table'", null).use { it.moveToFirst() }
+        if (!hasMasterTable) return null
+        return rawQuery("SELECT identity_hash FROM room_master_table WHERE id = 42", null).use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
     }
 
     private fun archiveDatabaseFiles(): List<Pair<File, File>> =

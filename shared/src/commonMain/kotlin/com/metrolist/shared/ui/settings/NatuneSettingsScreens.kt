@@ -120,6 +120,7 @@ import com.metrolist.shared.generated.resources.natune_style_metrolist
 import com.metrolist.shared.generated.resources.natune_style_simpmusic
 import com.metrolist.shared.generated.resources.natune_style_spatialflow
 import com.metrolist.shared.generated.resources.natune_style_tiktok
+import com.metrolist.shared.generated.resources.spotify_home_enable
 import com.metrolist.shared.settings.LiquidGlassTuningValues
 import com.metrolist.shared.settings.NatuneAppFontPreference
 import com.metrolist.shared.settings.NatuneHomeScreenStyle
@@ -141,6 +142,8 @@ import com.metrolist.shared.settings.currentLiquidGlassTuning
 import com.metrolist.shared.settings.currentNatuneInterfaceStyle
 import com.metrolist.shared.settings.resetLiquidGlassTuning
 import com.metrolist.shared.settings.setNatunePlayerMenuStyle
+import com.metrolist.shared.spotifyimport.spotifyHomeCatalog
+import com.metrolist.shared.ui.natune.home.spotifyHomeEnabled
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -552,6 +555,13 @@ fun NatuneLiquidGlassSettingsScreen(modifier: Modifier = Modifier) {
 fun NatuneHomeDesignSettingsScreen(modifier: Modifier = Modifier) {
     val settings = Settings.shared
     NatuneSettingsPage(title = stringResource(Res.string.natune_home_design_title), modifier = modifier) {
+        if (spotifyHomeCatalog != null) {
+            NatuneSwitchRow(
+                title = stringResource(Res.string.spotify_home_enable),
+                checked = settings.spotifyHomeEnabled,
+                onCheckedChange = { settings.spotifyHomeEnabled = it },
+            )
+        }
         NatuneEnumChoice(
             title = stringResource(Res.string.natune_home_style),
             description = null,

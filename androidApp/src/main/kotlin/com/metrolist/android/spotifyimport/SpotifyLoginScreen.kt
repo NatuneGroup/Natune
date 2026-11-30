@@ -51,6 +51,7 @@ import com.metrolist.android.ui.openExternalLoginUrl
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.retry
+import com.metrolist.shared.generated.resources.spotify_import_error_sign_in_failed
 import com.metrolist.shared.generated.resources.spotify_login_page_failed
 import com.metrolist.shared.generated.resources.spotify_sign_in
 import com.metrolist.shared.generated.resources.spotify_sign_in_again
@@ -58,11 +59,22 @@ import com.metrolist.shared.playlistimport.awaitProviderCredentials
 import com.metrolist.shared.spotifyimport.spotifySessionCookie
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.natune.home.SpotifyHomeLoginContent
 import com.metrolist.shared.utils.BlockScreenshots
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import timber.log.Timber
+
+internal val androidSpotifyHomeLogin: SpotifyHomeLoginContent = { busy, failed, clearError, dismiss, submit ->
+    SpotifyLoginScreen(
+        busy,
+        if (failed) stringResource(Res.string.spotify_import_error_sign_in_failed) else null,
+        clearError,
+        submit,
+        dismiss,
+    )
+}
 
 @SuppressLint("SetJavaScriptEnabled")
 @OptIn(ExperimentalMaterial3Api::class)
