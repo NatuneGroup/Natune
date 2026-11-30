@@ -1,12 +1,12 @@
 <div style="display: flex; gap: 1rem;">
-  <img src="fastlane/metadata/android/en-US/images/icon.png" alt="Metrolist app icon" width="200" height="200" />
+  <img src="fastlane/metadata/android/en-US/images/icon.png" alt="Natune app icon" width="200" height="200" />
   <div>
-      <h1>Metrolist</h1>
+      <h1>Natune</h1>
       <h3>A Material Design YouTube Music client for Android, iOS and desktop</h3>
       <div style="display: flex; gap: 1rem;">
-        <a href="https://github.com/MetrolistGroup/Metrolist/releases"><img src="https://img.shields.io/github/v/release/MetrolistGroup/Metrolist?style=for-the-badge&labelColor=0d1117" alt="Latest release" /></a>
-        <a href="https://github.com/MetrolistGroup/Metrolist/blob/main/LICENSE"><img src="https://img.shields.io/github/license/MetrolistGroup/metrolist?style=for-the-badge&labelColor=0d1117" alt="License" /></a>
-        <a href="https://github.com/MetrolistGroup/Metrolist/releases"><img src="https://img.shields.io/github/downloads/MetrolistGroup/Metrolist/total?style=for-the-badge&labelColor=0d1117" alt="Downloads" /></a>
+        <a href="https://github.com/NatuneGroup/Natune/releases"><img src="https://img.shields.io/github/v/release/NatuneGroup/Natune?style=for-the-badge&labelColor=0d1117" alt="Latest release" /></a>
+        <a href="https://github.com/NatuneGroup/Natune/blob/main/LICENSE"><img src="https://img.shields.io/github/license/NatuneGroup/Natune?style=for-the-badge&labelColor=0d1117" alt="License" /></a>
+        <a href="https://github.com/NatuneGroup/Natune/releases"><img src="https://img.shields.io/github/downloads/NatuneGroup/Natune/total?style=for-the-badge&labelColor=0d1117" alt="Downloads" /></a>
       </div>
   </div>
 </div>
@@ -82,11 +82,11 @@ DO NOT REMOVE THIS SECTION, I WANT TO ADD IT LATER!!!
 <h3>Android</h3>
 <p><sub>Android 7+ · updates itself from inside the app</sub></p>
 <p>
-  <a href="https://github.com/MetrolistGroup/Metrolist/releases/latest/download/Metrolist.apk"><img alt="Download the stable Android APK" src="assets/badges/platform/android-stable.svg"></a>
-  <a href="https://github.com/MetrolistGroup/Metrolist/releases/download/nightly/Metrolist.apk"><img alt="Download the nightly Android APK" src="assets/badges/platform/android-nightly.svg"></a>
+  <a href="https://github.com/NatuneGroup/Natune/releases/latest/download/Metrolist.apk"><img alt="Download the stable Android APK" src="assets/badges/platform/android-stable.svg"></a>
+  <a href="https://github.com/NatuneGroup/Natune/releases/download/nightly/Metrolist.apk"><img alt="Download the nightly Android APK" src="assets/badges/platform/android-nightly.svg"></a>
 </p>
 <p>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/MetrolistGroup/Metrolist/"><img alt="Add Metrolist to Obtainium" src="assets/badges/platform/store-obtainium.svg"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/NatuneGroup/Natune/"><img alt="Add Natune to Obtainium" src="assets/badges/platform/store-obtainium.svg"></a>
   <a href="https://apt.izzysoft.de/fdroid/index/apk/com.metrolist.music"><img alt="Get Metrolist from IzzyOnDroid" src="assets/badges/platform/store-izzyondroid.svg"></a>
   <a href="https://www.openapk.net/metrolist/com.metrolist.music/"><img alt="Get Metrolist on OpenAPK" src="assets/badges/platform/store-openapk.svg"></a>
 </p>
@@ -94,16 +94,16 @@ DO NOT REMOVE THIS SECTION, I WANT TO ADD IT LATER!!!
 <h3>iOS</h3>
 <p><sub>iPhone and iPad · iOS 15+ · sideload with AltStore, SideStore, TrollStore or Sideloadly</sub></p>
 <p>
-  <a href="https://github.com/MetrolistGroup/Metrolist/releases/latest/download/Metrolist.ipa"><img alt="Download the iOS IPA" src="assets/badges/platform/ios-ipa.svg"></a>
+  <a href="https://github.com/NatuneGroup/Natune/releases/latest/download/Metrolist.ipa"><img alt="Download the iOS IPA" src="assets/badges/platform/ios-ipa.svg"></a>
 </p>
-<p><sub>For updates, add the <a href="https://github.com/MetrolistGroup/Metrolist/releases/latest/download/metrolist-altstore.json">AltStore and SideStore source</a></sub></p>
+<p><sub>For updates, add the <a href="https://github.com/NatuneGroup/Natune/releases/latest/download/metrolist-altstore.json">AltStore and SideStore source</a></sub></p>
 
 <h3>Windows</h3>
 <p><sub>Windows 10+</sub></p>
 <p>
-  <a href="https://github.com/MetrolistGroup/Metrolist/releases/latest"><img alt="Download the Windows x64 installer" src="assets/badges/platform/windows-installer.svg"></a>
-  <a href="https://github.com/MetrolistGroup/Metrolist/releases/latest/download/Metrolist-Desktop-windows.zip"><img alt="Download the portable Windows x64 ZIP" src="assets/badges/platform/windows-portable.svg"></a>
-  <a href="https://github.com/MetrolistGroup/Metrolist/releases/latest"><img alt="Download the portable Windows ARM64 ZIP" src="assets/badges/platform/windows-arm64.svg"></a>
+  <a href="https://github.com/NatuneGroup/Natune/releases/latest"><img alt="Download the Windows x64 installer" src="assets/badges/platform/windows-installer.svg"></a>
+  <a href="https://github.com/NatuneGroup/Natune/releases/latest/download/Metrolist-Desktop-windows.zip"><img alt="Download the portable Windows x64 ZIP" src="assets/badges/platform/windows-portable.svg"></a>
+  <a href="https://github.com/NatuneGroup/Natune/releases/latest"><img alt="Download the portable Windows ARM64 ZIP" src="assets/badges/platform/windows-arm64.svg"></a>
 </p>
 <p><b>Scoop</b></p>
 
@@ -129,7 +129,7 @@ brew install metrolistgroup/tap/metrolist
 <h3>Linux</h3>
 <p><sub>glibc · x86_64 and ARM64</sub></p>
 <p>
-  <a href="https://github.com/MetrolistGroup/Metrolist/releases/latest"><img alt="Download the Linux AppImage" src="assets/badges/platform/linux-appimage.svg"></a>
+  <a href="https://github.com/NatuneGroup/Natune/releases/latest"><img alt="Download the Linux AppImage" src="assets/badges/platform/linux-appimage.svg"></a>
 </p>
 <p><b>Flatpak</b> <sub>from <a href="https://flatpark.org/apps/com.metrolist.desktop/">flatpark</a></sub></p>
 
@@ -201,7 +201,7 @@ Metrolist is free and open-source. Donations support its development.
 
 <h1>Special thanks</h1>
 
-Metrolist uses these projects and services.
+Natune uses and builds on these projects and services (see [NOTICE.md](NOTICE.md)).
 
 <table>
   <thead>
@@ -211,6 +211,26 @@ Metrolist uses these projects and services.
     </tr>
   </thead>
   <tbody>
+    <tr>
+      <td align="center"><a href="https://github.com/MetrolistGroup/Metrolist">Metrolist</a></td>
+      <td>Multiplatform Kotlin base, streaming, library, sync, and desktop/iOS hosts</td>
+    </tr>
+    <tr>
+      <td align="center"><a href="https://github.com/realidkroo/mochy-music">Mochy Music</a></td>
+      <td>Settings interface, modules system, motion helpers, and icons</td>
+    </tr>
+    <tr>
+      <td align="center"><a href="https://github.com/rukamori/ArchiveTune">ArchiveTune</a></td>
+      <td>Original player, lyrics, and Android architecture inspiration</td>
+    </tr>
+    <tr>
+      <td align="center"><a href="https://github.com/kushagrasinghx/BitChord">BitChord</a></td>
+      <td>Player and home feed UI inspirations</td>
+    </tr>
+    <tr>
+      <td align="center"><a href="https://github.com/MuwMx/YumaPlayer">YumaPlayer</a></td>
+      <td>Spotify Home catalog adaptation</td>
+    </tr>
     <tr>
       <td align="center"><a href="https://github.com/aleksey-saenko/MusicRecognizer">MusicRecognizer</a></td>
       <td>Music recognition through the Shazam API</td>
@@ -230,6 +250,16 @@ Metrolist uses these projects and services.
   </tbody>
 </table>
 </div>
+
+<!-- mochy-credit:start · f208ad37 -->
+## Forking Mochy
+
+Forks are welcome, that's what open source is for! Just two asks:
+
+- **Keep the credit.** If you rename it, please keep credits of this app, the other project that helped mochy possible.
+- **Keep it free.** Mochy is not monetized and never will be. Please don't put features behind a paywall. A donation page is fine.
+
+<!-- mochy-credit:end -->
 
 <br>
 
@@ -268,7 +298,7 @@ Metrolist uses these projects and services.
 
 <div align="center">
 
-**Developed by [the Metrolist development team](https://github.com/MetrolistGroup)**
+**Natune by [NatuneGroup](https://github.com/NatuneGroup) · Built on [Metrolist](https://github.com/MetrolistGroup/Metrolist) by [the Metrolist development team](https://github.com/MetrolistGroup)**
 
 **This project stands with Palestine 🇵🇸**
 

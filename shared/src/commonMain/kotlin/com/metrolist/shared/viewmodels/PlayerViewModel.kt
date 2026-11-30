@@ -49,6 +49,8 @@ import com.metrolist.shared.model.isVideoSong
 import com.metrolist.shared.model.lyricsProviderLabel
 import com.metrolist.shared.model.previewAspectRatio
 import com.metrolist.shared.model.previewThumbnailUrl
+import com.metrolist.shared.modules.MochyDisplayMetadata
+import com.metrolist.shared.modules.mochyDisplayMetadata
 import com.metrolist.shared.playback.PlaybackSeekSource
 import com.metrolist.shared.playback.PlayerSession
 import com.metrolist.shared.playback.QueueRemoval
@@ -200,6 +202,8 @@ class PlayerViewModel(
     val wantsPlaybackState: StateFlow<Boolean> = playerConnection.wantsPlaybackState
     val progress: StateFlow<Float> = playerConnection.progress
     val bufferedProgress: StateFlow<Float> = playerConnection.bufferedProgress
+    val moduleMetadata: StateFlow<MochyDisplayMetadata?> =
+        playerConnection.currentSong.mochyDisplayMetadata().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val gradientColorsCache = linkedMapOf<String, PlayerArtworkColors>()
     private var lastProcessedSongId: String? = null
@@ -223,8 +227,8 @@ class PlayerViewModel(
             gradientColorsCache.clear()
             canvasPreloader.clear()
         }
-        combine(playerConnection.currentSong, SongMetadataState.revision) { song, _ ->
-            song?.let(SongMetadataState::apply)
+        combine(playerConnection.currentSong, SongMetadataState.revision, moduleMetadata) { song, _, metadata ->
+            song?.let(SongMetadataState::apply)?.let { metadata?.apply(it) ?: it }
         }.onEach { song ->
             val isNewSong = song?.id != lastProcessedSongId
             if (isNewSong) {
@@ -280,7 +284,12 @@ class PlayerViewModel(
                                 thumbnail = it.thumbnail,
                                 duration = it.duration.toDurationMillis(),
                                 albumId = it.album?.id ?: previousAlbumId.takeUnless { isNewSong },
-                                album = it.album?.name ?: previousAlbum.takeUnless { isNewSong },
+                                album =
+                                    if (!isNewSong && it.album?.id == null && previousAlbumId != null) {
+                                        previousAlbum
+                                    } else {
+                                        it.album?.name
+                                    },
                                 isExplicit = it.isExplicit,
                                 explicitness = it.artworkExplicitness,
                                 isUploaded = it.isUploaded,
@@ -373,7 +382,7 @@ class PlayerViewModel(
         val artworkVisible = platform.artworkVisible.stateIn(viewModelScope, SharingStarted.Eagerly, false)
         viewModelScope.launch {
             combine(
-                playerConnection.currentSong.map { it?.id to it?.thumbnail }.distinctUntilChanged(),
+                uiState.map { it.currentSong?.id to it.currentSong?.thumbnail }.distinctUntilChanged(),
                 snapshotFlow { Settings.shared.playerBackgroundStyle },
             ) { (id, thumbnail), style ->
                 id to
@@ -1077,7 +1086,7 @@ class PlayerViewModel(
             gradientColorsCache[thumbnailUrl] = colors
             while (gradientColorsCache.size > 32) gradientColorsCache.remove(gradientColorsCache.keys.first())
         }
-        if (playerConnection.currentSong.value?.let { it.id == songId && it.thumbnail == thumbnailUrl } != true) return
+        if (uiState.value.currentSong?.let { it.id == songId && it.thumbnail == thumbnailUrl } != true) return
         _uiState.value =
             _uiState.value.copy(
                 dominantColor = colors?.dominant ?: DefaultThemeColor,

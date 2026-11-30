@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, feat/natune-kmp-ui]
+    branches: [main, dev, feat/natune-kmp-ui]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -62,10 +62,6 @@ jobs:
       assemble: ${{ github.event_name != 'push' }}
       cache-read-only: ${{ github.event_name == 'pull_request' }}
     secrets:
-      KEYSTORE_PATH: ${{ secrets.KEYSTORE_PATH || secrets.KEYSTORE }}
-      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}

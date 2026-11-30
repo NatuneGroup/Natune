@@ -189,6 +189,7 @@ import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.SongLikeState
+import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.state.UploadNotificationState
 import com.metrolist.shared.state.rememberArtistSubscription
 import com.metrolist.shared.state.toggleArtistSubscription
@@ -2106,6 +2107,12 @@ fun MobileApp(
                                 val miniPlayerActive = !sheetState.isExpanded
                                 val positionMs = playerSession.currentPosition.collectWhilePlayerActive(miniPlayerActive)
                                 val song = playbackState.currentSong
+                                val metadata by playerViewModel.moduleMetadata.collectAsState()
+                                val revision by SongMetadataState.revision.collectAsState()
+                                val presentation =
+                                    remember(song, metadata, revision) {
+                                        SongMetadataState.apply(song).let { metadata?.apply(it) ?: it }
+                                    }
                                 val isLiked = SongLikeState.isLiked(song.id)
                                 val artist = song.artists.firstOrNull { !it.id.isNullOrBlank() }
                                 val artistId = artist?.id
@@ -2120,7 +2127,7 @@ fun MobileApp(
                                 ) {
                                     MiniPlayer(
                                         isActive = miniPlayerActive,
-                                        song = song,
+                                        song = presentation,
                                         isPlaying = playbackState.isPlaying,
                                         isLoading = playbackState.isLoading,
                                         positionMs = { positionMs.value },

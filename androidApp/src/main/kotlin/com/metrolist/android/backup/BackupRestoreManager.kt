@@ -25,8 +25,11 @@ import com.metrolist.shared.backup.BackupArchiveLimits
 import com.metrolist.shared.backup.BackupManifest
 import com.metrolist.shared.backup.BackupPlatform
 import com.metrolist.shared.backup.LEGACY_SETTINGS_ENTRY
+import com.metrolist.shared.backup.NATUNE_SETTINGS_XML_ENTRY
 import com.metrolist.shared.backup.checkpointBackupDatabase
 import com.metrolist.shared.backup.copyLegacyBackupTables
+import com.metrolist.shared.backup.readBackupSettings
+import com.metrolist.shared.backup.readNatuneSettingsXml
 import com.metrolist.shared.backup.requireBackupSize
 import com.metrolist.shared.backup.requireSupportedFormat
 import com.metrolist.shared.backup.shouldConvertRestoredDatabase
@@ -262,6 +265,7 @@ class BackupRestoreManager(
                     var foundDb = false
                     var foundSettings = false
                     var foundLegacySettings = false
+                    var natuneSettings: PortableSettings? = null
                     var manifest: BackupManifest? = null
                     var entryCount = 0
                     var extractedBytes = 0L
@@ -296,6 +300,13 @@ class BackupRestoreManager(
                                             stagedLegacySettings.outputStream().buffered().use {
                                                 zip.copyTo(it, BackupArchiveLimits.SETTINGS_BYTES)
                                             }
+                                    }
+
+                                    NATUNE_SETTINGS_XML_ENTRY -> {
+                                        check(natuneSettings == null) { "Duplicate Natune settings" }
+                                        val bytes = zip.readLimited(BackupArchiveLimits.SETTINGS_BYTES)
+                                        extractedBytes += bytes.size
+                                        natuneSettings = Settings.shared.readNatuneSettingsXml(bytes.decodeToString())
                                     }
 
                                     ArtistNameAliases.BACKUP_FILENAME -> {
@@ -335,7 +346,7 @@ class BackupRestoreManager(
                         }
                     } ?: error("Could not open backup")
 
-                    if (!foundDb && !foundSettings && !foundLegacySettings && aliasJson == null) {
+                    if (!foundDb && !foundSettings && !foundLegacySettings && natuneSettings == null && aliasJson == null) {
                         error("Backup does not contain Metrolist data")
                     }
                     check(!stagedWal.exists() || foundDb) { "Backup WAL has no database" }
@@ -344,11 +355,9 @@ class BackupRestoreManager(
                     restoreStage = RestoreStage.READING_SETTINGS
                     var restoredSettings =
                         if (foundSettings) {
-                            json
-                                .decodeFromString(
-                                    PortableSettings.serializer(),
-                                    stagedSettings.readText(),
-                                ).also(Settings.shared::validatePortableSettings)
+                            Settings.shared.readBackupSettings(json, stagedSettings.readText(), manifest)
+                        } else if (natuneSettings != null) {
+                            natuneSettings
                         } else if (foundLegacySettings) {
                             readLegacySettings(stagedLegacySettings)
                         } else {
@@ -364,6 +373,11 @@ class BackupRestoreManager(
                             requireBackupSize(stagedDb.length(), BackupArchiveLimits.DATABASE_BYTES)
                         }
                         val backupMetadata = readDatabaseMetadata(stagedDb)
+                        manifest?.databaseVersion?.let {
+                            check(
+                                it == backupMetadata.version,
+                            ) { "Backup database version does not match its manifest" }
+                        }
                         check(backupMetadata.version > 0) { "Backup database version is missing or invalid" }
                         if (backupMetadata.version > currentDbVersion) {
                             throw IncompatibleBackupException(backupMetadata.version, currentDbVersion)

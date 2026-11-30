@@ -2,12 +2,7 @@ name: Nightly
 
 on:
   push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-      - 'fastlane/**'
-      - 'assets/**'
+    branches: [dev]
   workflow_dispatch:
 
 permissions:
@@ -20,7 +15,7 @@ concurrency:
 jobs:
   version:
     name: Resolve nightly version
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/dev'
     runs-on: blacksmith-2vcpu-ubuntu-2604
     timeout-minutes: 5
     outputs:
@@ -51,6 +46,9 @@ jobs:
       upload-artifact: true
       artifact-name: nightly-android
       require-signing: true
+      require-lastfm: false
+      discord-sdk: true
+      cache-read-only: true
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
       KEYSTORE_PATH: ${{ secrets.KEYSTORE_PATH || secrets.KEYSTORE }}
@@ -59,6 +57,7 @@ jobs:
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+      DISCORD_SDK_TOKEN: ${{ secrets.DISCORD_SDK_TOKEN }}
 
   linux:
     needs: version
@@ -107,7 +106,7 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENROUTER_MODEL: z-ai/glm-5.3-flash
           PROMPT: >-
-            You write release notes for Metrolist, a YouTube Music client for Android and desktop.
+            You write release notes for Natune, a YouTube Music client for Android and desktop.
             The input is a list of Conventional Commit subjects with short hashes.
             Write a short Markdown list of the changes users will notice under the subheadings
             "### New", "### Fixed" and "### Improved", leaving out empty subheadings.
@@ -240,10 +239,10 @@ jobs:
           else
             # Only a missing tag is created here; it is never moved, so publishing pushes no ref.
             gh release create nightly --target "$GITHUB_SHA" \
-              --title "Metrolist Nightly" --draft --prerelease --latest=false
+              --title "Natune Nightly" --draft --prerelease --latest=false
           fi
           gh release upload nightly nightly-assets/* --clobber
           # Apps match the built commit through target_commitish, which GitHub stores apart from the tag.
           gh release edit nightly --target "$GITHUB_SHA" \
-            --title "Metrolist Nightly" --notes-file artifacts/notes/nightly-notes.md \
+            --title "Natune Nightly" --notes-file artifacts/notes/nightly-notes.md \
             --draft=false --prerelease --latest=false

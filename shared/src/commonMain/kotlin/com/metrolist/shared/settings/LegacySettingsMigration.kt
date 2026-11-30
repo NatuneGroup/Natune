@@ -21,7 +21,7 @@ import com.russhwolf.settings.Settings as KmpSettings
 
 private const val LEGACY_MIGRATION_VERSION_KEY = "settingsMigrationVersion"
 private const val LEGACY_VALUE_MIGRATION_VERSION = 2
-private const val LEGACY_MIGRATION_VERSION = 14
+private const val LEGACY_MIGRATION_VERSION = 15
 
 private val localeSettingKeys = setOf("appLanguage", "contentLanguage", "contentCountry")
 
@@ -32,6 +32,8 @@ internal fun normalizeLegacyStringSetting(
     when {
         key in localeSettingKeys && (value.equals("SYSTEM_DEFAULT", true) || value.equals("SYSTEM", true)) -> "SYSTEM"
         key == "visitorData" && value == "null" -> ""
+        key == "updateChannel" && value == "STABLE" -> "stable"
+        key == "updateChannel" && value in setOf("NIGHTLY", "DAILY_NIGHTLY", "CANARY") -> "nightly"
         else -> value
     }
 
@@ -315,6 +317,11 @@ private val floatKeys =
     )
 
 internal fun migrateLegacySettings(settings: KmpSettings) {
+    val migrationVersion = settings.readIntOrNull(LEGACY_MIGRATION_VERSION_KEY) ?: 0
+    if (migrationVersion < LEGACY_MIGRATION_VERSION) {
+        mappedNatunePreferences { key -> if (settings.hasKey(key)) rawLegacyValue(settings, key) else null }
+            .forEach { (key, value) -> writeValue(settings, key, value) }
+    }
     // Earlier migrations could mark the store complete with legacy enum names still present.
     enumTypes.keys.forEach { key ->
         val raw = settings.readStringOrNull(key) ?: return@forEach
@@ -326,12 +333,11 @@ internal fun migrateLegacySettings(settings: KmpSettings) {
         }
     }
     // Earlier v14 migrations could leave these legacy values in otherwise migrated stores.
-    (localeSettingKeys + "visitorData").forEach { key ->
+    (localeSettingKeys + setOf("visitorData", "updateChannel")).forEach { key ->
         normalizeStringSetting(settings, key) { normalizeLegacyStringSetting(key, it).takeIf { normalized -> normalized != it } }
     }
-    val migrationVersion = settings.readIntOrNull(LEGACY_MIGRATION_VERSION_KEY) ?: 0
     if (migrationVersion < LEGACY_MIGRATION_VERSION) removedUnusedSettingsKeys.forEach(settings::remove)
-    if (migrationVersion in 11 until LEGACY_MIGRATION_VERSION) restoreCanvasToggle(settings)
+    if (migrationVersion in 11 until 14) restoreCanvasToggle(settings)
     if (migrationVersion == 11) {
         settings.putInt(LEGACY_MIGRATION_VERSION_KEY, LEGACY_MIGRATION_VERSION)
         return
@@ -472,7 +478,7 @@ internal fun convertLegacyValue(
             ThemeMode.AUTO.ordinal
         }
 
-        (key in localeSettingKeys || key == "visitorData") && value is String -> {
+        (key in localeSettingKeys || key == "visitorData" || key == "updateChannel") && value is String -> {
             normalizeLegacyStringSetting(key, value)
         }
 

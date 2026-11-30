@@ -265,7 +265,7 @@ private fun StandardMiniplayer(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = PlayerState.currentTrack?.title ?: stringResource(Res.string.no_track_playing),
+                            text = PlayerState.displayedTrack?.title ?: stringResource(Res.string.no_track_playing),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = colorScheme.onSurface,
@@ -289,7 +289,7 @@ private fun StandardMiniplayer(
                                     .padding(end = 84.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            val artists = PlayerState.currentTrack?.artists ?: emptyList()
+                            val artists = PlayerState.displayedTrack?.artists ?: emptyList()
                             ArtistSubtitle(
                                 artists = artists,
                                 onArtistClick = { artistId ->
@@ -307,7 +307,7 @@ private fun StandardMiniplayer(
                                             velocity = 30.dp,
                                         ),
                             )
-                            val album = PlayerState.currentTrack?.album
+                            val album = PlayerState.displayedTrack?.album
                             if (album != null && album.name.isNotBlank()) {
                                 Text(
                                     " • ",
@@ -487,7 +487,7 @@ private fun FocusModeMiniplayer(
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Text(
-                            text = PlayerState.currentTrack?.title ?: stringResource(Res.string.no_track_playing),
+                            text = PlayerState.displayedTrack?.title ?: stringResource(Res.string.no_track_playing),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
@@ -504,7 +504,7 @@ private fun FocusModeMiniplayer(
                                     ),
                         )
                         ArtistSubtitle(
-                            artists = PlayerState.currentTrack?.artists.orEmpty(),
+                            artists = PlayerState.displayedTrack?.artists.orEmpty(),
                             onArtistClick = { artistId ->
                                 ArtistState.fetchArtistData(artistId)
                                 ComposeTrayManager.showWindow()

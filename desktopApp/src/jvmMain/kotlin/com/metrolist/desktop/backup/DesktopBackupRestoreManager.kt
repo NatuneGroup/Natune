@@ -12,8 +12,11 @@ import com.metrolist.shared.backup.BackupArchiveLimits
 import com.metrolist.shared.backup.BackupManifest
 import com.metrolist.shared.backup.BackupPlatform
 import com.metrolist.shared.backup.LEGACY_SETTINGS_ENTRY
+import com.metrolist.shared.backup.NATUNE_SETTINGS_XML_ENTRY
 import com.metrolist.shared.backup.checkpointBackupDatabase
 import com.metrolist.shared.backup.copyLegacyBackupTables
+import com.metrolist.shared.backup.readBackupSettings
+import com.metrolist.shared.backup.readNatuneSettingsXml
 import com.metrolist.shared.backup.requireBackupSize
 import com.metrolist.shared.backup.requireSupportedBackupDatabaseVersion
 import com.metrolist.shared.backup.requireSupportedFormat
@@ -147,6 +150,7 @@ object DesktopBackupRestoreManager {
                         when (entry.name) {
                             BACKUP_DATABASE_ENTRY, "$BACKUP_DATABASE_ENTRY-wal" -> File(restoreDir, entry.name)
                             BACKUP_SETTINGS_ENTRY -> File(restoreDir, BACKUP_SETTINGS_ENTRY)
+                            NATUNE_SETTINGS_XML_ENTRY -> File(restoreDir, NATUNE_SETTINGS_XML_ENTRY)
                             ArtistNameAliases.BACKUP_FILENAME -> File(restoreDir, ArtistNameAliases.BACKUP_FILENAME)
                             LEGACY_SETTINGS_ENTRY -> File(restoreDir, LEGACY_SETTINGS_ENTRY).also { foundLegacySettings = true }
                             else -> null
@@ -179,10 +183,21 @@ object DesktopBackupRestoreManager {
             check(!stagedWal.exists() || File(restoreDir, BACKUP_DATABASE_ENTRY).exists()) { "Backup WAL has no database" }
             val portableSettings = File(restoreDir, BACKUP_SETTINGS_ENTRY).takeIf(File::exists)
             portableSettings?.let {
-                json.decodeFromString(PortableSettings.serializer(), it.readText()).also(Settings.shared::validatePortableSettings)
+                val portable = Settings.shared.readBackupSettings(json, it.readText(), manifest)
+                if (manifest?.format == "natune.android.backup") {
+                    it.writeText(json.encodeToString(PortableSettings.serializer(), portable))
+                }
             }
-            if (foundLegacySettings && portableSettings == null) {
-                val portable = readLegacySettings(File(restoreDir, LEGACY_SETTINGS_ENTRY))
+            val xmlSettings = File(restoreDir, NATUNE_SETTINGS_XML_ENTRY)
+            if ((foundLegacySettings || xmlSettings.exists()) && portableSettings == null) {
+                val portable =
+                    if (xmlSettings.exists()) {
+                        Settings.shared.readNatuneSettingsXml(
+                            xmlSettings.readText(),
+                        )
+                    } else {
+                        readLegacySettings(File(restoreDir, LEGACY_SETTINGS_ENTRY))
+                    }
                 File(restoreDir, BACKUP_SETTINGS_ENTRY).writeText(json.encodeToString(PortableSettings.serializer(), portable))
                 restrictToOwner(File(restoreDir, BACKUP_SETTINGS_ENTRY), directory = false)
             }
@@ -198,6 +213,7 @@ object DesktopBackupRestoreManager {
                 aliases.delete()
             }
             File(restoreDir, LEGACY_SETTINGS_ENTRY).delete()
+            xmlSettings.delete()
             File(restoreDir, BACKUP_DATABASE_ENTRY).takeIf(File::exists)?.let { staged ->
                 if (stagedWal.exists()) {
                     JdbcSQLiteDriver().open(staged.absolutePath).use(::checkpointBackupDatabase)
@@ -419,7 +435,7 @@ object DesktopBackupRestoreManager {
                         zip.getInputStream(entry).readLimited(BackupArchiveLimits.MANIFEST_BYTES).decodeToString(),
                     ).also { manifest ->
                         manifest.requireSupportedFormat()
-                        manifest.databaseVersion?.let { version ->
+                        manifest.databaseVersion?.takeUnless { manifest.format == "natune.android.backup" }?.let { version ->
                             requireSupportedBackupDatabaseVersion(version, DATABASE_VERSION)
                         }
                     }
@@ -457,7 +473,7 @@ object DesktopBackupRestoreManager {
                 statement.executeQuery("PRAGMA user_version").use { result ->
                     check(result.next()) { "Backup database version is unavailable" }
                     val version = result.getInt(1)
-                    requireSupportedBackupDatabaseVersion(version, DATABASE_VERSION)
+                    requireSupportedBackupDatabaseVersion(version, DATABASE_VERSION, databaseIdentityHash(file))
                     return version
                 }
             }

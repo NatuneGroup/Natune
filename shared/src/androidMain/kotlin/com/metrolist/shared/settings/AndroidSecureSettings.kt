@@ -5,7 +5,10 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import com.metrolist.shared.discord.discordSocialSdkAvailable
 import com.russhwolf.settings.Settings
+import kotlinx.serialization.json.Json
+import meow.nyx.spotlib.SpotifySession
 import java.security.KeyStore
 import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.BadPaddingException
@@ -38,6 +41,50 @@ internal class AndroidSecureSettings(
 
     init {
         migratePlaintextSecrets()
+        // Keep the source until the encrypted replacement commits. Retry a temporarily locked Keystore on next startup.
+        runCatching { migrateNatuneLogin() }.onFailure { logSettingsFailure("Could not migrate Natune account settings", it) }
+    }
+
+    private fun migrateNatuneLogin() {
+        delegate.getStringOrNull("spotify_sp_dc")?.takeIf(String::isNotBlank)?.let { cookie ->
+            val entries =
+                if (hasKey("spotifySession")) {
+                    emptyList()
+                } else {
+                    listOf(
+                        PortableSetting(
+                            "spotifySession",
+                            SettingType.STRING,
+                            Json.encodeToString(
+                                SpotifySession.serializer(),
+                                SpotifySession(
+                                    cookies =
+                                        mapOf("sp_dc" to cookie),
+                                ),
+                            ),
+                        ),
+                    )
+                }
+            applyBatch(entries, setOf("spotify_sp_dc"))
+        }
+        if (discordSocialSdkAvailable) {
+            delegate.getStringOrNull("discordToken")?.takeIf(String::isNotBlank)?.let { access ->
+                val entries =
+                    if (hasKey("discordAccessToken")) {
+                        emptyList()
+                    } else {
+                        listOf(
+                            PortableSetting("discordAccessToken", SettingType.STRING, access),
+                            PortableSetting(
+                                "discordExpiresAt",
+                                SettingType.LONG,
+                                ((delegate.getLongOrNull("discordTokenExpiresAt") ?: 0L) / 1000L).toString(),
+                            ),
+                        )
+                    }
+                applyBatch(entries, setOf("discordToken", "discordTokenExpiresAt"))
+            }
+        }
     }
 
     override fun flush() {

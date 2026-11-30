@@ -28,6 +28,7 @@ import meow.nyx.spotlib.SpotifyConfig
 import meow.nyx.spotlib.SpotifySession
 import meow.nyx.spotlib.SpotifySessionExpiredException
 import meow.nyx.spotlib.TrackItem
+import meow.nyx.spotlib.parseHomeShelves
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -37,6 +38,27 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertFailsWith
 
 class SpotifyImportTest {
+    @Test
+    fun `personalized home preserves mixed shelves and skips unavailable items`() {
+        val response =
+            Json
+                .parseToJsonElement(
+                    """{"data":{"home":{"sectionContainer":{"sections":{"items":[
+                {"data":{"title":{"translatedBaseText":"Discover"}},"sectionItems":{"items":[
+                    {"content":{"__typename":"PlaylistResponseWrapper","data":{"uri":"spotify:playlist:p","name":"Today's list"}}},
+                    {"content":{"__typename":"AlbumResponseWrapper","data":{"uri":"spotify:album:a","name":"Record","artists":{"items":[{"profile":{"name":"Band"}}]}}}},
+                    {"content":{"__typename":"NotFound","data":null}},
+                    {"content":{"__typename":"ArtistResponseWrapper","data":{"uri":"spotify:artist:b","profile":{"name":"Performer"}}}}
+                ]}},
+                {"data":{"title":{"text":"Unavailable"}},"sectionItems":{"items":[]}}
+            ]}}}}}""",
+                ).jsonObject
+        val shelf = parseHomeShelves(response).single()
+        assertEquals("Discover", shelf.title)
+        assertEquals(listOf("Today's list", "Record", "Performer"), shelf.tiles.map { it.name })
+        assertEquals("Band", shelf.tiles[1].subtitle)
+    }
+
     @Test
     fun `only one spotify import can run at once`() {
         assertTrue(SpotifyImportOperationGate.tryStart())

@@ -2,6 +2,8 @@ name: Release
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*.*.*"
 
@@ -20,9 +22,11 @@ jobs:
       checks: read
     name: Validate stable release
     runs-on: blacksmith-2vcpu-ubuntu-2604
-    timeout-minutes: 10
+    timeout-minutes: 75
     outputs:
       version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      should-release: ${{ steps.version.outputs.should-release }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -33,25 +37,52 @@ jobs:
       - name: Resolve release version
         id: version
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
-          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || {
-            echo "Stable release tags must use vMAJOR.MINOR.PATCH" >&2
-            exit 1
-          }
-
           declared_version=""
           while IFS='=' read -r key value; do
             if [[ "$key" == "appVersion" ]]; then declared_version="$value"; break; fi
           done < gradle.properties
-          test "$version" = "$declared_version" || {
-            echo "Release tag version $version does not match gradle.properties version $declared_version" >&2
-            exit 1
-          }
+
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || {
+              echo "Stable release tags must use vMAJOR.MINOR.PATCH" >&2
+              exit 1
+            }
+            test "$version" = "$declared_version" || {
+              echo "Release tag version $version does not match gradle.properties version $declared_version" >&2
+              exit 1
+            }
+            tag="$GITHUB_REF_NAME"
+            should_release=true
+          else
+            version="$declared_version"
+            [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || {
+              echo "gradle.properties appVersion must use MAJOR.MINOR.PATCH for stable releases" >&2
+              exit 1
+            }
+            tag="v$version"
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              is_draft="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')"
+              if [[ "$is_draft" != "true" ]]; then
+                echo "Stable release $tag is already published; skipping branch release."
+                should_release=false
+              else
+                should_release=true
+              fi
+            else
+              should_release=true
+            fi
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "should-release=$should_release" >> "$GITHUB_OUTPUT"
 
       - name: Validate release notes
+        if: steps.version.outputs.should-release == 'true'
         shell: bash
         env:
           APP_VERSION: ${{ steps.version.outputs.version }}
@@ -69,9 +100,34 @@ jobs:
             exit 1
           }
 
+      - name: Wait for commit verification
+        if: steps.version.outputs.should-release == 'true' && github.ref_type != 'tag' && vars.SKIP_RELEASE_VERIFICATION != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          deadline=$((SECONDS + 3600))
+          while (( SECONDS < deadline )); do
+            response="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=$GITHUB_SHA&per_page=1")"
+            if [[ "$(jq -r '.total_count' <<< "$response")" != "0" ]]; then
+              status="$(jq -r '.workflow_runs[0].status' <<< "$response")"
+              conclusion="$(jq -r '.workflow_runs[0].conclusion' <<< "$response")"
+              if [[ "$status" == "completed" ]]; then
+                [[ "$conclusion" == "success" ]] || {
+                  echo "CI for $GITHUB_SHA finished with $conclusion" >&2
+                  exit 1
+                }
+                exit 0
+              fi
+            fi
+            sleep 20
+          done
+          echo "Timed out waiting for CI on $GITHUB_SHA" >&2
+          exit 1
+
       - name: Require prior verification
         # Maintainers can skip the gate for an urgent release by setting this repository variable.
-        if: vars.SKIP_RELEASE_VERIFICATION != 'true'
+        if: steps.version.outputs.should-release == 'true' && vars.SKIP_RELEASE_VERIFICATION != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/release_verification.py
@@ -79,6 +135,7 @@ jobs:
   android:
     name: Android
     needs: prepare
+    if: needs.prepare.outputs.should-release == 'true'
     uses: ./.github/workflows/reusable-android-build.yml
     permissions:
       contents: read
@@ -88,6 +145,9 @@ jobs:
       upload-artifact: true
       artifact-name: release-android
       require-signing: true
+      require-lastfm: true
+      discord-sdk: true
+      cache-read-only: true
       upload-sentry: true
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
@@ -98,10 +158,12 @@ jobs:
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+      DISCORD_SDK_TOKEN: ${{ secrets.DISCORD_SDK_TOKEN }}
 
   android-izzy:
     name: Android (IzzyOnDroid)
     needs: prepare
+    if: needs.prepare.outputs.should-release == 'true'
     uses: ./.github/workflows/reusable-android-build.yml
     permissions:
       contents: read
@@ -111,7 +173,8 @@ jobs:
       upload-artifact: true
       artifact-name: release-android-izzy
       require-signing: true
-    # No Sentry secrets: the IzzyOnDroid APK must not carry them.
+      require-lastfm: true
+    # No Sentry or proprietary SDK secrets: the IzzyOnDroid APK stays FOSS-only.
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
       KEYSTORE_PATH: ${{ secrets.KEYSTORE_PATH || secrets.KEYSTORE }}
@@ -125,6 +188,7 @@ jobs:
   windows-native:
     name: Windows x64
     needs: prepare
+    if: needs.prepare.outputs.should-release == 'true'
     uses: ./.github/workflows/reusable-desktop-native.yml
     permissions:
       contents: read
@@ -141,6 +205,7 @@ jobs:
   windows:
     name: Windows
     needs: prepare
+    if: needs.prepare.outputs.should-release == 'true'
     uses: ./.github/workflows/reusable-desktop-windows.yml
     permissions:
       contents: read
@@ -159,6 +224,7 @@ jobs:
   linux-native:
     name: Linux x64
     needs: prepare
+    if: needs.prepare.outputs.should-release == 'true'
     uses: ./.github/workflows/reusable-desktop-native.yml
     permissions:
       contents: read
@@ -175,6 +241,7 @@ jobs:
   linux:
     name: Linux
     needs: prepare
+    if: needs.prepare.outputs.should-release == 'true'
     uses: ./.github/workflows/reusable-desktop-linux.yml
     permissions:
       contents: read
@@ -193,6 +260,7 @@ jobs:
   macos:
     name: macOS
     needs: prepare
+    if: needs.prepare.outputs.should-release == 'true'
     uses: ./.github/workflows/reusable-desktop-macos.yml
     permissions:
       contents: read
@@ -211,6 +279,7 @@ jobs:
   ios:
     name: iOS
     needs: prepare
+    if: needs.prepare.outputs.should-release == 'true'
     uses: ./.github/workflows/reusable-ios-build.yml
     permissions:
       contents: read
@@ -229,6 +298,7 @@ jobs:
   windows-manager:
     name: Windows manager
     needs: [prepare, windows-native]
+    if: needs.prepare.outputs.should-release == 'true'
     uses: ./.github/workflows/reusable-windows-manager.yml
     permissions:
       contents: read
@@ -239,6 +309,7 @@ jobs:
 
   publish:
     name: Publish stable release
+    if: needs.prepare.outputs.should-release == 'true'
     needs:
       - prepare
       - android
@@ -327,15 +398,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           APP_VERSION: ${{ needs.prepare.outputs.version }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
         run: |
           set -euo pipefail
+          tag="${RELEASE_TAG:-$GITHUB_REF_NAME}"
           bash .github/scripts/parse_changelog.sh "$APP_VERSION" docs/changelog.md > "$RUNNER_TEMP/release-notes.md"
           files=(release-assets/*)
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            is_draft="$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            is_draft="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')"
             if [[ "$is_draft" != "true" ]]; then
               mapfile -t published_assets < <(
-                gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
+                gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
               )
               for file in "${files[@]}"; do
                 name="${file##*/}"
@@ -351,20 +424,25 @@ jobs:
               echo "Stable release is already published with every expected asset."
               exit 0
             fi
-            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" \
               --title "$APP_VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"
           else
-            gh release create "$GITHUB_REF_NAME" \
+            create_flags=(--draft)
+            if [[ "${GITHUB_REF_TYPE:-tag}" == "tag" ]]; then
+              create_flags+=(--verify-tag)
+            else
+              create_flags+=(--target "$GITHUB_SHA")
+            fi
+            gh release create "$tag" \
               --repo "$GITHUB_REPOSITORY" \
               --title "$APP_VERSION" \
               --notes-file "$RUNNER_TEMP/release-notes.md" \
-              --verify-tag \
-              --draft
+              "${create_flags[@]}"
           fi
-          gh release upload "$GITHUB_REF_NAME" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
 
           mapfile -t published_assets < <(
-            gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
+            gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
           )
           for file in "${files[@]}"; do
             name="${file##*/}"
@@ -378,7 +456,7 @@ jobs:
             [[ "$found" == "true" ]] || { echo "Published release is missing $name" >&2; exit 1; }
           done
 
-          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false
 
   distribution:
     name: Generate distribution recipes
@@ -396,11 +474,12 @@ jobs:
       - name: Download published assets and metadata
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
         run: |
           set -euo pipefail
-          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
             --json tagName,isDraft,isPrerelease,url,publishedAt,body,assets > release.json
-          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
             --dir distribution-assets --pattern SHA256SUMS \
             --pattern 'metrolist-installer-windows-*.exe' \
             --pattern 'metrolist-desktop-linux-*.AppImage' \
@@ -515,14 +594,14 @@ jobs:
         with:
           identifier: MetrolistGroup.Metrolist
           version: ${{ needs.prepare.outputs.version }}
-          release-tag: ${{ github.ref_name }}
+          release-tag: ${{ needs.prepare.outputs.tag }}
           installers-regex: 'metrolist-installer-windows-x64-.*\.exe$'
           token: ${{ secrets.WINGET_TOKEN }}
           fork-user: MetrolistGroup
 
   flatpark:
     name: Notify flatpark
-    needs: publish
+    needs: [prepare, publish]
     runs-on: blacksmith-2vcpu-ubuntu-2604
     timeout-minutes: 5
     continue-on-error: true
@@ -532,7 +611,7 @@ jobs:
       - uses: flatpark/publish-action@b67fca1b80b095541bc011967e0a35292bed14d8 # v1.0.2
         with:
           app-id: com.metrolist.desktop
-          tag: ${{ github.ref_name }}
+          tag: ${{ needs.prepare.outputs.tag }}
 
   # Each package repository keeps its update logic in a reusable workflow and pushes with its own deploy key.
   homebrew:

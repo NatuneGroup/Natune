@@ -123,6 +123,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.desktop.deviceconnect.DesktopDeviceConnect
+import com.metrolist.desktop.spotifyimport.desktopSpotifyHomeLogin
 import com.metrolist.desktop.state.app.UiState
 import com.metrolist.desktop.state.auth.AuthState
 import com.metrolist.desktop.state.content.ArtistState
@@ -189,6 +190,9 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.ui.components.playbackMarquee
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.natune.home.HomeSourceToggleButton
+import com.metrolist.shared.ui.navigation.LocalNavigator
+import com.metrolist.shared.ui.navigation.Screen
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.uiEnhanced
 import com.metrolist.shared.ui.utils.DragScrollableColumn
@@ -225,6 +229,7 @@ fun DesktopWindowScope.CustomTitleBar(
     val isMacOS = OsUtil.isMac
 
     val navItems: @Composable () -> Unit = {
+        if (LocalNavigator.current.state.currentRoute == Screen.Home) HomeSourceToggleButton(desktopSpotifyHomeLogin)
         TopBarRefreshButton(onRefresh)
     }
     val titlebarContent: @Composable () -> Unit = {
@@ -321,7 +326,7 @@ fun DesktopWindowScope.TopBarWithPlayer(
     showSearchInTopBar: Boolean = true,
     onRefresh: (() -> Unit)? = null,
 ) {
-    val currentTrack = PlayerState.currentTrack
+    val currentTrack = PlayerState.displayedTrack
     val isPlaying = PlayerState.isPlaying
     val deviceConnectState by DesktopDeviceConnect.manager.remote.state
         .collectAsState()
@@ -330,6 +335,7 @@ fun DesktopWindowScope.TopBarWithPlayer(
     val isMacOS = OsUtil.isMac
     var showAccountPanel by remember { mutableStateOf(false) }
     val navItems: @Composable () -> Unit = {
+        if (LocalNavigator.current.state.currentRoute == Screen.Home) HomeSourceToggleButton(desktopSpotifyHomeLogin)
         TopBarRefreshButton(onRefresh)
     }
     val backInteractionSource = remember { MutableInteractionSource() }

@@ -70,6 +70,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrolist.android.LocalMiniPlayerBottomInset
 import com.metrolist.android.LocalStartupPresentation
 import com.metrolist.android.playback.LocalPlayerConnection
+import com.metrolist.android.spotifyimport.androidSpotifyHomeLogin
 import com.metrolist.android.ui.component.AdaptiveModalBottomSheet
 import com.metrolist.android.ui.component.tabContentTopPadding
 import com.metrolist.android.ui.components.ErrorBox
@@ -102,6 +103,8 @@ import com.metrolist.shared.ui.components.HomeLoadingPlaceholder
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.natune.home.SpotifyHomeContent
+import com.metrolist.shared.ui.natune.home.showingSpotifyHome
 import com.metrolist.shared.ui.navigation.LocalRootContentActive
 import com.metrolist.shared.ui.screens.HomeContent
 import com.metrolist.shared.ui.screens.HomeShelf
@@ -125,6 +128,7 @@ import org.koin.compose.koinInject
 )
 @Composable
 fun HomeScreen(
+    onSearchYouTube: (String) -> Unit,
     onNavigateToAlbum: (String) -> Unit = {},
     onNavigateToArtist: (String) -> Unit = {},
     onNavigateToPlaylist: (String, String?) -> Unit = { _, _ -> },
@@ -139,6 +143,17 @@ fun HomeScreen(
     scrollToTopEvents: Flow<Long> = emptyFlow(),
     viewModel: HomeViewModel = koinViewModel<HomeViewModel>(),
 ) {
+    val startupPresentation = LocalStartupPresentation.current
+    if (showingSpotifyHome) {
+        SideEffect { startupPresentation?.homeCacheReady = true }
+        SpotifyHomeContent(
+            onSearchYouTube = onSearchYouTube,
+            login = androidSpotifyHomeLogin,
+            contentPadding = PaddingValues(top = tabContentTopPadding(), bottom = LocalMiniPlayerBottomInset.current + 16.dp),
+            modifier = Modifier.onGloballyPositioned { startupPresentation?.homeLaidOut = true },
+        )
+        return
+    }
     val playerNotReadyText = stringResource(Res.string.player_not_ready)
     val noPlayableItemsText = stringResource(Res.string.no_playable_items)
     val shuffleText = stringResource(Res.string.shuffle)
@@ -146,7 +161,6 @@ fun HomeScreen(
     val rootActive = LocalRootContentActive.current
     val context = LocalContext.current
     val uiState by viewModel.shared.uiState.collectAsStateWithLifecycle()
-    val startupPresentation = LocalStartupPresentation.current
     SideEffect { startupPresentation?.homeCacheReady = !uiState.isRestoringCache }
     val playerConnection = LocalPlayerConnection.current
     val currentSong = playerConnection?.currentSong?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }

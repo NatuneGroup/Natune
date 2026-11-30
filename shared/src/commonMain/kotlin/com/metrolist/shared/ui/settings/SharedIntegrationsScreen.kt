@@ -65,6 +65,7 @@ import com.metrolist.shared.discord.DiscordRpcManager
 import com.metrolist.shared.discord.DiscordUser
 import com.metrolist.shared.discord.discordPlaybackTimestamps
 import com.metrolist.shared.discord.discordSettingsVisible
+import com.metrolist.shared.discord.discordSocialSdkAvailable
 import com.metrolist.shared.discord.resolveDiscordButtonLabel
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.listentogether.ListenTogetherManager
@@ -239,6 +240,7 @@ private fun buildIntegrationsRegistry(
     onDisconnectScrobble: (ScrobbleProvider) -> Unit,
 ): SettingsUiRegistry {
     val settings = Settings.shared
+    val scope = rememberCoroutineScope()
     val builder = SettingsUiRegistryBuilder()
     val discordUsername = currentUser?.username?.ifBlank { null } ?: settings.discordUsername
     val discordLoggedIn = !accessToken.isNullOrBlank()
@@ -335,11 +337,17 @@ private fun buildIntegrationsRegistry(
                     title = stringResource(Res.string.action_login),
                     description = stringResource(Res.string.discord_login_description),
                     valueLabel = discordStatus,
-                    enabled = !host.discordLoginInProgress,
+                    enabled = !host.discordLoginInProgress && connectionStatus != DiscordRpcManager.Status.Authorizing,
                 ) {
-                    runCatching { DiscordRpcManager.auth.createSession() }
-                        .onSuccess(host.onStartDiscordLogin)
-                        .onFailure { DiscordRpcManager.setError("discord_error_no_browser") }
+                    scope.launch {
+                        if (discordSocialSdkAvailable) {
+                            DiscordRpcManager.authorizeWithSocialSdk()
+                        } else {
+                            runCatching { DiscordRpcManager.auth.createSession() }
+                                .onSuccess(host.onStartDiscordLogin)
+                                .onFailure { DiscordRpcManager.setError("discord_error_no_browser") }
+                        }
+                    }
                 }
             }
         }

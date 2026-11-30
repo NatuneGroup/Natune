@@ -776,6 +776,7 @@
     <string name="credits_license_name">License</string>
     <!-- Translators: Supporting text beneath the credits license option in the About screen. -->
     <string name="credits_license_desc">Natune is licensed under GPL-3.0</string>
+    <string name="mochy_source_credit">Settings and modules based on Mochy Music by realidkroo</string>
     <!-- Translators: Confirmation prompt for wanna play favorite song; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Message explaining yeah; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for credits collaborators section in the About screen. -->
@@ -5843,6 +5844,11 @@
     <string name="natune_liquid_glass_adaptive">Adaptive luminance</string>
     <string name="natune_liquid_glass_reset">Reset glass tuning</string>
     <string name="natune_home_style">Home feed</string>
+    <string name="home_switch_source">Switch to %1$s Home</string>
+    <string name="spotify_home_enable">Include Spotify Home</string>
+    <string name="spotify_home_search_hint">Discover music on Spotify. Select an artist, album or track to find it on YouTube Music.</string>
+    <string name="spotify_home_more_tracks">Show more tracks</string>
+    <string name="spotify_home_empty">No music to show.</string>
     <string name="natune_home_quick_picks">Quick picks</string>
     <string name="natune_home_speed_dial">Speed dial</string>
     <string name="natune_home_hero">Hero card</string>

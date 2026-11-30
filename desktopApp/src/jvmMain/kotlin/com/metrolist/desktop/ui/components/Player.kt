@@ -580,7 +580,7 @@ fun StandardBottomPlayer(
                 )
             }
 
-            val artists = PlayerState.currentTrack?.artists ?: emptyList()
+            val artists = PlayerState.displayedTrack?.artists ?: emptyList()
             val isLiked = PlayerState.currentTrack?.let { PlayerState.isLiked(it.id) } == true
 
             val isCompact = width < 600.dp
@@ -659,7 +659,7 @@ fun StandardBottomPlayer(
                                     10_000L,
                                 )
                             Text(
-                                PlayerState.currentTrack?.title ?: stringResource(Res.string.not_playing),
+                                PlayerState.displayedTrack?.title ?: stringResource(Res.string.not_playing),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
@@ -898,7 +898,7 @@ fun StandardBottomPlayer(
                                         10_000L,
                                     )
                                 Text(
-                                    PlayerState.currentTrack?.title ?: stringResource(Res.string.not_playing),
+                                    PlayerState.displayedTrack?.title ?: stringResource(Res.string.not_playing),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,

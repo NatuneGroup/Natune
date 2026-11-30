@@ -497,8 +497,9 @@ class IosBackupRestoreManager(
             check(walEntry == null || databaseEntry != null) { "Backup WAL has no database" }
             val settingsEntry = entries.singleOrNull { it.name == BACKUP_SETTINGS_ENTRY }
             val legacySettingsEntry = entries.singleOrNull { it.name == LEGACY_SETTINGS_ENTRY }
+            val xmlSettingsEntry = entries.singleOrNull { it.name == NATUNE_SETTINGS_XML_ENTRY }
             check(
-                databaseEntry != null || settingsEntry != null || legacySettingsEntry != null,
+                databaseEntry != null || settingsEntry != null || legacySettingsEntry != null || xmlSettingsEntry != null,
             ) { "Backup does not contain Metrolist data" }
             databaseEntry?.let {
                 accountExtracted(copyEntry(archive, it, stagedDatabase, BackupArchiveLimits.DATABASE_BYTES))
@@ -518,7 +519,11 @@ class IosBackupRestoreManager(
                 }
             var portableSettings =
                 portableBytes?.let {
-                    json.decodeFromString(PortableSettings.serializer(), it.decodeToString()).also(settings::validatePortableSettings)
+                    settings.readBackupSettings(json, it.decodeToString(), manifest)
+                } ?: xmlSettingsEntry?.let { entry ->
+                    val bytes = readEntry(archive, entry, BackupArchiveLimits.SETTINGS_BYTES)
+                    accountExtracted(bytes.size.toLong())
+                    settings.readNatuneSettingsXml(bytes.decodeToString())
                 } ?: legacyBytes?.let {
                     settings.portableSettingsFromLegacy(decodeLegacyPreferences(it)).also(settings::validatePortableSettings)
                 }
@@ -537,6 +542,7 @@ class IosBackupRestoreManager(
                             "$BACKUP_DATABASE_ENTRY-wal",
                             BACKUP_SETTINGS_ENTRY,
                             LEGACY_SETTINGS_ENTRY,
+                            NATUNE_SETTINGS_XML_ENTRY,
                             ArtistNameAliases.BACKUP_FILENAME,
                         )
                 }.forEach {
@@ -557,9 +563,10 @@ class IosBackupRestoreManager(
         withConnection(path, ::validateBackupDatabaseIntegrity)
         val version = databaseVersion(path)
         check(version > 0) { "Backup database version is missing or invalid" }
-        requireSupportedBackupDatabaseVersion(version, DATABASE_VERSION)
+        val roomIdentity = databaseIdentityHash(path)
+        requireSupportedBackupDatabaseVersion(version, DATABASE_VERSION, roomIdentity)
         manifest?.databaseVersion?.let { check(it == version) { "Backup database version does not match its manifest" } }
-        if (shouldConvertRestoredDatabase(version, databaseIdentityHash(path), DATABASE_VERSION, databaseIdentityHash(databasePath))) {
+        if (shouldConvertRestoredDatabase(version, roomIdentity, DATABASE_VERSION, databaseIdentityHash(databasePath))) {
             convertLegacyDatabase(path, version)
         }
         val migrated = getIosDatabaseBuilder(path).build()
@@ -839,8 +846,15 @@ class IosBackupRestoreManager(
     private fun entryLimit(name: String): Long =
         when (name) {
             BACKUP_DATABASE_ENTRY, "$BACKUP_DATABASE_ENTRY-wal", "$BACKUP_DATABASE_ENTRY-shm" -> BackupArchiveLimits.DATABASE_BYTES
-            BACKUP_SETTINGS_ENTRY, LEGACY_SETTINGS_ENTRY, ArtistNameAliases.BACKUP_FILENAME -> BackupArchiveLimits.SETTINGS_BYTES
+
+            BACKUP_SETTINGS_ENTRY,
+            LEGACY_SETTINGS_ENTRY,
+            NATUNE_SETTINGS_XML_ENTRY,
+            ArtistNameAliases.BACKUP_FILENAME,
+            -> BackupArchiveLimits.SETTINGS_BYTES
+
             BACKUP_MANIFEST_ENTRY -> BackupArchiveLimits.MANIFEST_BYTES
+
             else -> BackupArchiveLimits.UNKNOWN_ENTRY_BYTES
         }
 
