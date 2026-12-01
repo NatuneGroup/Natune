@@ -87,6 +87,11 @@ import com.metrolist.shared.generated.resources.natune_lyrics_romanization
 import com.metrolist.shared.generated.resources.natune_lyrics_share_dark
 import com.metrolist.shared.generated.resources.natune_lyrics_title
 import com.metrolist.shared.generated.resources.natune_lyrics_translation
+import com.metrolist.shared.generated.resources.natune_lyrics_v2_bounce
+import com.metrolist.shared.generated.resources.natune_lyrics_v2_fill_width
+import com.metrolist.shared.generated.resources.natune_lyrics_v2_glow
+import com.metrolist.shared.generated.resources.natune_lyrics_v2_line_bounce
+import com.metrolist.shared.generated.resources.natune_lyrics_v2_soft_reveal
 import com.metrolist.shared.generated.resources.natune_lyrics_word_by_word
 import com.metrolist.shared.generated.resources.natune_mini_player_background
 import com.metrolist.shared.generated.resources.natune_mini_player_background_description
@@ -480,6 +485,35 @@ fun NatuneLyricsSettingsScreen(modifier: Modifier = Modifier) {
             value = settings.natuneLyricsLineSpacing,
             valueRange = 1f..2.2f,
             onChange = { settings.natuneLyricsLineSpacing = it },
+        )
+        HorizontalDivider()
+        NatuneSliderRow(
+            title = stringResource(Res.string.natune_lyrics_v2_bounce),
+            value = settings.natuneLyricsV2BounceFactor,
+            valueRange = 0f..2f,
+            onChange = { settings.natuneLyricsV2BounceFactor = it },
+        )
+        NatuneSliderRow(
+            title = stringResource(Res.string.natune_lyrics_v2_glow),
+            value = settings.natuneLyricsV2GlowFactor,
+            valueRange = 0f..2f,
+            onChange = { settings.natuneLyricsV2GlowFactor = it },
+        )
+        NatuneSliderRow(
+            title = stringResource(Res.string.natune_lyrics_v2_fill_width),
+            value = settings.natuneLyricsV2FillTransitionWidth,
+            valueRange = 0f..24f,
+            onChange = { settings.natuneLyricsV2FillTransitionWidth = it },
+        )
+        NatuneSwitchRow(
+            title = stringResource(Res.string.natune_lyrics_v2_line_bounce),
+            checked = settings.natuneLyricsV2LrcBounce,
+            onCheckedChange = { settings.natuneLyricsV2LrcBounce = it },
+        )
+        NatuneSwitchRow(
+            title = stringResource(Res.string.natune_lyrics_v2_soft_reveal),
+            checked = settings.natuneLyricsV2SoftWordReveal,
+            onCheckedChange = { settings.natuneLyricsV2SoftWordReveal = it },
         )
     }
 }
