@@ -9,6 +9,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -257,6 +258,34 @@ fun BoxScope.SongThumbnailPlayingIndicator(
         }
     }
 }
+
+/** Natune's playing state over a song cover: bars while playing, a play icon while paused. */
+@Composable
+internal fun BoxScope.NatunePlayingOverlay(
+    isActive: Boolean,
+    isPlaying: Boolean,
+) {
+    AnimatedVisibility(
+        visible = isActive,
+        enter = fadeIn(tween(NATUNE_PLAYING_FADE_MILLIS)),
+        exit = fadeOut(tween(NATUNE_PLAYING_FADE_MILLIS)),
+        modifier = Modifier.matchParentSize(),
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = NATUNE_ACTIVE_COVER_ALPHA)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isPlaying) {
+                NowPlayingBars(isPlaying = true, color = Color.White)
+            } else {
+                Icon(MetrolistIcons.Rounded.PlayArrow, contentDescription = null, tint = Color.White)
+            }
+        }
+    }
+}
+
+private const val NATUNE_PLAYING_FADE_MILLIS = 500
+private const val NATUNE_ACTIVE_COVER_ALPHA = 0.6f
 
 @Composable
 private fun BoxScope.NowPlayingBarsOverlay(

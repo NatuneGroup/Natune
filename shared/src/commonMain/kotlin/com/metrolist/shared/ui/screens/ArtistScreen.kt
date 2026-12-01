@@ -192,6 +192,8 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.SongStatusIcons
 import com.metrolist.shared.ui.menu.artworkMenuActions
 import com.metrolist.shared.ui.menu.onSecondaryClick
+import com.metrolist.shared.ui.natune.screens.NatuneLatestReleaseCard
+import com.metrolist.shared.ui.natune.screens.NatuneLatestReleaseCorner
 import com.metrolist.shared.ui.natune.screens.NatuneMediaDetailIconAction
 import com.metrolist.shared.ui.natune.screens.NatuneMediaDetailPrimaryActions
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
@@ -807,20 +809,24 @@ private fun LazyListScope.renderArtistSections(
                                 title == topTracksSection -> stringResource(Res.string.top_tracks)
                                 else -> title
                             }
-                        SectionTitle(
-                            title = sectionTitle,
-                            modifier = Modifier.padding(horizontal = if (isWide) 24.dp else 16.dp),
-                            seeAllLabel = stringResource(Res.string.see_all),
-                            showSeeAllLabel = false,
-                            onClick =
-                                if (browseId != null && onBrowse != null) {
-                                    { onBrowse(browseId, browseTarget.second, sectionTitle) }
-                                } else {
-                                    null
-                                },
-                            isWide = isWide || isMedium,
-                        )
-                        Spacer(Modifier.height(10.dp))
+                        // On phones the release card carries its own label.
+                        val labelInCard = title == "latest_release" && items.singleOrNull() is AlbumItem && !isWide && !isMedium
+                        if (!labelInCard) {
+                            SectionTitle(
+                                title = sectionTitle,
+                                modifier = Modifier.padding(horizontal = if (isWide) 24.dp else 16.dp),
+                                seeAllLabel = stringResource(Res.string.see_all),
+                                showSeeAllLabel = false,
+                                onClick =
+                                    if (browseId != null && onBrowse != null) {
+                                        { onBrowse(browseId, browseTarget.second, sectionTitle) }
+                                    } else {
+                                        null
+                                    },
+                                isWide = isWide || isMedium,
+                            )
+                            Spacer(Modifier.height(10.dp))
+                        }
 
                         ArtistSectionContent(
                             sectionKey = "$artistId:$title",
@@ -1367,6 +1373,22 @@ private fun ArtistSectionContent(
             AlbumArtworkSource(release, token) {
                 onAlbumArtworkClick?.invoke(release, token) ?: onItemClick(release)
             }
+        if (!isSpacious) {
+            NatuneLatestReleaseCard(
+                release = release,
+                artworkModifier = artworkSource.modifier(NatuneLatestReleaseCorner),
+                modifier =
+                    Modifier
+                        .navigationPageSource(token)
+                        .artworkMenuActions({ onItemLongClick(release) }, menuLabel)
+                        .combinedClickable(
+                            onClick = { artworkSource.select() },
+                            onLongClick = { onItemLongClick(release) },
+                            onLongClickLabel = menuLabel,
+                        ),
+            )
+            return
+        }
         Surface(
             modifier = if (isWide) Modifier.padding(horizontal = 24.dp).fillMaxWidth() else artistCardModifier(false),
             shape = MaterialTheme.shapes.large,
