@@ -54,6 +54,7 @@ import com.metrolist.shared.settings.NatuneLyricsRendererStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.lyrics.LyricsSelectionState
 import com.metrolist.shared.ui.components.lyrics.rememberSmoothLyricsPositionState
+import com.metrolist.shared.ui.natune.lyrics.engine.LyricsCredits
 import com.metrolist.shared.ui.theme.natuneLyricsFontFamily
 import com.mocharealm.accompanist.lyrics.ui.composable.list.rememberLyricsLazyListState
 import com.mocharealm.accompanist.lyrics.ui.composable.lyrics.KaraokeBreathingDotsDefaults
@@ -85,6 +86,7 @@ internal class NatuneLyricsInput(
     val onSeek: (Long, PlaybackSeekSource) -> Unit,
     val agents: Map<String, AgentInfo>,
     val onSelectLine: ((Int) -> Unit)?,
+    val credits: LyricsCredits,
 ) {
     /** Starts selecting from the entry that a rendered line starting at [startMs] came from. */
     fun selectLineAt(startMs: Int) {
@@ -118,7 +120,9 @@ fun NatuneLyricsRenderer(
     agents: Map<String, AgentInfo> = emptyMap(),
     selection: LyricsSelectionState = remember(lyrics) { LyricsSelectionState() },
     onShareSelection: ((String) -> Unit)? = null,
+    songwriters: List<String> = emptyList(),
 ) {
+    val credits = remember(songwriters) { LyricsCredits(songwriters.filter { it.isNotBlank() }.distinct()) }
     val input =
         NatuneLyricsInput(
             lyrics,
@@ -134,6 +138,7 @@ fun NatuneLyricsRenderer(
             onSeek,
             agents,
             if (onShareSelection != null) selection::select else null,
+            credits,
         )
     LyricsFontTheme {
         when (Settings.shared.natuneLyricsRendererStyle) {
