@@ -8,6 +8,7 @@
 
 package com.metrolist.shared.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -19,13 +20,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
@@ -33,17 +39,28 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.audio_source_disabled
+import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.close
+import com.metrolist.shared.generated.resources.jiosaavn_audio_quality
+import com.metrolist.shared.generated.resources.jiosaavn_credit
+import com.metrolist.shared.generated.resources.jiosaavn_credit_description
+import com.metrolist.shared.generated.resources.jiosaavn_enable
+import com.metrolist.shared.generated.resources.jiosaavn_enable_description
+import com.metrolist.shared.generated.resources.jiosaavn_specific
 import com.metrolist.shared.generated.resources.mochy_hide_settings_descriptions
 import com.metrolist.shared.generated.resources.mochy_hide_settings_descriptions_description
 import com.metrolist.shared.generated.resources.natune_aod_brightness
@@ -52,6 +69,7 @@ import com.metrolist.shared.generated.resources.natune_app_font
 import com.metrolist.shared.generated.resources.natune_artwork_corner_radius
 import com.metrolist.shared.generated.resources.natune_custom_font_pick
 import com.metrolist.shared.generated.resources.natune_dark_theme_brightness
+import com.metrolist.shared.generated.resources.natune_drag_handle
 import com.metrolist.shared.generated.resources.natune_home_design_title
 import com.metrolist.shared.generated.resources.natune_home_style
 import com.metrolist.shared.generated.resources.natune_home_style_natune
@@ -124,6 +142,14 @@ import com.metrolist.shared.generated.resources.natune_style_metrolist
 import com.metrolist.shared.generated.resources.natune_style_simpmusic
 import com.metrolist.shared.generated.resources.natune_style_spatialflow
 import com.metrolist.shared.generated.resources.natune_style_tiktok
+import com.metrolist.shared.generated.resources.ok
+import com.metrolist.shared.generated.resources.playback_sources
+import com.metrolist.shared.generated.resources.preferred_sources
+import com.metrolist.shared.generated.resources.saavn_quality_160
+import com.metrolist.shared.generated.resources.saavn_quality_320
+import com.metrolist.shared.generated.resources.saavn_quality_96
+import com.metrolist.shared.generated.resources.set_source_priority
+import com.metrolist.shared.generated.resources.source_settings
 import com.metrolist.shared.generated.resources.spotify_home_enable
 import com.metrolist.shared.settings.NatuneAppFontPreference
 import com.metrolist.shared.settings.NatuneHomeScreenStyle
@@ -135,14 +161,24 @@ import com.metrolist.shared.settings.currentLiquidGlassTuning
 import com.metrolist.shared.settings.currentNatuneInterfaceStyle
 import com.metrolist.shared.settings.resetLiquidGlassTuning
 import com.metrolist.shared.settings.setNatunePlayerMenuStyle
+import com.metrolist.shared.settings.toNatuneEnum
+import com.metrolist.shared.source.AudioSourceConfig
+import com.metrolist.shared.source.AudioSourceType
+import com.metrolist.shared.source.PlaybackSources
+import com.metrolist.shared.source.SaavnAudioQuality
 import com.metrolist.shared.spotifyimport.spotifyHomeCatalog
 import com.metrolist.shared.ui.components.ExpressiveSwitch
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.natune.home.spotifyHomeEnabled
+import com.metrolist.shared.ui.natune.kit.NatuneDefaultDialog
+import com.metrolist.shared.ui.natune.menu.iconRes
+import com.metrolist.shared.ui.natune.menu.labelRes
 import com.metrolist.shared.ui.theme.rememberNatuneFontFilePicker
 import com.metrolist.shared.ui.theme.saveNatuneCustomFont
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import sh.calvin.reorderable.ReorderableColumn
 import kotlin.math.roundToInt
 
 @Composable
@@ -786,5 +822,173 @@ fun NatuneHomeDesignSettingsScreen(modifier: Modifier = Modifier) {
             valueRange = 0f..1f,
             onChange = { settings.natuneDarkThemeBrightness = it },
         )
+    }
+}
+
+/** Natune's Sources page (PlaybackSourceSections): the preferred order and each working source's switches. */
+@Composable
+fun NatuneSourcesSettingsScreen(modifier: Modifier = Modifier) {
+    val settings = Settings.shared
+    var showOrderDialog by remember { mutableStateOf(false) }
+    val order = AudioSourceConfig.parseOrder(settings.audioSourceOrder)
+    val preferred = order.firstOrNull { PlaybackSources.enabledFlag(it, settings) } ?: AudioSourceType.YOUTUBE
+    NatuneSettingsPage(title = stringResource(Res.string.source_settings), modifier = modifier) {
+        NatuneSectionLabel(stringResource(Res.string.playback_sources))
+        NatuneGlassRow(
+            title = stringResource(Res.string.preferred_sources),
+            description = stringResource(preferred.labelRes()),
+            first = true,
+            last = true,
+            interaction = { source ->
+                Modifier.clickable(interactionSource = source, indication = natuneRowIndication(), onClick = { showOrderDialog = true })
+            },
+        ) {
+            Icon(painterResource(preferred.iconRes()), contentDescription = null, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.height(12.dp))
+        NatuneSectionLabel(stringResource(Res.string.jiosaavn_specific))
+        NatuneSwitchRow(
+            title = stringResource(Res.string.jiosaavn_enable),
+            description = stringResource(Res.string.jiosaavn_enable_description),
+            checked = settings.enableSaavnStreaming,
+            first = true,
+            onCheckedChange = { settings.enableSaavnStreaming = it },
+        )
+        NatuneEnumChoice(
+            title = stringResource(Res.string.jiosaavn_audio_quality),
+            description = null,
+            current = settings.saavnAudioQuality.toNatuneEnum(SaavnAudioQuality.QUALITY_320),
+            labels =
+                mapOf(
+                    SaavnAudioQuality.QUALITY_320 to stringResource(Res.string.saavn_quality_320),
+                    SaavnAudioQuality.QUALITY_160 to stringResource(Res.string.saavn_quality_160),
+                    SaavnAudioQuality.QUALITY_96 to stringResource(Res.string.saavn_quality_96),
+                ),
+            onSelect = { settings.saavnAudioQuality = it.name },
+        )
+        // Credit row, required by vivi-music's GPL-3.0 porting guidelines.
+        NatuneGlassRow(
+            title = stringResource(Res.string.jiosaavn_credit),
+            description = stringResource(Res.string.jiosaavn_credit_description),
+            first = false,
+            last = true,
+            interaction = { Modifier },
+        ) {}
+    }
+    if (showOrderDialog) {
+        SourceOrderDialog(
+            initialOrder = order,
+            isEnabled = { PlaybackSources.enabledFlag(it, settings) },
+            onDismiss = { showOrderDialog = false },
+            onConfirm = { newOrder ->
+                // Dragging a source to the top means it should play, so a disabled top source is switched on.
+                // Spotify is enabled only through its streaming sign-in, so it is never switched on here.
+                newOrder.firstOrNull()?.let { top ->
+                    if (top != AudioSourceType.SPOTIFY && !PlaybackSources.enabledFlag(top, settings)) {
+                        PlaybackSources.setEnabled(top, true, settings)
+                    }
+                }
+                PlaybackSources.setOrder(newOrder, settings)
+                showOrderDialog = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun NatuneSectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 8.dp),
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SourceOrderDialog(
+    initialOrder: List<AudioSourceType>,
+    isEnabled: (AudioSourceType) -> Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (List<AudioSourceType>) -> Unit,
+) {
+    val sources = remember { mutableStateListOf(*initialOrder.toTypedArray()) }
+    NatuneDefaultDialog(
+        onDismiss = onDismiss,
+        buttons = {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cancel)) }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { onConfirm(sources.toList()) }, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(Res.string.ok))
+            }
+        },
+    ) {
+        Column(modifier = Modifier.padding(top = 4.dp)) {
+            Text(
+                text = stringResource(Res.string.set_source_priority),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(bottom = 12.dp),
+            )
+            ReorderableColumn(
+                list = sources.toList(),
+                onSettle = { from, to -> sources.add(to, sources.removeAt(from)) },
+                modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+            ) { index, source, _ ->
+                key(source) {
+                    ReorderableItem {
+                        val isFirst = index == 0
+                        val containerColor =
+                            if (isFirst) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
+                        val contentColor =
+                            if (isFirst) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = if (index < sources.size - 1) 4.dp else 0.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(containerColor)
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                text = "${index + 1}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = contentColor.copy(alpha = 0.7f),
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Icon(
+                                painter = painterResource(source.iconRes()),
+                                contentDescription = null,
+                                tint = contentColor,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(source.labelRes()),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = contentColor,
+                                )
+                                if (!isEnabled(source)) {
+                                    Text(
+                                        text = stringResource(Res.string.audio_source_disabled),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = contentColor.copy(alpha = 0.7f),
+                                    )
+                                }
+                            }
+                            Icon(
+                                painter = painterResource(Res.drawable.natune_drag_handle),
+                                contentDescription = null,
+                                tint = contentColor.copy(alpha = 0.6f),
+                                modifier = Modifier.size(20.dp).draggableHandle(),
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }

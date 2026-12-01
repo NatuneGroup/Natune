@@ -45,6 +45,7 @@ enum class SettingsPageId {
     NATUNE_HOME_DESIGN,
     NATUNE_PLAYER_DESIGN,
     NATUNE_LYRICS,
+    NATUNE_SOURCES,
     PLAYER,
     PLAYER_QUEUE,
     PLAYER_MIX,
