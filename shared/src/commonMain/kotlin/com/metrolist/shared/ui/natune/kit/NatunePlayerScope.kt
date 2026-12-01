@@ -56,6 +56,7 @@ class NatunePlayerHostActions(
     val removeQueueEntry: (Long) -> Unit,
     val moveQueueEntry: (from: Long, to: Long) -> Unit,
     val addToPlaylist: () -> Unit,
+    val navigateToListenTogether: () -> Unit,
 )
 
 /** One frame of the shared player, as a Natune style reads it. */
