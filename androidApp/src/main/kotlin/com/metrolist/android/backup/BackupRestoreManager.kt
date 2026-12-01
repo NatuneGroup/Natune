@@ -21,20 +21,28 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import com.metrolist.shared.backup.BACKUP_DATABASE_ENTRY
 import com.metrolist.shared.backup.BACKUP_MANIFEST_ENTRY
 import com.metrolist.shared.backup.BACKUP_SETTINGS_ENTRY
+import com.metrolist.shared.backup.BackupAccountVault
 import com.metrolist.shared.backup.BackupArchiveLimits
+import com.metrolist.shared.backup.BackupCategory
+import com.metrolist.shared.backup.BackupContents
 import com.metrolist.shared.backup.BackupManifest
+import com.metrolist.shared.backup.BackupPasswordException
 import com.metrolist.shared.backup.BackupPlatform
 import com.metrolist.shared.backup.LEGACY_SETTINGS_ENTRY
 import com.metrolist.shared.backup.NATUNE_SETTINGS_XML_ENTRY
+import com.metrolist.shared.backup.backupCategory
 import com.metrolist.shared.backup.checkpointBackupDatabase
 import com.metrolist.shared.backup.copyLegacyBackupTables
+import com.metrolist.shared.backup.openBackupAccounts
 import com.metrolist.shared.backup.readBackupSettings
 import com.metrolist.shared.backup.readNatuneSettingsXml
 import com.metrolist.shared.backup.requireBackupSize
 import com.metrolist.shared.backup.requireSupportedFormat
+import com.metrolist.shared.backup.selectRestoredSettings
 import com.metrolist.shared.backup.shouldConvertRestoredDatabase
 import com.metrolist.shared.backup.skippedBackupEntryLimit
 import com.metrolist.shared.backup.withLegacyArtistNameAliases
+import com.metrolist.shared.backup.withoutAccounts
 import com.metrolist.shared.db.DATABASE_VERSION
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.entities.toSongItem
@@ -145,8 +153,13 @@ class BackupRestoreManager(
     private val context: Context,
     private val database: MusicDatabase,
 ) {
-    suspend fun backup(uri: Uri): Result<Unit> =
-        backup { archive ->
+    /** Saves only [categories]. Sign-ins are saved only in a file encrypted with [accountPassword]. */
+    suspend fun backup(
+        uri: Uri,
+        categories: Set<BackupCategory>,
+        accountPassword: String?,
+    ): Result<Unit> =
+        backup(BackupSelection(categories, accountPassword)) { archive ->
             context.contentResolver.openOutputStream(uri, "wt")?.use { output ->
                 archive.inputStream().buffered().use { it.copyTo(output) }
                 output.flush()
@@ -173,7 +186,7 @@ class BackupRestoreManager(
         }
 
     suspend fun backup(destination: File): Result<Unit> =
-        backup { archive ->
+        backup(selection = null) { archive ->
             val liveDatabase = context.getDatabasePath(BACKUP_DATABASE_ENTRY)
             val protectedPaths =
                 listOf(
@@ -193,7 +206,10 @@ class BackupRestoreManager(
             }
         }
 
-    private suspend fun backup(writeArchive: (File) -> Unit): Result<Unit> =
+    private suspend fun backup(
+        selection: BackupSelection?,
+        writeArchive: (File) -> Unit,
+    ): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
                 DiscordTokenStore.migrateLegacyCredentials(context)
@@ -203,9 +219,11 @@ class BackupRestoreManager(
                 val staging = File(context.cacheDir, "metrolist-backup-${UUID.randomUUID()}")
                 check(staging.mkdir()) { "Could not create backup directory" }
                 try {
-                    val snapshot = File(staging, BACKUP_DATABASE_ENTRY)
+                    val snapshot = File(staging, BACKUP_DATABASE_ENTRY).takeIf { selection.includes(BackupCategory.LIBRARY) }
                     val archive = File(staging, "backup.zip")
-                    createDatabaseSnapshot(File(databasePath), snapshot)
+                    snapshot?.let { createDatabaseSnapshot(File(databasePath), it) }
+                    val exported = Settings.shared.exportBackupSettings()
+                    val settings = if (selection == null) exported else exported.withoutAccounts(selection.categories)
                     ZipOutputStream(archive.outputStream().buffered()).use { zip ->
                         zip.putNextEntry(ZipEntry(BACKUP_MANIFEST_ENTRY))
                         zip.write(
@@ -215,21 +233,29 @@ class BackupRestoreManager(
                                     BackupManifest(
                                         BackupManifest.CURRENT_FORMAT_VERSION,
                                         BackupPlatform.ANDROID,
-                                        readDatabaseVersion(snapshot),
+                                        snapshot?.let(::readDatabaseVersion),
                                     ),
                                 ).toByteArray(),
                         )
                         zip.closeEntry()
                         zip.putNextEntry(ZipEntry(BACKUP_SETTINGS_ENTRY))
                         zip.write(
-                            json.encodeToString(PortableSettings.serializer(), Settings.shared.exportBackupSettings()).toByteArray().also {
+                            json.encodeToString(PortableSettings.serializer(), settings).toByteArray().also {
                                 check(it.size <= BackupArchiveLimits.SETTINGS_BYTES) { "Backup settings are too large" }
                             },
                         )
                         zip.closeEntry()
-                        zip.putNextEntry(ZipEntry(BACKUP_DATABASE_ENTRY))
-                        snapshot.inputStream().buffered().use { it.copyTo(zip, BackupArchiveLimits.DATABASE_BYTES) }
-                        zip.closeEntry()
+                        if (selection != null && BackupCategory.ACCOUNT in selection.categories) {
+                            val accounts = exported.entries.filter { it.backupCategory() == BackupCategory.ACCOUNT }
+                            zip.putNextEntry(ZipEntry(BackupAccountVault.ENTRY_NAME))
+                            zip.write(BackupAccountVault.seal(accounts, selection.accountPassword.orEmpty()))
+                            zip.closeEntry()
+                        }
+                        if (snapshot != null) {
+                            zip.putNextEntry(ZipEntry(BACKUP_DATABASE_ENTRY))
+                            snapshot.inputStream().buffered().use { it.copyTo(zip, BackupArchiveLimits.DATABASE_BYTES) }
+                            zip.closeEntry()
+                        }
                     }
                     writeArchive(archive)
                 } finally {
@@ -238,11 +264,80 @@ class BackupRestoreManager(
             }
         }
 
-    suspend fun restore(uri: Uri): Result<Unit> = restoreInput { context.contentResolver.openInputStream(uri) }
+    /** Finds what can be restored from [uri] without changing anything. */
+    suspend fun inspect(uri: Uri): Result<BackupContents> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val files = mutableMapOf<String, ByteArray>()
+                var hasDatabase = false
+                var entryCount = 0
+                var readBytes = 0L
+                context.contentResolver.openInputStream(uri)?.use { rawInput ->
+                    ZipInputStream(rawInput.buffered()).use { zip ->
+                        var entry = zip.nextEntry
+                        while (entry != null) {
+                            check(++entryCount <= BackupArchiveLimits.ENTRY_COUNT) { "Backup contains too many entries" }
+                            when (entry.name) {
+                                BACKUP_DATABASE_ENTRY -> {
+                                    hasDatabase = true
+                                    readBytes += zip.discard(BackupArchiveLimits.DATABASE_BYTES)
+                                }
 
-    suspend fun restore(file: File): Result<Unit> = restoreInput { file.inputStream() }
+                                "$BACKUP_DATABASE_ENTRY-wal", "$BACKUP_DATABASE_ENTRY-shm" -> {
+                                    readBytes += zip.discard(BackupArchiveLimits.DATABASE_BYTES)
+                                }
 
-    private suspend fun restoreInput(openInput: () -> InputStream?): Result<Unit> =
+                                in inspectedEntries -> {
+                                    val bytes = zip.readLimited(BackupArchiveLimits.SETTINGS_BYTES)
+                                    readBytes += bytes.size
+                                    files[entry.name] = bytes
+                                }
+
+                                else -> {
+                                    readBytes += zip.discard(skippedBackupEntryLimit(entry.name))
+                                }
+                            }
+                            check(readBytes <= BackupArchiveLimits.TOTAL_UNCOMPRESSED_BYTES) { "Backup is too large" }
+                            zip.closeEntry()
+                            entry = zip.nextEntry
+                        }
+                    }
+                } ?: error("Could not open backup")
+                val manifest =
+                    files[BACKUP_MANIFEST_ENTRY]?.let { json.decodeFromString(BackupManifest.serializer(), it.decodeToString()) }
+                manifest?.requireSupportedFormat()
+                val found =
+                    files[BACKUP_SETTINGS_ENTRY]?.let { Settings.shared.readBackupSettings(json, it.decodeToString(), manifest) }
+                        ?: files[NATUNE_SETTINGS_XML_ENTRY]?.let { Settings.shared.readNatuneSettingsXml(it.decodeToString()) }
+                        ?: files[LEGACY_SETTINGS_ENTRY]?.let { readLegacySettings(it) }
+                val accountsEncrypted = BackupAccountVault.ENTRY_NAME in files
+                val categories =
+                    buildSet {
+                        if (hasDatabase) add(BackupCategory.LIBRARY)
+                        if (accountsEncrypted) add(BackupCategory.ACCOUNT)
+                        if (ArtistNameAliases.BACKUP_FILENAME in files) add(BackupCategory.SETTINGS)
+                        // Likes are stored in the settings, but need the library they belong to.
+                        found?.entries.orEmpty().mapTo(this) { it.backupCategory() }
+                        if (!hasDatabase) remove(BackupCategory.LIBRARY)
+                    }
+                check(categories.isNotEmpty()) { "Backup does not contain Metrolist data" }
+                BackupContents(categories, accountsEncrypted)
+            }.onFailure { if (it is CancellationException) throw it }
+        }
+
+    /** Restores only [categories], and leaves the rest of the app's data as it is. */
+    suspend fun restore(
+        uri: Uri,
+        categories: Set<BackupCategory>,
+        accountPassword: String?,
+    ): Result<Unit> = restoreInput(BackupSelection(categories, accountPassword)) { context.contentResolver.openInputStream(uri) }
+
+    suspend fun restore(file: File): Result<Unit> = restoreInput(selection = null) { file.inputStream() }
+
+    private suspend fun restoreInput(
+        selection: BackupSelection?,
+        openInput: () -> InputStream?,
+    ): Result<Unit> =
         withContext(Dispatchers.IO) {
             var restoreStage = RestoreStage.READING_BACKUP
             val stagedDb = File(context.cacheDir, "restore-$BACKUP_DATABASE_ENTRY")
@@ -267,6 +362,7 @@ class BackupRestoreManager(
                     var foundSettings = false
                     var foundLegacySettings = false
                     var natuneSettings: PortableSettings? = null
+                    var accountVault: ByteArray? = null
                     var manifest: BackupManifest? = null
                     var entryCount = 0
                     var extractedBytes = 0L
@@ -310,6 +406,13 @@ class BackupRestoreManager(
                                         natuneSettings = Settings.shared.readNatuneSettingsXml(bytes.decodeToString())
                                     }
 
+                                    BackupAccountVault.ENTRY_NAME -> {
+                                        check(accountVault == null) { "Backup contains duplicate sign-ins" }
+                                        val bytes = zip.readLimited(BackupArchiveLimits.SETTINGS_BYTES)
+                                        extractedBytes += bytes.size
+                                        accountVault = bytes
+                                    }
+
                                     ArtistNameAliases.BACKUP_FILENAME -> {
                                         check(aliasJson == null) { "Backup contains duplicate artist aliases" }
                                         val bytes = zip.readLimited(BackupArchiveLimits.SETTINGS_BYTES)
@@ -347,7 +450,8 @@ class BackupRestoreManager(
                         }
                     } ?: error("Could not open backup")
 
-                    if (!foundDb && !foundSettings && !foundLegacySettings && natuneSettings == null && aliasJson == null) {
+                    val foundVault = selection != null && accountVault != null
+                    if (!foundDb && !foundSettings && !foundLegacySettings && natuneSettings == null && aliasJson == null && !foundVault) {
                         error("Backup does not contain Metrolist data")
                     }
                     check(!stagedWal.exists() || foundDb) { "Backup WAL has no database" }
@@ -367,7 +471,22 @@ class BackupRestoreManager(
 
                     aliasJson?.let { restoredSettings = restoredSettings.withLegacyArtistNameAliases(it) }
 
-                    if (foundDb) {
+                    if (selection != null) {
+                        val accounts =
+                            accountVault
+                                ?.takeIf { selection.includes(BackupCategory.ACCOUNT) }
+                                ?.let { Settings.shared.openBackupAccounts(it, selection.accountPassword.orEmpty()) }
+                        restoredSettings =
+                            selectRestoredSettings(
+                                backup = restoredSettings,
+                                accounts = accounts,
+                                current = Settings.shared.exportBackupSettings(),
+                                categories = selection.categories,
+                            ).also(Settings.shared::validatePortableSettings)
+                    }
+
+                    val restoresDatabase = foundDb && selection.includes(BackupCategory.LIBRARY)
+                    if (restoresDatabase) {
                         restoreStage = RestoreStage.VALIDATING_DATABASE
                         if (stagedWal.exists()) {
                             AndroidSQLiteDriver().open(stagedDb.path).use(::checkpointBackupDatabase)
@@ -400,8 +519,8 @@ class BackupRestoreManager(
                     restoreStage = RestoreStage.INSTALLING_DATABASE
                     Settings.shared.flush()
                     pendingRestore(context).stage(
-                        database = stagedDb.takeIf { foundDb },
-                        settings = json.encodeToString(PendingRestoreRequest(foundDb, restoredSettings)),
+                        database = stagedDb.takeIf { restoresDatabase },
+                        settings = json.encodeToString(PendingRestoreRequest(restoresDatabase, restoredSettings)),
                     )
                     stagedDb.delete()
                     stagedSettings.delete()
@@ -419,7 +538,7 @@ class BackupRestoreManager(
                     stagedLegacySettings.delete()
                 }
             }.recoverCatching { error ->
-                if (error is CancellationException || error is RestoreException) throw error
+                if (error is CancellationException || error is RestoreException || error is BackupPasswordException) throw error
                 throw RestoreFailedException(restoreStage, error)
             }
         }
@@ -461,6 +580,16 @@ class BackupRestoreManager(
             },
             maxBytes,
         )
+
+    private suspend fun readLegacySettings(bytes: ByteArray): PortableSettings {
+        val directory = File(context.cacheDir, "inspect-backup-${UUID.randomUUID()}")
+        check(directory.mkdir()) { "Could not create backup directory" }
+        return try {
+            readLegacySettings(File(directory, LEGACY_SETTINGS_ENTRY).apply { writeBytes(bytes) })
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
 
     private suspend fun readLegacySettings(file: File): PortableSettings {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -562,6 +691,14 @@ class BackupRestoreManager(
         RESTARTING_APP,
     }
 
+    /** Null, for automatic backups, means everything. */
+    private class BackupSelection(
+        val categories: Set<BackupCategory>,
+        val accountPassword: String?,
+    )
+
+    private fun BackupSelection?.includes(category: BackupCategory): Boolean = this == null || category in categories
+
     @Serializable
     private data class PendingRestoreRequest(
         val hasDatabase: Boolean,
@@ -586,6 +723,15 @@ class BackupRestoreManager(
         }
 
         private val json = Json { ignoreUnknownKeys = true }
+        private val inspectedEntries =
+            setOf(
+                BACKUP_MANIFEST_ENTRY,
+                BACKUP_SETTINGS_ENTRY,
+                LEGACY_SETTINGS_ENTRY,
+                NATUNE_SETTINGS_XML_ENTRY,
+                ArtistNameAliases.BACKUP_FILENAME,
+                BackupAccountVault.ENTRY_NAME,
+            )
 
         private fun pendingRestore(context: Context) = PendingRestore(File(context.noBackupFilesDir, "pending-restore"))
 

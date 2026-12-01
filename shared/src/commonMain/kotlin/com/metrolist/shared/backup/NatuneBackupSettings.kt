@@ -1,19 +1,25 @@
 package com.metrolist.shared.backup
 
 import com.metrolist.shared.api.lyrics.parseXml
+import com.metrolist.shared.settings.PortableSetting
 import com.metrolist.shared.settings.PortableSettings
+import com.metrolist.shared.settings.SettingType
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.secureSettingsKeys
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 const val NATUNE_SETTINGS_XML_ENTRY = "settings.xml"
 
@@ -81,19 +87,7 @@ fun Settings.readBackupSettings(
         return json.decodeFromString(PortableSettings.serializer(), text).also(::validatePortableSettings)
     }
     manifest.requireSupportedFormat()
-    val data = json.parseToJsonElement(text).jsonObject
-    require(data.getValue("formatVersion").jsonPrimitive.int == 1)
-    val entries = data.getValue("entries") as JsonArray
-    require(entries.size <= 10_000)
-    val values =
-        buildMap<String, Any> {
-            for (entry in entries) {
-                val row = entry as? JsonObject ?: continue
-                val name = (row["name"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: continue
-                if (name.length !in 1..1024 || containsKey(name) || name in secureSettingsKeys) continue
-                natuneSettingValue(row)?.let { put(name, it) }
-            }
-        }
+    val values = natuneSettingValues(json, text) - secureSettingsKeys
     return portableSettingsFromLegacy(values).copy(includesAccountData = false).also(::validatePortableSettings)
 }
 
@@ -116,3 +110,43 @@ private fun natuneSettingValue(row: JsonObject): Any? {
         else -> null
     }
 }
+
+/** The names and values in a Natune settings file. Like Natune, it skips a damaged or repeated one. */
+internal fun natuneSettingValues(
+    json: Json,
+    text: String,
+): Map<String, Any> {
+    val data = json.parseToJsonElement(text).jsonObject
+    require(data.getValue("formatVersion").jsonPrimitive.int == 1)
+    val entries = data.getValue("entries") as JsonArray
+    require(entries.size <= 10_000)
+    return buildMap {
+        for (entry in entries) {
+            val row = entry as? JsonObject ?: continue
+            val name = (row["name"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: continue
+            if (name.length !in 1..1024 || containsKey(name)) continue
+            natuneSettingValue(row)?.let { put(name, it) }
+        }
+    }
+}
+
+/** Writes settings the way Natune stores them. */
+internal fun encodeNatuneSettings(entries: List<PortableSetting>): String =
+    buildJsonObject {
+        put("formatVersion", 1)
+        putJsonArray("entries") {
+            entries.sortedBy(PortableSetting::key).forEach { entry ->
+                addJsonObject {
+                    put("name", entry.key)
+                    put("kind", entry.type.name)
+                    when (entry.type) {
+                        SettingType.STRING -> put("value", entry.value)
+                        SettingType.BOOLEAN -> put("value", entry.value.toBooleanStrict())
+                        SettingType.INT -> put("value", entry.value.toInt())
+                        SettingType.LONG -> put("value", entry.value.toLong())
+                        SettingType.FLOAT -> put("value", entry.value.toFloat().toRawBits())
+                    }
+                }
+            }
+        }
+    }.toString()
