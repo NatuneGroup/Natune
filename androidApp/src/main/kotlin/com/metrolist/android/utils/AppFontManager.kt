@@ -77,6 +77,35 @@ object AppFontManager {
             }
         }
 
+    /** Keeps [source], a font from a backup, under a new name. Null when it is not a font Android can use. */
+    fun installBackupFont(
+        context: Context,
+        source: File,
+        extension: String,
+    ): String? {
+        val target = File(fontDirectory(context), "app_font_${UUID.randomUUID()}.$extension")
+        return try {
+            require(extension in supportedExtensions) { "Only TTF and OTF fonts are supported" }
+            Typeface.createFromFile(source)
+            source.copyTo(target)
+            target.name
+        } catch (error: Exception) {
+            Timber.w(error, "Could not restore the custom font")
+            target.delete()
+            null
+        }
+    }
+
+    fun discardBackupFont(
+        context: Context,
+        fileName: String,
+    ) = removeImportedFile(context, fileName)
+
+    fun importedFontFile(
+        context: Context,
+        fileName: String,
+    ): File? = File(fontDirectory(context), fileName).takeIf { hasImportedFont(context, fileName) }
+
     fun loadFontFamily(
         context: Context,
         fileName: String,

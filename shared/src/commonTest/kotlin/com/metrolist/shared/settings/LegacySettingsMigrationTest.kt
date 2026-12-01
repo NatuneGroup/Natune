@@ -1,7 +1,9 @@
 package com.metrolist.shared.settings
 
+import com.metrolist.shared.backup.BackupFont
 import com.metrolist.shared.backup.BackupManifest
 import com.metrolist.shared.backup.BackupPlatform
+import com.metrolist.shared.backup.readBackupFont
 import com.metrolist.shared.backup.readBackupSettings
 import com.metrolist.shared.backup.readNatuneSettingsXml
 import com.metrolist.shared.constants.DownloadedCollectionSortDirectionKey
@@ -29,6 +31,8 @@ class LegacySettingsMigrationTest {
                 {"name":"playerDesignStyle","kind":"STRING","value":"V7"},
                 {"name":"lyricsTextSize","kind":"FLOAT","value":"damaged"},
                 {"kind":"STRING","value":"unnamed"},
+                {"name":"customFontUri","kind":"STRING","value":"content://fonts/Inter.ttf"},
+                {"name":"customFontName","kind":"STRING","value":"Inter.ttf"},
                 {"name":"innerTubeCookie","kind":"STRING","value":"not-imported"}
             ]}
             """.trimIndent()
@@ -37,6 +41,8 @@ class LegacySettingsMigrationTest {
         assertEquals(NatunePlayerDesignStyle.LOOPER, settings.natunePlayerDesignStyle)
         assertEquals("SPOTIFY", settings.homeSource)
         assertEquals("local-test-session", settings.innerTubeCookie)
+        // Natune names the font file after the hash of its address.
+        assertEquals(BackupFont("fonts/b34810c8.ttf", "Inter.ttf", alwaysSelected = true), readBackupFont(Json, json, manifest))
         val xml =
             """
             <ArchiveTuneBackup><Settings>
