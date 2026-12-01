@@ -821,7 +821,7 @@ class IosBackupRestoreManager(
             !name.startsWith('/') &&
             '\\' !in name &&
             '\u0000' !in name &&
-            ('/' !in name || isNatuneFontEntry(name)) &&
+            ('/' !in name || isBackupFontEntry(name)) &&
             name != "." &&
             name != ".."
 

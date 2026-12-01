@@ -19,13 +19,17 @@ import androidx.room3.exclusiveTransaction
 import androidx.room3.useReaderConnection
 import androidx.room3.useWriterConnection
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import com.metrolist.android.utils.AppFontManager
+import com.metrolist.android.utils.QuickFontManager
 import com.metrolist.shared.backup.BACKUP_DATABASE_ENTRY
+import com.metrolist.shared.backup.BACKUP_FONT_PREFIX
 import com.metrolist.shared.backup.BACKUP_MANIFEST_ENTRY
 import com.metrolist.shared.backup.BACKUP_SETTINGS_ENTRY
 import com.metrolist.shared.backup.BackupAccountVault
 import com.metrolist.shared.backup.BackupArchiveLimits
 import com.metrolist.shared.backup.BackupCategory
 import com.metrolist.shared.backup.BackupContents
+import com.metrolist.shared.backup.BackupFont
 import com.metrolist.shared.backup.BackupManifest
 import com.metrolist.shared.backup.BackupPasswordException
 import com.metrolist.shared.backup.BackupPlatform
@@ -245,6 +249,15 @@ class BackupRestoreManager(
                             },
                         )
                         zip.closeEntry()
+                        val font =
+                            Settings.shared.androidCustomFontFile
+                                .takeIf { selection.includes(BackupCategory.SETTINGS) }
+                                ?.let { AppFontManager.importedFontFile(context, it) }
+                        if (font != null) {
+                            zip.putNextEntry(ZipEntry(BACKUP_FONT_PREFIX + font.name))
+                            font.inputStream().buffered().use { it.copyTo(zip, BackupArchiveLimits.FONT_BYTES) }
+                            zip.closeEntry()
+                        }
                         if (selection != null && BackupCategory.ACCOUNT in selection.categories) {
                             val accounts = exported.entries.filter { it.backupCategory() == BackupCategory.ACCOUNT }
                             zip.putNextEntry(ZipEntry(BackupAccountVault.ENTRY_NAME))
@@ -344,6 +357,7 @@ class BackupRestoreManager(
             val stagedWal = File("${stagedDb.path}-wal")
             val stagedSettings = File(context.cacheDir, "restore-$BACKUP_SETTINGS_ENTRY")
             val stagedLegacySettings = File(context.cacheDir, "restore-$LEGACY_SETTINGS_ENTRY")
+            val stagedFonts = File(context.cacheDir, "restore-fonts")
 
             runCatching {
                 try {
@@ -356,6 +370,7 @@ class BackupRestoreManager(
                     File("${stagedDb.path}-shm").delete()
                     stagedSettings.delete()
                     stagedLegacySettings.delete()
+                    stagedFonts.deleteRecursively()
 
                     var aliasJson: String? = null
                     var foundDb = false
@@ -363,6 +378,8 @@ class BackupRestoreManager(
                     var foundLegacySettings = false
                     var natuneSettings: PortableSettings? = null
                     var accountVault: ByteArray? = null
+                    val fonts = mutableMapOf<String, File>()
+                    var backupFont: BackupFont? = null
                     var manifest: BackupManifest? = null
                     var entryCount = 0
                     var extractedBytes = 0L
@@ -404,6 +421,7 @@ class BackupRestoreManager(
                                         val bytes = zip.readLimited(BackupArchiveLimits.SETTINGS_BYTES)
                                         extractedBytes += bytes.size
                                         natuneSettings = Settings.shared.readNatuneSettingsXml(bytes.decodeToString())
+                                        backupFont = readNatuneXmlBackupFont(bytes.decodeToString())
                                     }
 
                                     BackupAccountVault.ENTRY_NAME -> {
@@ -440,7 +458,16 @@ class BackupRestoreManager(
                                     }
 
                                     else -> {
-                                        extractedBytes += zip.discard(skippedBackupEntryLimit(entry.name))
+                                        val limit = skippedBackupEntryLimit(entry.name)
+                                        val isNewFont = isBackupFontEntry(entry.name) && entry.name !in fonts
+                                        extractedBytes +=
+                                            if (isNewFont && selection.includes(BackupCategory.SETTINGS)) {
+                                                val font = File(stagedFonts.apply { mkdirs() }, fonts.size.toString())
+                                                fonts[entry.name] = font
+                                                font.outputStream().buffered().use { zip.copyTo(it, limit) }
+                                            } else {
+                                                zip.discard(limit)
+                                            }
                                     }
                                 }
                                 check(extractedBytes <= BackupArchiveLimits.TOTAL_UNCOMPRESSED_BYTES) { "Backup is too large" }
@@ -469,6 +496,7 @@ class BackupRestoreManager(
                             null
                         }
 
+                    if (foundSettings) backupFont = readBackupFont(json, stagedSettings.readText(), manifest)
                     aliasJson?.let { restoredSettings = restoredSettings.withLegacyArtistNameAliases(it) }
 
                     if (selection != null) {
@@ -528,11 +556,31 @@ class BackupRestoreManager(
                     }
 
                     restoreStage = RestoreStage.INSTALLING_DATABASE
-                    Settings.shared.flush()
-                    pendingRestore(context).stage(
-                        database = stagedDb.takeIf { restoresDatabase },
-                        settings = json.encodeToString(PendingRestoreRequest(restoresDatabase, restoredSettings)),
-                    )
+                    val font = backupFont?.takeIf { selection.includes(BackupCategory.SETTINGS) }
+                    // A backup restored on the same install can keep using the font file that is already there.
+                    val hasFont = font != null && !font.alwaysSelected && AppFontManager.hasImportedFont(context, font.fileName)
+                    // It is a new file, so the current font still works if the restore fails or is undone.
+                    val installedFont =
+                        if (font == null || hasFont) {
+                            null
+                        } else {
+                            val extension = font.fileName.substringAfterLast('.').lowercase()
+                            fonts[font.entry]?.let { AppFontManager.installBackupFont(context, it, extension) }
+                        }
+                    if (font != null && installedFont != null) {
+                        val activeFontId = QuickFontManager.CUSTOM_ID.takeIf { font.alwaysSelected }
+                        restoredSettings = restoredSettings?.withAndroidFont(installedFont, font.name, activeFontId)
+                    }
+                    try {
+                        Settings.shared.flush()
+                        pendingRestore(context).stage(
+                            database = stagedDb.takeIf { restoresDatabase },
+                            settings = json.encodeToString(PendingRestoreRequest(restoresDatabase, restoredSettings)),
+                        )
+                    } catch (error: Throwable) {
+                        installedFont?.let { AppFontManager.discardBackupFont(context, it) }
+                        throw error
+                    }
                     stagedDb.delete()
                     stagedSettings.delete()
                     stagedLegacySettings.delete()
@@ -547,6 +595,7 @@ class BackupRestoreManager(
                     File("${stagedDb.path}-shm").delete()
                     stagedSettings.delete()
                     stagedLegacySettings.delete()
+                    stagedFonts.deleteRecursively()
                 }
             }.recoverCatching { error ->
                 if (error is CancellationException || error is RestoreException || error is BackupPasswordException) throw error
