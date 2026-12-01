@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -48,13 +47,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.singleLineMarquee
+import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.natune.kit.scaleAwareSpring
 import com.metrolist.shared.ui.theme.rememberReducedMotion
+import kotlin.math.absoluteValue
 
 internal val NatuneRowGap = 1.5.dp
 internal val NatuneRowMinHeight = 72.dp
@@ -165,7 +168,7 @@ internal fun NatuneSettingsPageRow(
                 .padding(NatuneRowPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NatuneRowIcon(CircleShape) { tint ->
+        NatuneRowIcon(natuneRowIconShape(title.hashCode().absoluteValue)) { tint ->
             if (customIcon != null) {
                 customIcon(tint)
             } else {
@@ -192,5 +195,29 @@ internal fun NatuneSettingsPageRow(
                 )
             }
         }
+        Spacer(Modifier.width(4.dp))
+        Icon(
+            imageVector = MetrolistIcons.Outlined.ChevronRight,
+            contentDescription = null,
+            tint = colors.onSurfaceVariant.copy(alpha = 0.3f),
+            modifier = Modifier.size(18.dp),
+        )
     }
+}
+
+/** YumaPlayer's label above a group of rows. */
+@Composable
+internal fun NatuneSettingsSectionLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    val style = MaterialTheme.typography.labelSmall
+    Text(
+        text = text.uppercase(),
+        style = style,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        letterSpacing = style.letterSpacing * 1.2f,
+        modifier = modifier.padding(horizontal = 20.dp, vertical = 6.dp).semantics { heading() },
+    )
 }
