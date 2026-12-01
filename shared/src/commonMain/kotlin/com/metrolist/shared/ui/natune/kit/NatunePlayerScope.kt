@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.metrolist.shared.model.LyricsEntry
 import com.metrolist.shared.playback.PlayerSession
+import com.metrolist.shared.settings.NatunePlayerBackgroundStyle
 import com.metrolist.shared.ui.player.CanvasLayers
 import com.metrolist.shared.ui.player.LocalPlayerPlatform
 import com.metrolist.shared.viewmodels.PlayerViewModel
@@ -83,6 +84,7 @@ class NatunePlayerScope(
     val supportsCasting: Boolean,
     val dominantColor: Color,
     val gradientColors: List<Color>,
+    val backgroundStyle: NatunePlayerBackgroundStyle,
     /** The app section showing behind the player, where the host tracks one. */
     val currentSection: NatuneSection?,
     val actions: NatunePlayerHostActions,
