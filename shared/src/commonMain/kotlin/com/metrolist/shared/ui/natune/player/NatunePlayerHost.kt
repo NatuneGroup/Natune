@@ -37,6 +37,7 @@ import com.metrolist.shared.ui.natune.kit.NatunePlayerScope
 import com.metrolist.shared.ui.natune.kit.PlayerPresentation
 import com.metrolist.shared.ui.natune.kit.ProvideNatuneAnimationPolicy
 import com.metrolist.shared.ui.natune.kit.rememberCurrentStreamQuality
+import com.metrolist.shared.ui.natune.player.bitchord.BitChordPlayerContent
 import com.metrolist.shared.ui.natune.player.flamingo.FlamingoPlayerContent
 import com.metrolist.shared.ui.natune.player.looper.LooperPlayerContent
 import com.metrolist.shared.viewmodels.PlayerViewModel
@@ -313,6 +314,7 @@ internal val NatunePortedStyles: Set<NatunePlayerDesignStyle> =
     setOf(
         NatunePlayerDesignStyle.LOOPER,
         NatunePlayerDesignStyle.FLAMINGO,
+        NatunePlayerDesignStyle.BITCHORD,
     )
 
 @Composable
@@ -332,6 +334,10 @@ private fun NatunePortedStyleContent(
 
         NatunePlayerDesignStyle.FLAMINGO -> {
             FlamingoPlayerContent(scope = scope)
+        }
+
+        NatunePlayerDesignStyle.BITCHORD -> {
+            BitChordPlayerContent(scope = scope)
         }
 
         else -> {
