@@ -37,6 +37,7 @@ import com.metrolist.shared.ui.natune.kit.NatunePlayerScope
 import com.metrolist.shared.ui.natune.kit.PlayerPresentation
 import com.metrolist.shared.ui.natune.kit.ProvideNatuneAnimationPolicy
 import com.metrolist.shared.ui.natune.kit.rememberCurrentStreamQuality
+import com.metrolist.shared.ui.natune.player.applemusic.AppleMusicPlayerContent
 import com.metrolist.shared.ui.natune.player.bitchord.BitChordPlayerContent
 import com.metrolist.shared.ui.natune.player.flamingo.FlamingoPlayerContent
 import com.metrolist.shared.ui.natune.player.looper.LooperPlayerContent
@@ -130,6 +131,7 @@ fun NatunePlayerHost(
     onNavigateToArtist: (String) -> Unit = {},
     onNavigateToAlbum: (String) -> Unit = {},
     onAddToPlaylist: () -> Unit = {},
+    onNavigateToListenTogether: () -> Unit = {},
 ) {
     val positionMs = position.value.coerceAtLeast(0L)
     var showAod by rememberSaveable { mutableStateOf(false) }
@@ -213,6 +215,7 @@ fun NatunePlayerHost(
                         removeQueueEntry = { viewModel.removeQueueEntry(it) },
                         moveQueueEntry = { from, to -> viewModel.moveQueueEntry(from, to) },
                         addToPlaylist = onAddToPlaylist,
+                        navigateToListenTogether = onNavigateToListenTogether,
                     ),
             )
         } else {
@@ -319,6 +322,7 @@ internal val NatunePortedStyles: Set<NatunePlayerDesignStyle> =
         NatunePlayerDesignStyle.BITCHORD,
         NatunePlayerDesignStyle.SPATIALFLOW,
         NatunePlayerDesignStyle.SIMPMUSIC,
+        NatunePlayerDesignStyle.APPLE_MUSIC,
     )
 
 @Composable
@@ -350,6 +354,10 @@ private fun NatunePortedStyleContent(
 
         NatunePlayerDesignStyle.SIMPMUSIC -> {
             SimpMusicPlayerContent(scope = scope)
+        }
+
+        NatunePlayerDesignStyle.APPLE_MUSIC -> {
+            AppleMusicPlayerContent(scope = scope)
         }
 
         else -> {
