@@ -52,6 +52,7 @@ import com.metrolist.shared.playback.PlaybackSeekSource
 import com.metrolist.shared.settings.NatuneLyricsRendererStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.lyrics.rememberSmoothLyricsPositionState
+import com.metrolist.shared.ui.theme.natuneLyricsFontFamily
 import com.mocharealm.accompanist.lyrics.ui.composable.list.rememberLyricsLazyListState
 import com.mocharealm.accompanist.lyrics.ui.composable.lyrics.KaraokeBreathingDotsDefaults
 import com.mocharealm.accompanist.lyrics.ui.composable.lyrics.KaraokeLyricsView
@@ -110,16 +111,18 @@ fun NatuneLyricsRenderer(
             textColor,
             onSeek,
         )
-    when (Settings.shared.natuneLyricsRendererStyle) {
-        NatuneLyricsRendererStyle.SIMPMUSIC -> NatuneSimpMusicLyrics(input, modifier)
+    LyricsFontTheme {
+        when (Settings.shared.natuneLyricsRendererStyle) {
+            NatuneLyricsRendererStyle.SIMPMUSIC -> NatuneSimpMusicLyrics(input, modifier)
 
-        NatuneLyricsRendererStyle.SPOTIFY -> NatuneSpotifyLyrics(input, modifier)
+            NatuneLyricsRendererStyle.SPOTIFY -> NatuneSpotifyLyrics(input, modifier)
 
-        NatuneLyricsRendererStyle.V2 -> NatuneV2Lyrics(input, modifier)
+            NatuneLyricsRendererStyle.V2 -> NatuneV2Lyrics(input, modifier)
 
-        NatuneLyricsRendererStyle.ENHANCED,
-        NatuneLyricsRendererStyle.METROLIST,
-        -> NatuneEnhancedLyrics(input, modifier)
+            NatuneLyricsRendererStyle.ENHANCED,
+            NatuneLyricsRendererStyle.METROLIST,
+            -> NatuneEnhancedLyrics(input, modifier)
+        }
     }
 }
 
@@ -261,4 +264,22 @@ internal fun NatuneEnhancedLyrics(
             )
         }
     }
+}
+
+/** Draws [content] in the lyrics font: SF Pro Display Bold on the Natune default app font, else the app font. */
+@Composable
+private fun LyricsFontTheme(content: @Composable () -> Unit) {
+    val family = natuneLyricsFontFamily()
+    val typography = MaterialTheme.typography
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme,
+        shapes = MaterialTheme.shapes,
+        typography =
+            typography.copy(
+                headlineMedium = typography.headlineMedium.copy(fontFamily = family),
+                bodyMedium = typography.bodyMedium.copy(fontFamily = family),
+                bodyLarge = typography.bodyLarge.copy(fontFamily = family),
+            ),
+        content = content,
+    )
 }
