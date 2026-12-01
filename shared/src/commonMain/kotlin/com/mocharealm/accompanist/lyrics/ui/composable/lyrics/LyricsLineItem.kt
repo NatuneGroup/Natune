@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.dp
-import com.mocharealm.gaze.capsule.ContinuousRoundedRectangle
+import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlin.math.roundToInt
 
 private val FocusBlurEffects =
@@ -84,7 +84,7 @@ fun LyricsLineItem(
         if (isInteractive)
             Box(
                 Modifier.matchParentSize()
-                    .clip(ContinuousRoundedRectangle(8.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .combinedClickable(onClick = onLineClicked, onLongClick = onLinePressed)
             )
         content()
