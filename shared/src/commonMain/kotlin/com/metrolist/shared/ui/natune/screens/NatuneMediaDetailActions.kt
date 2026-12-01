@@ -1,0 +1,148 @@
+/*
+ * ArchiveTune (2026)
+ * © vossgraves — github.com/vossgraves
+ * © Rukamori — github.com/rukamori
+ * GPL-3.0 License | Contributors: see git history
+ * Do not remove or alter this notice. - Per GPL-3.0 Section 4 & Section 5
+ *
+ * The action row under the hero of Natune's artist and playlist screens: a round shuffle button,
+ * the wide Play pill, a round add or added toggle, and any extra round actions. Kotlin
+ * Multiplatform port for Natune.
+ */
+
+package com.metrolist.shared.ui.natune.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonColors
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.natune_add
+import com.metrolist.shared.generated.resources.natune_done
+import com.metrolist.shared.generated.resources.natune_play
+import com.metrolist.shared.generated.resources.natune_shuffle
+import com.metrolist.shared.generated.resources.play
+import com.metrolist.shared.generated.resources.shuffle
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+
+private val ContentMaxWidth = 720.dp
+private val ActionSpacing = 12.dp
+private val SecondaryActionSize = 52.dp
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun NatuneMediaDetailPrimaryActions(
+    isAdded: Boolean,
+    contentColor: Color,
+    contrastingColor: Color,
+    addDescription: String,
+    removeDescription: String,
+    onShuffle: (() -> Unit)?,
+    onPlay: (() -> Unit)?,
+    onToggleAdd: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    additionalActions: (@Composable RowScope.(Color) -> Unit)? = null,
+) {
+    val secondaryColors =
+        IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = contentColor.copy(alpha = 0.16f),
+            contentColor = contentColor,
+            disabledContainerColor = contentColor.copy(alpha = 0.08f),
+            disabledContentColor = contentColor.copy(alpha = 0.38f),
+        )
+    Row(
+        modifier = modifier.fillMaxWidth().widthIn(max = ContentMaxWidth),
+        horizontalArrangement = Arrangement.spacedBy(ActionSpacing, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        onShuffle?.let { shuffle ->
+            RoundAction(Res.drawable.natune_shuffle, stringResource(Res.string.shuffle), shuffle, secondaryColors)
+        }
+        onPlay?.let { play ->
+            val height = ButtonDefaults.MediumContainerHeight
+            Button(
+                onClick = play,
+                shape = RoundedCornerShape(percent = 50),
+                colors = ButtonDefaults.buttonColors(containerColor = contentColor, contentColor = contrastingColor),
+                contentPadding = ButtonDefaults.contentPaddingFor(height, hasStartIcon = true),
+                modifier = Modifier.heightIn(min = height),
+            ) {
+                Icon(painterResource(Res.drawable.natune_play), null, Modifier.size(ButtonDefaults.iconSizeFor(height)))
+                Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
+                Text(
+                    text = stringResource(Res.string.play),
+                    style = ButtonDefaults.textStyleFor(height),
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
+                )
+            }
+        }
+        onToggleAdd?.let { toggle ->
+            RoundAction(
+                icon = if (isAdded) Res.drawable.natune_done else Res.drawable.natune_add,
+                description = if (isAdded) removeDescription else addDescription,
+                onClick = toggle,
+                colors = secondaryColors,
+            )
+        }
+        additionalActions?.invoke(this, contentColor)
+    }
+}
+
+@Composable
+private fun RoundAction(
+    icon: DrawableResource,
+    description: String,
+    onClick: () -> Unit,
+    colors: IconButtonColors,
+) {
+    FilledTonalIconButton(onClick = onClick, shape = CircleShape, colors = colors, modifier = Modifier.size(SecondaryActionSize)) {
+        Icon(painterResource(icon), description, Modifier.size(22.dp))
+    }
+}
+
+/** A round extra action in the colors the primary actions pass to their extras. */
+@Composable
+fun NatuneMediaDetailIconAction(
+    icon: DrawableResource,
+    description: String,
+    contentColor: Color,
+    onClick: () -> Unit,
+) {
+    RoundAction(
+        icon = icon,
+        description = description,
+        onClick = onClick,
+        colors =
+            IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = contentColor.copy(alpha = 0.16f),
+                contentColor = contentColor,
+            ),
+    )
+}

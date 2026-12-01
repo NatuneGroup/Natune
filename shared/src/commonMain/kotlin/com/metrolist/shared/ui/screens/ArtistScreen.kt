@@ -107,6 +107,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -131,6 +132,8 @@ import com.metrolist.shared.generated.resources.error_unknown
 import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.monthly_audience_short
 import com.metrolist.shared.generated.resources.more_options
+import com.metrolist.shared.generated.resources.natune_more_vert
+import com.metrolist.shared.generated.resources.natune_radio
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.radio
 import com.metrolist.shared.generated.resources.retry
@@ -183,6 +186,8 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.SongStatusIcons
 import com.metrolist.shared.ui.menu.artworkMenuActions
 import com.metrolist.shared.ui.menu.onSecondaryClick
+import com.metrolist.shared.ui.natune.screens.NatuneMediaDetailIconAction
+import com.metrolist.shared.ui.natune.screens.NatuneMediaDetailPrimaryActions
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.AlbumArtworkSource
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
@@ -970,10 +975,10 @@ private fun ArtistHeaderImage(
                         )
                     } else {
                         Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = 0.25f),
-                            0.3f to Color.Transparent,
-                            0.6f to surface.copy(alpha = 0.5f),
-                            0.85f to surface.copy(alpha = 0.88f),
+                            0f to Color.Black.copy(alpha = 0.42f),
+                            0.18f to Color.Transparent,
+                            0.42f to Color.Transparent,
+                            0.72f to surface.copy(alpha = 0.78f),
                             1f to surface,
                         )
                     },
@@ -1018,25 +1023,15 @@ private fun ArtistHeaderDetails(
     onTitleBottom: (Float) -> Unit,
     modifier: Modifier,
 ) {
-    Column(modifier) {
-        val titleStyle =
-            MaterialTheme.typography.headlineLargeEmphasized.copy(
-                fontSize =
-                    if (isWide) {
-                        44.sp
-                    } else if (isMedium) {
-                        32.sp
-                    } else {
-                        26.sp
-                    },
-            )
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        val titleStyle = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         val titleModifier = Modifier.onGloballyPositioned { onTitleBottom(it.boundsInWindow().bottom) }
         if (isPlaceholder && artist.title.isBlank()) {
             ArtistPlaceholderText(titleStyle, titleModifier.loadingShimmer(), 0.6f)
         } else {
             Text(
                 text = artist.displayTitle,
-                modifier = titleModifier.then(if (isPlaceholder) Modifier.clearAndSetSemantics {} else Modifier),
+                modifier = titleModifier.fillMaxWidth().then(if (isPlaceholder) Modifier.clearAndSetSemantics {} else Modifier),
                 style = titleStyle,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -1050,33 +1045,62 @@ private fun ArtistHeaderDetails(
             parseAudienceCount(artist.subscribers)?.let { count ->
                 Text(
                     count.withLabel { stringResource(Res.string.artist_subscriber_count, it) },
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 )
             }
             val monthlyAudience =
                 artist.monthlyListeners
                     ?.let { monthlyAudienceText(it, stringResource(Res.string.monthly_audience_short)) }
             if (monthlyAudience != null) {
-                Text(monthlyAudience, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    monthlyAudience,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                )
             }
         }
         Spacer(Modifier.height(16.dp))
-        ArtistActionRow(
-            isPlaceholder = isPlaceholder,
-            size = actionSize,
-            artist = artist,
-            isSubscribed = isSubscribed,
-            subscribeSuccessCount = subscribeSuccessCount,
-            showSubscribe = showSubscribe,
-            unblockPadding = if (isWide) 20.dp else 14.dp,
-            onPlayAllClick = onPlayAllClick,
-            onShuffleClick = onShuffleClick,
-            onMixClick = onMixClick,
-            onSubscribeClick = onSubscribeClick,
-            onUnblockClick = onUnblockClick,
-            onMenuClick = onMenuClick,
-        )
+        if (!isPlaceholder && !artist.isBlocked) {
+            val radioLabel = stringResource(Res.string.radio)
+            val moreLabel = stringResource(Res.string.more_options)
+            NatuneMediaDetailPrimaryActions(
+                isAdded = isSubscribed,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                contrastingColor = MaterialTheme.colorScheme.surface,
+                addDescription = stringResource(Res.string.subscribe),
+                removeDescription = stringResource(Res.string.subscribed),
+                onShuffle = onShuffleClick,
+                onPlay = onPlayAllClick,
+                onToggleAdd = onSubscribeClick.takeIf { showSubscribe },
+                additionalActions = { color ->
+                    NatuneMediaDetailIconAction(Res.drawable.natune_radio, radioLabel, color, onMixClick)
+                    onMenuClick?.let { NatuneMediaDetailIconAction(Res.drawable.natune_more_vert, moreLabel, color, it) }
+                },
+            )
+        } else {
+            ArtistActionRow(
+                isPlaceholder = isPlaceholder,
+                size = actionSize,
+                artist = artist,
+                isSubscribed = isSubscribed,
+                subscribeSuccessCount = subscribeSuccessCount,
+                showSubscribe = showSubscribe,
+                unblockPadding = if (isWide) 20.dp else 14.dp,
+                onPlayAllClick = onPlayAllClick,
+                onShuffleClick = onShuffleClick,
+                onMixClick = onMixClick,
+                onSubscribeClick = onSubscribeClick,
+                onUnblockClick = onUnblockClick,
+                onMenuClick = onMenuClick,
+            )
+        }
     }
 }
 
