@@ -346,6 +346,7 @@ import com.metrolist.shared.ui.navigation.LocalContentObscured
 import com.metrolist.shared.ui.navigation.LocalFloatingNavBar
 import com.metrolist.shared.ui.navigation.LocalNavVisibilityScope
 import com.metrolist.shared.ui.navigation.LocalNavigationContainerState
+import com.metrolist.shared.ui.natune.kit.NatuneSection
 import com.metrolist.shared.ui.navigation.LocalNavigator
 import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.NavSharedTransitionLayout
@@ -1981,6 +1982,23 @@ fun MetrolistApp(
                                 onNavigateToIntegrations = {
                                     playerBottomSheetState.collapseSoft()
                                     navigator.navigate(Screen.Integrations)
+                                },
+                                currentSection =
+                                    when (navigator.state.topLevelRoute) {
+                                        Screen.Home -> NatuneSection.HOME
+                                        Screen.Library -> NatuneSection.LIBRARY
+                                        Screen.Search -> NatuneSection.SEARCH
+                                        else -> null
+                                    },
+                                onNavigateToSection = { section ->
+                                    playerBottomSheetState.collapseSoft()
+                                    navigator.navigateToRoot(
+                                        when (section) {
+                                            NatuneSection.HOME -> Screen.Home
+                                            NatuneSection.LIBRARY -> Screen.Library
+                                            NatuneSection.SEARCH -> Screen.Search
+                                        },
+                                    )
                                 },
                             )
                         }

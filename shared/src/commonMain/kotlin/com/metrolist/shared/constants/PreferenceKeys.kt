@@ -330,6 +330,7 @@ val NatuneAppleMusicBackdropWanderKey = "appleMusicBackdropWander"
 val NatuneAppleMusicPauseScaleKey = "appleMusicPauseScale"
 val NatuneAppleMusicTitleMarqueeKey = "appleMusicTitleMarquee"
 val NatuneAppleMusicSeekGrowKey = "appleMusicSeekGrow"
+val NatuneTikTokMainLyricsKey = "tiktokMainLyricsEnabled"
 val NatuneMiniPlayerBackgroundStyleKey = "natuneMiniPlayerBackgroundStyle"
 val NatuneMiniPlayerShowSwipeHintKey = "natuneMiniPlayerShowSwipeHint"
 

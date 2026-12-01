@@ -5938,6 +5938,8 @@
     <string name="simpmusic_move_down">Move down</string>
     <string name="simpmusic_move_up">Move up</string>
     <string name="tiktok_feed_exit_fullscreen">Exit full screen</string>
+    <string name="tiktok_seek_step_back">−%1$d</string>
+    <string name="tiktok_seek_step_forward">+%1$d</string>
     <string name="tiktok_feed_fullscreen">Full screen</string>
     <string name="unsynced">Unsynced</string>
     <string name="view_count_value">%1$s views</string>

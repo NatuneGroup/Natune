@@ -34,6 +34,7 @@ import com.metrolist.shared.settings.NatuneSliderStyle
 import com.metrolist.shared.ui.natune.kit.LocalPlayerPresentation
 import com.metrolist.shared.ui.natune.kit.NatunePlayerHostActions
 import com.metrolist.shared.ui.natune.kit.NatunePlayerScope
+import com.metrolist.shared.ui.natune.kit.NatuneSection
 import com.metrolist.shared.ui.natune.kit.PlayerPresentation
 import com.metrolist.shared.ui.natune.kit.ProvideNatuneAnimationPolicy
 import com.metrolist.shared.ui.natune.kit.rememberCurrentStreamQuality
@@ -43,6 +44,7 @@ import com.metrolist.shared.ui.natune.player.flamingo.FlamingoPlayerContent
 import com.metrolist.shared.ui.natune.player.looper.LooperPlayerContent
 import com.metrolist.shared.ui.natune.player.simpmusic.SimpMusicPlayerContent
 import com.metrolist.shared.ui.natune.player.spatialflow.SpatialFlowPlayerContent
+import com.metrolist.shared.ui.natune.player.tiktok.TikTokPlayerContent
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import com.metrolist.shared.viewmodels.PlayerViewModel.PlayerUiState
 import com.metrolist.shared.viewmodels.PlayerViewModel.SongUiModel
@@ -132,6 +134,8 @@ fun NatunePlayerHost(
     onNavigateToAlbum: (String) -> Unit = {},
     onAddToPlaylist: () -> Unit = {},
     onNavigateToListenTogether: () -> Unit = {},
+    onNavigateToSection: ((NatuneSection) -> Unit)? = null,
+    currentSection: NatuneSection? = null,
 ) {
     val positionMs = position.value.coerceAtLeast(0L)
     var showAod by rememberSaveable { mutableStateOf(false) }
@@ -185,6 +189,7 @@ fun NatunePlayerHost(
                 supportsCasting = supportsCasting,
                 dominantColor = dominantColor,
                 gradientColors = gradientColors,
+                currentSection = currentSection,
                 actions =
                     NatunePlayerHostActions(
                         collapse = onClose,
@@ -216,6 +221,7 @@ fun NatunePlayerHost(
                         moveQueueEntry = { from, to -> viewModel.moveQueueEntry(from, to) },
                         addToPlaylist = onAddToPlaylist,
                         navigateToListenTogether = onNavigateToListenTogether,
+                        navigateToSection = onNavigateToSection,
                     ),
             )
         } else {
@@ -323,6 +329,7 @@ internal val NatunePortedStyles: Set<NatunePlayerDesignStyle> =
         NatunePlayerDesignStyle.SPATIALFLOW,
         NatunePlayerDesignStyle.SIMPMUSIC,
         NatunePlayerDesignStyle.APPLE_MUSIC,
+        NatunePlayerDesignStyle.TIKTOK,
     )
 
 @Composable
@@ -358,6 +365,10 @@ private fun NatunePortedStyleContent(
 
         NatunePlayerDesignStyle.APPLE_MUSIC -> {
             AppleMusicPlayerContent(scope = scope)
+        }
+
+        NatunePlayerDesignStyle.TIKTOK -> {
+            TikTokPlayerContent(scope = scope)
         }
 
         else -> {
