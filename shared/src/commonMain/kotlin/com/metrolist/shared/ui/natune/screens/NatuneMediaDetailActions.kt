@@ -12,8 +12,9 @@
 
 package com.metrolist.shared.ui.natune.screens
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -34,9 +36,13 @@ import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -62,6 +68,7 @@ private val ContentMaxWidth = 720.dp
 private val ActionSpacing = 12.dp
 private val SecondaryActionSize = 52.dp
 private val ExtraActionSize = 48.dp
+private val MinPlayWidth = 112.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -84,47 +91,105 @@ fun NatuneMediaDetailPrimaryActions(
             disabledContainerColor = contentColor.copy(alpha = 0.08f),
             disabledContentColor = contentColor.copy(alpha = 0.38f),
         )
-    Row(
-        modifier = modifier.fillMaxWidth().widthIn(max = ContentMaxWidth),
-        horizontalArrangement = Arrangement.spacedBy(ActionSpacing, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        onShuffle?.let { shuffle ->
-            RoundAction(Res.drawable.natune_shuffle, stringResource(Res.string.shuffle), shuffle, secondaryColors)
+    val scrollState = rememberScrollState()
+    val overflow = scrollState.maxValue
+    val density = LocalDensity.current
+    // Start with Play in view when the buttons do not all fit.
+    LaunchedEffect(overflow) {
+        if (overflow in 1 until Int.MAX_VALUE && scrollState.value == 0) {
+            val small = with(density) { overflow.toDp() } < 80.dp
+            scrollState.scrollTo(if (small) overflow else overflow / 2)
         }
-        onPlay?.let { play ->
-            val height = ButtonDefaults.MediumContainerHeight
-            Button(
-                onClick = play,
-                shape = RoundedCornerShape(percent = 50),
-                colors = ButtonDefaults.buttonColors(containerColor = contentColor, contentColor = contrastingColor),
-                contentPadding = ButtonDefaults.contentPaddingFor(height, hasStartIcon = true),
-                // Shrinks to the space the round buttons leave, so long translations do not overflow.
-                modifier = Modifier.weight(1f, fill = false).heightIn(min = height),
-            ) {
-                Icon(painterResource(Res.drawable.natune_play), null, Modifier.size(ButtonDefaults.iconSizeFor(height)))
-                Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
-                Text(
-                    text = stringResource(Res.string.play),
-                    style = ButtonDefaults.textStyleFor(height),
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    softWrap = false,
-                )
+    }
+    BoxWithConstraints(modifier.fillMaxWidth().widthIn(max = ContentMaxWidth)) {
+        val viewportWidth = maxWidth
+        Row(Modifier.fillMaxWidth().horizontalScroll(scrollState)) {
+            BalancedActions(rowScope = this, modifier = Modifier.widthIn(min = viewportWidth)) {
+                onShuffle?.let { shuffle ->
+                    RoundAction(
+                        Res.drawable.natune_shuffle,
+                        stringResource(Res.string.shuffle),
+                        shuffle,
+                        secondaryColors,
+                        Modifier.layoutId(ActionSlot.Shuffle),
+                    )
+                }
+                onPlay?.let { play ->
+                    val height = ButtonDefaults.MediumContainerHeight
+                    Button(
+                        onClick = play,
+                        shape = RoundedCornerShape(percent = 50),
+                        colors = ButtonDefaults.buttonColors(containerColor = contentColor, contentColor = contrastingColor),
+                        contentPadding = ButtonDefaults.contentPaddingFor(height, hasStartIcon = true),
+                        modifier = Modifier.layoutId(ActionSlot.Play).heightIn(min = height),
+                    ) {
+                        Icon(painterResource(Res.drawable.natune_play), null, Modifier.size(ButtonDefaults.iconSizeFor(height)))
+                        Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
+                        Text(
+                            text = stringResource(Res.string.play),
+                            style = ButtonDefaults.textStyleFor(height),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            softWrap = false,
+                        )
+                    }
+                }
+                onToggleAdd?.let { toggle ->
+                    RoundAction(
+                        icon = if (isAdded) Res.drawable.natune_done else Res.drawable.natune_add,
+                        description = if (isAdded) removeDescription else addDescription,
+                        onClick = toggle,
+                        colors = secondaryColors,
+                        modifier = Modifier.layoutId(ActionSlot.ToggleAdd),
+                    )
+                }
+                additionalActions?.invoke(this, contentColor)
             }
         }
-        onToggleAdd?.let { toggle ->
-            RoundAction(
-                icon = if (isAdded) Res.drawable.natune_done else Res.drawable.natune_add,
-                description = if (isAdded) removeDescription else addDescription,
-                onClick = toggle,
-                colors = secondaryColors,
-            )
-        }
-        additionalActions?.invoke(this, contentColor)
     }
 }
+
+/**
+ * Keeps the buttons centered as one group: half of the extra actions and shuffle sit left of Play,
+ * add and the rest sit right of it. Play takes the space the round buttons leave; when that is too
+ * narrow for its icon and label it keeps its own width, and the row scrolls.
+ */
+@Composable
+private fun BalancedActions(
+    rowScope: RowScope,
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Layout(content = { rowScope.content() }, modifier = modifier) { measurables, constraints ->
+        val spacing = ActionSpacing.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val playMeasurable = measurables.firstOrNull { it.layoutId == ActionSlot.Play }
+        val round = measurables.filter { it !== playMeasurable }.map { it.layoutId to it.measure(loose) }
+        val extras = round.filter { (slot, _) -> slot != ActionSlot.Shuffle && slot != ActionSlot.ToggleAdd }.map { it.second }
+        val shuffle = round.filter { (slot, _) -> slot == ActionSlot.Shuffle }.map { it.second }
+        val toggleAdd = round.filter { (slot, _) -> slot == ActionSlot.ToggleAdd }.map { it.second }
+        val left = extras.take(extras.size / 2) + shuffle
+        val right = toggleAdd + extras.drop(extras.size / 2)
+        val roundWidth = round.sumOf { (_, placeable) -> placeable.width + spacing }
+        val playSpace = constraints.minWidth - roundWidth
+        val play =
+            playMeasurable?.measure(if (playSpace >= MinPlayWidth.roundToPx()) loose.copy(maxWidth = playSpace) else loose)
+        val ordered = left + listOfNotNull(play) + right
+        val contentWidth = ordered.sumOf { it.width } + spacing * (ordered.size - 1).coerceAtLeast(0)
+        val width = contentWidth.coerceAtLeast(constraints.minWidth)
+        val height = ordered.maxOfOrNull { it.height } ?: 0
+        layout(width, height) {
+            var x = (width - contentWidth) / 2
+            ordered.forEach { placeable ->
+                placeable.placeRelative(x, (height - placeable.height) / 2)
+                x += placeable.width + spacing
+            }
+        }
+    }
+}
+
+private enum class ActionSlot { Shuffle, Play, ToggleAdd }
 
 @Composable
 private fun RoundAction(
@@ -132,9 +197,10 @@ private fun RoundAction(
     description: String,
     onClick: () -> Unit,
     colors: IconButtonColors,
+    modifier: Modifier = Modifier,
     size: Dp = SecondaryActionSize,
 ) {
-    FilledTonalIconButton(onClick = onClick, shape = CircleShape, colors = colors, modifier = Modifier.size(size)) {
+    FilledTonalIconButton(onClick = onClick, shape = CircleShape, colors = colors, modifier = modifier.size(size)) {
         Icon(painterResource(icon), description, Modifier.size(22.dp))
     }
 }
