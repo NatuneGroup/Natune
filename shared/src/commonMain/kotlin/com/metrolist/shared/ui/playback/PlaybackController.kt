@@ -215,6 +215,8 @@ interface PlaybackController {
 
     fun setVideoMode(wantVideo: Boolean) = Unit
 
+    fun reloadCurrentSource() = Unit
+
     fun reportVideoPlaybackFailure() = setVideoMode(false)
 
     fun startCastDiscovery() = Unit

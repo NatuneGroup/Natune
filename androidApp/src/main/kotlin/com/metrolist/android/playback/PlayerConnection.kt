@@ -1618,6 +1618,11 @@ class PlayerConnection(
         musicService?.setVideoMode(wantVideo)
     }
 
+    override fun reloadCurrentSource() {
+        if (deferUntilConnected { reloadCurrentSource() }) return
+        musicService?.reloadCurrentSource()
+    }
+
     fun stop() {
         cancelPlaylistRequest()
         if (AndroidDeviceConnect.intercept(DcPlaybackCommand(DcPlaybackAction.CLEAR))) return

@@ -3135,6 +3135,11 @@ class MusicService :
 
     fun setVideoMode(wantVideo: Boolean) = videoMode.setVideoMode(wantVideo)
 
+    /** Plays the current song again from where it is, so a changed "Play from" source takes effect now. */
+    fun reloadCurrentSource() {
+        player.reloadCurrentSong(resumePlayback = player.isPlaying.value)
+    }
+
     fun changeMusicVideoResolution(quality: MusicVideoQuality) = videoMode.changeMusicVideoResolution(quality)
 
     private suspend fun <T> withQueueLoading(

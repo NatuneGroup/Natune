@@ -1709,6 +1709,15 @@ class ExoPlaybackPlayer(
         if (BuildConfig.DEBUG) player.removeAnalyticsListener(eventLogger)
     }
 
+    override fun reloadCurrentSong(
+        positionMs: Long,
+        resumePlayback: Boolean,
+    ): Boolean {
+        val song = queue.currentSong() ?: currentSongValue ?: return false
+        request(song, positionMs, resumePlayback)
+        return true
+    }
+
     override fun retryPendingQueuePlayback(
         positionMs: Long,
         resumePlayback: Boolean,

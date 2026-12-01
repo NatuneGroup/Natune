@@ -181,6 +181,7 @@ import com.metrolist.shared.generated.resources.share
 import com.metrolist.shared.generated.resources.sleep_timer
 import com.metrolist.shared.generated.resources.small_album_art
 import com.metrolist.shared.generated.resources.song
+import com.metrolist.shared.generated.resources.source
 import com.metrolist.shared.generated.resources.switch_to_audio
 import com.metrolist.shared.generated.resources.switch_to_video
 import com.metrolist.shared.generated.resources.unknown
@@ -193,6 +194,7 @@ import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.PlayerThumbnailStyle
 import com.metrolist.shared.settings.PlayerType
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.source.canUseExternalSources
 import com.metrolist.shared.ui.LocalIsInPipMode
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.LocalPlayerImmersiveMode
@@ -232,6 +234,7 @@ import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.natune.kit.NatuneSection
+import com.metrolist.shared.ui.natune.menu.PlayFromSourceDialog
 import com.metrolist.shared.ui.natune.player.NatunePlayerHost
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.blockInput
@@ -595,6 +598,7 @@ fun PlayerScreen(
 
     var showPlayerMenu by remember { mutableStateOf(false) }
     var showSongDetails by remember { mutableStateOf(false) }
+    var showSourceDialog by remember { mutableStateOf(false) }
     var showSleepTimerDialog by remember { mutableStateOf(false) }
     var showLyricsMenu by remember { mutableStateOf(false) }
     var showLyricsOffsetEditor by rememberSaveable(currentSong?.id) { mutableStateOf(false) }
@@ -2711,7 +2715,30 @@ fun PlayerScreen(
                                 showPlayerMenu = false
                                 showSongDetails = true
                             },
-                            extraActions = landscapeMenuActions,
+                            extraActions =
+                                landscapeMenuActions +
+                                    listOfNotNull(
+                                        currentSong?.takeIf { it.toSongItem().canUseExternalSources }?.let {
+                                            PlayerMenuAction(
+                                                icon = MetrolistIcons.Outlined.Tune,
+                                                title = stringResource(Res.string.source),
+                                                onClick = {
+                                                    showPlayerMenu = false
+                                                    showSourceDialog = true
+                                                },
+                                            )
+                                        },
+                                    ),
+                        )
+                    }
+
+                    val sourceSong = currentSong
+                    if (showSourceDialog && sourceSong != null) {
+                        PlayFromSourceDialog(
+                            song = sourceSong.toSongItem(),
+                            onDismiss = { showSourceDialog = false },
+                            onReloadCurrent = playerConnection::reloadCurrentSource,
+                            onPlaySong = playerConnection::startRadio,
                         )
                     }
 
