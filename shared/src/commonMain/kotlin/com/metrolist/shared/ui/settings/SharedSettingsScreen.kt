@@ -58,13 +58,9 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.ripple
@@ -92,7 +88,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -209,14 +204,6 @@ private fun SharedSettingsHost.pageRefresh(pageId: SettingsPageId): (() -> Unit)
 val LocalSettingsPageBottomPadding = compositionLocalOf { 0.dp }
 
 val LocalSettingsPageHasTopBar = compositionLocalOf { false }
-
-@Composable
-fun rememberSettingsPageScrollBehavior(compactTopBar: Boolean = false): TopAppBarScrollBehavior? =
-    if (LocalSettingsPageHasTopBar.current || compactTopBar) {
-        null
-    } else {
-        TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    }
 
 @Composable
 internal fun SharedSettingsRegistryScreen(
@@ -431,61 +418,29 @@ private fun CompactSettingsHome(
 ) {
     val isTv = LocalIsTv.current
     val contentFocusRequester = remember { FocusRequester() }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surface,
-        topBar = {
-            LargeFlexibleTopAppBar(
-                title = {
-                    when {
-                        host.title != null -> {
-                            Text(
-                                host.title,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = (-0.02).em,
-                            )
-                        }
-
-                        host.platform != SettingsPlatform.DESKTOP -> {
-                            Text(
-                                stringResource(Res.string.settings),
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = (-0.02).em,
-                            )
-                        }
-
-                        else -> {}
-                    }
-                },
-                navigationIcon = {
-                    if (host.platform != SettingsPlatform.DESKTOP) {
-                        IconButton(
-                            onClick = host.onClose,
-                            modifier =
-                                Modifier.focusProperties {
-                                    if (isTv) down = contentFocusRequester
-                                },
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
-                        }
-                    }
-                },
-                actions = {
-                    if (host.platform == SettingsPlatform.DESKTOP) {
-                        IconButton(onClick = host.onClose, shapes = IconButtonDefaults.shapes()) {
-                            Icon(MetrolistIcons.Default.Close, stringResource(Res.string.close))
-                        }
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    ),
-                scrollBehavior = scrollBehavior,
-            )
+    NatuneSettingsScaffold(
+        title = {
+            val title = host.title ?: if (host.platform == SettingsPlatform.DESKTOP) null else stringResource(Res.string.settings)
+            title?.let { Text(it) }
+        },
+        progress = rememberSettingsHeaderProgress(listState),
+        navigationIcon = {
+            if (host.platform != SettingsPlatform.DESKTOP) {
+                NatuneSettingsBackButton(
+                    onClick = host.onClose,
+                    modifier =
+                        Modifier.focusProperties {
+                            if (isTv) down = contentFocusRequester
+                        },
+                )
+            }
+        },
+        actions = {
+            if (host.platform == SettingsPlatform.DESKTOP) {
+                IconButton(onClick = host.onClose, shapes = IconButtonDefaults.shapes()) {
+                    Icon(MetrolistIcons.Default.Close, stringResource(Res.string.close))
+                }
+            }
         },
     ) { padding ->
         Box(if (isTv) Modifier.focusRequester(contentFocusRequester).focusGroup() else Modifier) {
@@ -497,7 +452,7 @@ private fun CompactSettingsHome(
                 onSearchResultSelected = onSearchResultSelected,
                 contentPadding =
                     PaddingValues(
-                        top = padding.calculateTopPadding() + 12.dp,
+                        top = padding.calculateTopPadding(),
                         bottom = 24.dp + host.bottomContentPadding,
                     ),
             )
@@ -539,37 +494,18 @@ private fun CompactSettingsDetail(
 ) {
     val isTv = LocalIsTv.current
     val contentFocusRequester = remember { FocusRequester() }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.settingsPageColor(),
-        topBar = {
-            LargeFlexibleTopAppBar(
-                title = {
-                    Text(
-                        page.title,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.02).em,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier =
-                            Modifier.focusProperties {
-                                if (isTv) down = contentFocusRequester
-                            },
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.settingsPageColor(),
-                        scrolledContainerColor = MaterialTheme.colorScheme.settingsPageColor(),
-                    ),
-                scrollBehavior = scrollBehavior,
+    val listProgress = rememberSettingsHeaderProgress(listState)
+    NatuneSettingsScaffold(
+        title = { Text(page.title, maxLines = 1, modifier = Modifier.singleLineMarquee()) },
+        // A custom page scrolls itself below the header, so nothing passes behind it.
+        progress = if (page.custom) ({ 1f }) else listProgress,
+        navigationIcon = {
+            NatuneSettingsBackButton(
+                onClick = onBack,
+                modifier =
+                    Modifier.focusProperties {
+                        if (isTv) down = contentFocusRequester
+                    },
             )
         },
     ) { padding ->
@@ -598,7 +534,7 @@ private fun CompactSettingsDetail(
                     onSettingValueChanged = onSettingValueChanged,
                     contentPadding =
                         PaddingValues(
-                            top = padding.calculateTopPadding() + 12.dp,
+                            top = padding.calculateTopPadding(),
                             bottom = 24.dp + bottomContentPadding,
                         ),
                     onRefresh = onRefresh,
@@ -681,7 +617,7 @@ private fun SettingsHomeList(
         state = listState,
         modifier = Modifier.fillMaxSize().desktopArrowScroll(listState),
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(if (query.isBlank()) 16.dp else 4.dp),
+        verticalArrangement = Arrangement.spacedBy(if (query.isBlank()) 12.dp else 4.dp),
     ) {
         item("search") {
             SettingsSearchField(
@@ -1043,12 +979,9 @@ private fun SettingsRootGroup(
     onPageSelected: (SettingsPageId) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
+        NatuneSettingsSectionLabel(
             text = group.title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(start = 16.dp, end = 32.dp, top = 8.dp, bottom = 12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp),
         )
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),

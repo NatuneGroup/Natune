@@ -32,19 +32,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -57,20 +51,19 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.android.LocalMiniPlayerBottomInset
 import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.beta_tag
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.singleLineMarquee
-import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.settings.LocalSettingsPageHasTopBar
-import com.metrolist.shared.ui.settings.rememberSettingsPageScrollBehavior
+import com.metrolist.shared.ui.settings.NatuneSettingsBackButton
+import com.metrolist.shared.ui.settings.NatuneSettingsScaffold
+import com.metrolist.shared.ui.settings.rememberSettingsHeaderProgress
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.segmentedGroupShape
 import org.jetbrains.compose.resources.stringResource
@@ -83,83 +76,58 @@ fun SettingsSubScreen(
     modifier: Modifier = Modifier,
     floatingActionButton: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
-    persistentHeader: @Composable () -> Unit = {},
+    persistentHeader: (@Composable () -> Unit)? = null,
     contentScrollable: Boolean = true,
     compactTopBar: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val scrollBehavior = rememberSettingsPageScrollBehavior(compactTopBar)
     val miniPlayerInset = LocalMiniPlayerBottomInset.current
-
-    Scaffold(
-        modifier = scrollBehavior?.let { modifier.nestedScroll(it.nestedScrollConnection) } ?: modifier,
-        contentWindowInsets = WindowInsets(0),
-        topBar = {
-            if (LocalSettingsPageHasTopBar.current) {
-                Row(content = actions)
-            } else if (compactTopBar) {
-                TopAppBar(
-                    title = {},
-                    navigationIcon = {
-                        IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
-                        }
-                    },
-                    actions = actions,
-                    colors =
-                        TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                        ),
-                )
-            } else {
-                LargeFlexibleTopAppBar(
-                    title = {
-                        Text(
-                            text = title,
-                            fontWeight = MaterialTheme.typography.titleLargeEmphasized.fontWeight,
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onNavigateBack, shapes = IconButtonDefaults.shapes()) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
-                        }
-                    },
-                    actions = actions,
-                    colors =
-                        TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        ),
-                    scrollBehavior = scrollBehavior,
-                )
-            }
-        },
-        floatingActionButton = {
-            Box(modifier = Modifier.padding(bottom = miniPlayerInset)) {
-                floatingActionButton()
-            }
-        },
-    ) { paddingValues ->
-        Column(Modifier.fillMaxSize().padding(paddingValues)) {
-            persistentHeader()
+    val scrollState = rememberScrollState()
+    val hosted = LocalSettingsPageHasTopBar.current
+    val scrollsBehindHeader = !hosted && contentScrollable && persistentHeader == null
+    val fab: @Composable () -> Unit = {
+        Box(modifier = Modifier.padding(bottom = miniPlayerInset)) {
+            floatingActionButton()
+        }
+    }
+    val body: @Composable (PaddingValues) -> Unit = { paddingValues ->
+        Column(Modifier.fillMaxSize().then(if (scrollsBehindHeader) Modifier else Modifier.padding(paddingValues))) {
+            persistentHeader?.invoke()
             Column(
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .then(
-                            if (contentScrollable) {
-                                Modifier.verticalScroll(rememberScrollState()).padding(bottom = miniPlayerInset)
-                            } else {
-                                Modifier.padding(bottom = miniPlayerInset)
-                            },
-                        ).focusGroup()
+                        .then(if (contentScrollable) Modifier.verticalScroll(scrollState) else Modifier)
+                        .padding(bottom = miniPlayerInset)
+                        .then(if (scrollsBehindHeader) Modifier.padding(paddingValues) else Modifier)
+                        .focusGroup()
                         .padding(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 content()
             }
         }
+    }
+
+    if (hosted) {
+        Scaffold(
+            modifier = modifier,
+            contentWindowInsets = WindowInsets(0),
+            topBar = { Row(content = actions) },
+            floatingActionButton = fab,
+            content = body,
+        )
+    } else {
+        NatuneSettingsScaffold(
+            title = { if (!compactTopBar) Text(title, maxLines = 1, modifier = Modifier.singleLineMarquee()) },
+            progress = rememberSettingsHeaderProgress(scrollState),
+            modifier = modifier,
+            navigationIcon = { NatuneSettingsBackButton(onClick = onNavigateBack) },
+            actions = actions,
+            floatingActionButton = fab,
+            content = body,
+        )
     }
 }
 
