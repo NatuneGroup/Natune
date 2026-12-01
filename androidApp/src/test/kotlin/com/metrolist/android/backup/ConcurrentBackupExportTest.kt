@@ -12,6 +12,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import com.metrolist.shared.backup.BACKUP_DATABASE_ENTRY
 import com.metrolist.shared.backup.BACKUP_MANIFEST_ENTRY
 import com.metrolist.shared.backup.BACKUP_SETTINGS_ENTRY
+import com.metrolist.shared.backup.BackupCategory
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.entities.SongEntity
 import com.metrolist.shared.db.getDatabaseBuilder
@@ -47,13 +48,25 @@ class ConcurrentBackupExportTest {
                 registerDocuments(context, first, second)
 
                 database.dao().upsert(SongEntity(id = "first-snapshot", title = "Original song"))
-                val firstExport = async { BackupRestoreManager(context, database).backup(first.uri) }
+                val firstExport =
+                    async {
+                        BackupRestoreManager(
+                            context,
+                            database,
+                        ).backup(first.uri, setOf(BackupCategory.LIBRARY, BackupCategory.SETTINGS), accountPassword = null)
+                    }
                 try {
                     withTimeout(15_000) { first.opened.await() }
                     // Navigating back cancels the old screen scope while the provider call is blocked.
                     firstExport.cancel()
                     database.dao().upsert(SongEntity(id = "second-snapshot", title = "New song"))
-                    val secondExport = async { BackupRestoreManager(context, database).backup(second.uri) }
+                    val secondExport =
+                        async {
+                            BackupRestoreManager(
+                                context,
+                                database,
+                            ).backup(second.uri, setOf(BackupCategory.LIBRARY, BackupCategory.SETTINGS), accountPassword = null)
+                        }
                     withTimeout(15_000) { second.opened.await() }
                     first.release.countDown()
                     withTimeout(15_000) { firstExport.join() }
@@ -76,7 +89,10 @@ class ConcurrentBackupExportTest {
             registerDocuments(context, document)
             database.dao().upsert(SongEntity(id = "single-snapshot", title = "Saved song"))
 
-            BackupRestoreManager(context, database).backup(document.uri).getOrThrow()
+            BackupRestoreManager(
+                context,
+                database,
+            ).backup(document.uri, setOf(BackupCategory.LIBRARY, BackupCategory.SETTINGS), accountPassword = null).getOrThrow()
 
             assertTrue(document.opened.isCompleted)
             assertEquals(listOf("single-snapshot"), backedUpSongIds(document.file))
