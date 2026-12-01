@@ -96,7 +96,6 @@ fun SpotifyHomeContent(
         }
     }
     Box(modifier.fillMaxSize()) {
-        NatuneHomeAtmosphereBackground(Modifier.fillMaxSize())
         val loaded = shelves
         if (!failed && !loaded.isNullOrEmpty()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {

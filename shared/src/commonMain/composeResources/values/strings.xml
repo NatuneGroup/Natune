@@ -5854,12 +5854,6 @@
     <string name="spotify_home_search_hint">Discover music on Spotify. Select an artist, album or track to find it on YouTube Music.</string>
     <string name="spotify_home_more_tracks">Show more tracks</string>
     <string name="spotify_home_empty">No music to show.</string>
-    <string name="natune_home_quick_picks">Quick picks</string>
-    <string name="natune_home_speed_dial">Speed dial</string>
-    <string name="natune_home_hero">Hero card</string>
-    <string name="natune_home_mood_chips">Mood chips</string>
-    <string name="natune_home_greeting">Greeting header</string>
-    <string name="natune_home_greeting_text">Greeting text</string>
     <string name="natune_nav_bar_style">Navigation bar style</string>
     <string name="natune_nav_bar_compact">Compact behavior</string>
     <string name="natune_nav_bar_height">Navigation bar height</string>
@@ -5889,10 +5883,6 @@
     <string name="natune_style_metrolist">Metrolist</string>
     <string name="natune_style_expressive">Material Expressive</string>
     <string name="natune_style_custom">Custom</string>
-    <string name="natune_home_headline_line1">Your music,</string>
-    <string name="natune_home_headline_line2">your way</string>
-    <string name="natune_home_welcome_anonymous">Welcome back</string>
-    <string name="natune_home_welcome_user">Welcome back, %1$s</string>
     <string name="acoustic_quality_menu">More options</string>
     <string name="action_remove_like">Remove like</string>
     <string name="added_to_n_playlists">Added to %1$d playlists</string>
@@ -5955,6 +5945,7 @@
     <string name="natune_lyrics_v2_fill_width">V2 sweep edge width</string>
     <string name="natune_lyrics_v2_line_bounce">V2 line bounce for line-timed lyrics</string>
     <string name="natune_lyrics_v2_soft_reveal">V2 soft word reveal</string>
+    <string name="natune_home_style_natune">Natune</string>
     <string name="natune_custom_font_pick">Choose font file</string>
     <string name="natune_lyrics_background">Lyrics background</string>
     <string name="natune_lyrics_background_description">How the lyrics page is painted behind the text.</string>
