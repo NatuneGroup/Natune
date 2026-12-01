@@ -78,7 +78,7 @@ internal fun NatuneV7DockLayout(
                 DockButton(
                     icon = Res.drawable.natune_bedtime,
                     description = stringResource(Res.string.sleep_timer),
-                    onClick = scope.actions.showSleepTimer,
+                    onClick = if (scope.sleepTimerActive) scope.session::cancelSleepTimer else scope.actions.showSleepTimer,
                     active = scope.sleepTimerActive,
                     label = natuneSleepTimeLeft(scope),
                 )
