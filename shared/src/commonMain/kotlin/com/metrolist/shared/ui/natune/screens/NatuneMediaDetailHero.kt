@@ -24,9 +24,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -40,9 +46,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.cancel
+import com.metrolist.shared.generated.resources.remove_from_library_confirm
+import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.images.AsyncImage
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 private val HeroMinHeight = 560.dp
 private val HorizontalPadding = 24.dp
@@ -69,6 +80,7 @@ fun NatuneMediaDetailHero(
 ) {
     val surface = MaterialTheme.colorScheme.surface
     val heroContentColor = if (surface.luminance() > 0.5f) MaterialTheme.colorScheme.onSurface else Color.White
+    var confirmRemoval by remember { mutableStateOf(false) }
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Box(
         modifier =
@@ -174,10 +186,38 @@ fun NatuneMediaDetailHero(
                 removeDescription = removeDescription,
                 onShuffle = onShuffle,
                 onPlay = onPlay,
-                onToggleAdd = onToggleAdd,
+                onToggleAdd =
+                    onToggleAdd?.let { toggle ->
+                        {
+                            if (isAdded) {
+                                confirmRemoval = true
+                            } else {
+                                toggle()
+                            }
+                        }
+                    },
                 additionalActions = additionalPrimaryActions,
                 modifier = Modifier.padding(top = 12.dp),
             )
         }
+    }
+    if (confirmRemoval && onToggleAdd != null) {
+        AlertDialog(
+            onDismissRequest = { confirmRemoval = false },
+            title = { Text(removeDescription) },
+            text = { Text(stringResource(Res.string.remove_from_library_confirm, title)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmRemoval = false
+                        onToggleAdd()
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text(removeDescription) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRemoval = false }) { Text(stringResource(Res.string.cancel)) }
+            },
+        )
     }
 }

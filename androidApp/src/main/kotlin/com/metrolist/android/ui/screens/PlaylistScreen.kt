@@ -646,6 +646,21 @@ fun PlaylistScreen(
         }
     }
 
+    val headerDownload =
+        playlistInfo
+            ?.takeIf { songs.isNotEmpty() && it.id !in setOf("downloaded", "LP_DOWNLOADED") }
+            ?.let { playlist ->
+                val action =
+                    rememberMediaDownloadAction(
+                        item = playlist,
+                        onDismiss = {},
+                        onDownload = { viewModel.withAllSongs { downloadSongs(it) } },
+                        loadSongs = { songs },
+                    )
+                action.confirmationDialog {}
+                rememberPlaylistHeaderDownload(playlist, songs, downloadedSongIds, action)
+            }
+
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val isTopBarCollapsed by remember(scrollBehavior) { derivedStateOf { scrollBehavior.state.overlappedFraction > 0.5f } }
     val miniPlayerInset = LocalMiniPlayerBottomInset.current
@@ -906,6 +921,7 @@ fun PlaylistScreen(
                             null
                         },
                     downloadedSongIds = downloadedSongIds,
+                    headerDownload = headerDownload,
                     searchQuery = searchQuery,
                     onSearchQueryChange = { searchQuery = it },
                     reorderMode = reorderMode,

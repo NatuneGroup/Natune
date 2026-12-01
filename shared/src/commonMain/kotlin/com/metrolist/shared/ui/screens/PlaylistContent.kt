@@ -94,6 +94,8 @@ import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.artworkMenuActions
 import com.metrolist.shared.ui.menu.onSecondaryClick
+import com.metrolist.shared.ui.natune.screens.NatuneMediaDetailDownload
+import com.metrolist.shared.ui.natune.screens.NatuneMediaDetailDownloadAction
 import com.metrolist.shared.ui.natune.screens.NatuneMediaDetailHero
 import com.metrolist.shared.ui.navigation.AdaptivePanes
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
@@ -193,6 +195,7 @@ fun PlaylistContent(
     onMoreOptions: (() -> Unit)? = null,
     onEdit: (() -> Unit)? = null,
     onAddSong: (() -> Unit)? = null,
+    headerDownload: NatuneMediaDetailDownload? = null,
 ) {
     val currentSongIdState = rememberUpdatedState(currentSongId)
     val currentQueueItemIdState = rememberUpdatedState(currentQueueItemId)
@@ -672,25 +675,30 @@ fun PlaylistContent(
                                                     }
                                                 },
                                             additionalPrimaryActions =
-                                                onEdit?.let { edit ->
+                                                if (onEdit != null || headerDownload != null) {
                                                     { color ->
-                                                        FilledTonalIconButton(
-                                                            onClick = edit,
-                                                            shape = CircleShape,
-                                                            colors =
-                                                                IconButtonDefaults.filledTonalIconButtonColors(
-                                                                    containerColor = color.copy(alpha = 0.16f),
-                                                                    contentColor = color,
-                                                                ),
-                                                            modifier = Modifier.size(52.dp),
-                                                        ) {
-                                                            Icon(
-                                                                MetrolistIcons.Default.Edit,
-                                                                stringResource(Res.string.edit_playlist),
-                                                                Modifier.size(22.dp),
-                                                            )
+                                                        onEdit?.let { edit ->
+                                                            FilledTonalIconButton(
+                                                                onClick = edit,
+                                                                shape = CircleShape,
+                                                                colors =
+                                                                    IconButtonDefaults.filledTonalIconButtonColors(
+                                                                        containerColor = color.copy(alpha = 0.16f),
+                                                                        contentColor = color,
+                                                                    ),
+                                                                modifier = Modifier.size(48.dp),
+                                                            ) {
+                                                                Icon(
+                                                                    MetrolistIcons.Default.Edit,
+                                                                    stringResource(Res.string.edit_playlist),
+                                                                    Modifier.size(22.dp),
+                                                                )
+                                                            }
                                                         }
+                                                        headerDownload?.let { NatuneMediaDetailDownloadAction(it, color) }
                                                     }
+                                                } else {
+                                                    null
                                                 },
                                         )
                                     }

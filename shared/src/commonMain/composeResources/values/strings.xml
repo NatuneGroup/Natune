@@ -137,6 +137,7 @@
     <!-- Translators: Song menu action that saves the song to the library. -->
     <string name="add_to_library">Add to library</string>
     <string name="remove_from_library">Remove from library</string>
+    <string name="remove_from_library_confirm">Remove \u0022%1$s\u0022 from your library?</string>
     <!-- Translators: Imperative action that downloads media for offline playback. -->
     <string name="action_download">Download</string>
     <!-- Translators: Heading for notification in the downloads. -->
