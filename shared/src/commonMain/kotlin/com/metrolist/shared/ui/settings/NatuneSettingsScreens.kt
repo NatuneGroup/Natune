@@ -48,6 +48,7 @@ import com.metrolist.shared.generated.resources.natune_aod_brightness
 import com.metrolist.shared.generated.resources.natune_aod_enabled
 import com.metrolist.shared.generated.resources.natune_app_font
 import com.metrolist.shared.generated.resources.natune_artwork_corner_radius
+import com.metrolist.shared.generated.resources.natune_custom_font_pick
 import com.metrolist.shared.generated.resources.natune_dark_theme_brightness
 import com.metrolist.shared.generated.resources.natune_home_design_title
 import com.metrolist.shared.generated.resources.natune_home_greeting
@@ -151,6 +152,8 @@ import com.metrolist.shared.settings.resetLiquidGlassTuning
 import com.metrolist.shared.settings.setNatunePlayerMenuStyle
 import com.metrolist.shared.spotifyimport.spotifyHomeCatalog
 import com.metrolist.shared.ui.natune.home.spotifyHomeEnabled
+import com.metrolist.shared.ui.theme.rememberNatuneFontFilePicker
+import com.metrolist.shared.ui.theme.saveNatuneCustomFont
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -648,6 +651,12 @@ fun NatuneHomeDesignSettingsScreen(modifier: Modifier = Modifier) {
             labels = emptyMap(),
             onSelect = { settings.natuneAppFont = it },
         )
+        if (settings.natuneAppFont == NatuneAppFontPreference.CUSTOM) {
+            val pickFont = rememberNatuneFontFilePicker { bytes -> saveNatuneCustomFont(bytes) }
+            TextButton(onClick = pickFont, modifier = Modifier.padding(horizontal = 12.dp)) {
+                Text(stringResource(Res.string.natune_custom_font_pick))
+            }
+        }
         NatuneEnumChoice(
             title = stringResource(Res.string.natune_palette_style),
             description = null,
