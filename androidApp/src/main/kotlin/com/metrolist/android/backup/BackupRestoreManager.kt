@@ -335,7 +335,7 @@ class BackupRestoreManager(
                                     }
 
                                     else -> {
-                                        extractedBytes += zip.discard(BackupArchiveLimits.UNKNOWN_ENTRY_BYTES)
+                                        extractedBytes += zip.discard(skippedBackupEntryLimit(entry.name))
                                     }
                                 }
                                 check(extractedBytes <= BackupArchiveLimits.TOTAL_UNCOMPRESSED_BYTES) { "Backup is too large" }

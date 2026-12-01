@@ -8,11 +8,12 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
+import kotlinx.serialization.json.longOrNull
 
 const val NATUNE_SETTINGS_XML_ENTRY = "settings.xml"
 
@@ -24,48 +25,47 @@ fun Settings.readNatuneSettingsXml(text: String): PortableSettings {
     val values =
         buildMap<String, Any> {
             for (row in entries) {
-                val name = row.attributes.getValue("name")
-                require(name.length in 1..1024 && !containsKey(name))
-                if (name in secureSettingsKeys) continue
+                // Like Natune, leave out a damaged or repeated setting and restore the rest.
+                val name = row.attributes["name"] ?: continue
+                if (name.length !in 1..1024 || containsKey(name) || name in secureSettingsKeys) continue
                 val raw = row.attributes["value"]
                 val value: Any =
                     when (row.tagName) {
                         "boolean" -> {
-                            requireNotNull(raw).toBooleanStrict()
+                            raw?.toBooleanStrictOrNull()
                         }
 
                         "int" -> {
-                            requireNotNull(raw).toInt()
+                            raw?.toIntOrNull()
                         }
 
                         "long" -> {
-                            requireNotNull(raw).toLong()
+                            raw?.toLongOrNull()
                         }
 
                         "float" -> {
-                            requireNotNull(raw).toFloat().takeIf(Float::isFinite) ?: continue
+                            raw?.toFloatOrNull()?.takeIf(Float::isFinite)
                         }
 
                         "double" -> {
-                            requireNotNull(raw).toDouble().takeIf(Double::isFinite) ?: continue
+                            raw?.toDoubleOrNull()?.takeIf(Double::isFinite)
                         }
 
                         "string" -> {
-                            requireNotNull(raw)
+                            raw
                         }
 
                         "string-set" -> {
                             row.children
-                                .map {
-                                    require(it.tagName == "item")
-                                    it.textContent
-                                }.toSet()
+                                .filter { it.tagName == "item" }
+                                .map { it.textContent }
+                                .toSet()
                         }
 
                         else -> {
-                            continue
+                            null
                         }
-                    }
+                    } ?: continue
                 put(name, value)
             }
         }
@@ -85,55 +85,34 @@ fun Settings.readBackupSettings(
     require(data.getValue("formatVersion").jsonPrimitive.int == 1)
     val entries = data.getValue("entries") as JsonArray
     require(entries.size <= 10_000)
-    val seen = mutableSetOf<String>()
     val values =
-        buildMap {
+        buildMap<String, Any> {
             for (entry in entries) {
-                val row = entry as JsonObject
-                val name = row.getValue("name").jsonPrimitive
-                require(name.isString && name.content.length in 1..1024 && seen.add(name.content))
-                if (name.content in secureSettingsKeys) continue
-                val raw = row.getValue("value")
-                val value: Any =
-                    when (row.getValue("kind").jsonPrimitive.content) {
-                        "BOOLEAN" -> {
-                            raw.jsonPrimitive.boolean
-                        }
-
-                        "STRING" -> {
-                            raw.jsonPrimitive.also { require(it.isString) }.content
-                        }
-
-                        "INT" -> {
-                            raw.jsonPrimitive.int
-                        }
-
-                        "LONG" -> {
-                            raw.jsonPrimitive.long
-                        }
-
-                        "FLOAT" -> {
-                            Float.fromBits(raw.jsonPrimitive.int).takeIf(Float::isFinite) ?: continue
-                        }
-
-                        "DOUBLE" -> {
-                            Double.fromBits(raw.jsonPrimitive.long).takeIf(Double::isFinite) ?: continue
-                        }
-
-                        "STRING_SET" -> {
-                            (raw as JsonArray)
-                                .also { require(it.size <= 10_000) }
-                                .map {
-                                    (it as JsonPrimitive).also { item -> require(item.isString) }.content
-                                }.toSet()
-                        }
-
-                        else -> {
-                            continue
-                        }
-                    }
-                put(name.content, value)
+                val row = entry as? JsonObject ?: continue
+                val name = (row["name"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: continue
+                if (name.length !in 1..1024 || containsKey(name) || name in secureSettingsKeys) continue
+                natuneSettingValue(row)?.let { put(name, it) }
             }
         }
     return portableSettingsFromLegacy(values).copy(includesAccountData = false).also(::validatePortableSettings)
+}
+
+/** Null when the value does not match its kind. Natune stores floats and doubles as raw bits. */
+private fun natuneSettingValue(row: JsonObject): Any? {
+    val kind = (row["kind"] as? JsonPrimitive)?.content
+    val raw = row["value"]
+    if (kind == "STRING_SET") {
+        val items = (raw as? JsonArray)?.takeIf { it.size <= 10_000 } ?: return null
+        return items.map { item -> (item as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null }.toSet()
+    }
+    val value = raw as? JsonPrimitive ?: return null
+    return when (kind) {
+        "BOOLEAN" -> value.booleanOrNull
+        "STRING" -> value.content.takeIf { value.isString }
+        "INT" -> value.intOrNull
+        "LONG" -> value.longOrNull
+        "FLOAT" -> value.intOrNull?.let { Float.fromBits(it) }?.takeIf(Float::isFinite)
+        "DOUBLE" -> value.longOrNull?.let { Double.fromBits(it) }?.takeIf(Double::isFinite)
+        else -> null
+    }
 }
