@@ -17,7 +17,6 @@
 package com.metrolist.shared.ui.natune.player.applemusic
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -117,6 +116,7 @@ import com.metrolist.shared.ui.natune.kit.CodecBadge
 import com.metrolist.shared.ui.natune.kit.FlamingoAdaptiveCornerShape
 import com.metrolist.shared.ui.natune.kit.LocalAnimationsDisabled
 import com.metrolist.shared.ui.natune.kit.LocalPlayerPresentation
+import com.metrolist.shared.ui.natune.kit.NatuneAnimatedVisibility
 import com.metrolist.shared.ui.natune.kit.NatuneCanvasArtwork
 import com.metrolist.shared.ui.natune.kit.NatuneLyricsPane
 import com.metrolist.shared.ui.natune.kit.NatunePlayerScope
@@ -392,7 +392,7 @@ fun AppleMusicPlayerContent(
                         }
                     }
 
-                    AnimatedVisibility(
+                    NatuneAnimatedVisibility(
                         visible = lyricsOpen,
                         enter = fadeIn(tween(400, easing = FastOutSlowInEasing)),
                         exit = fadeOut(tween(300, easing = FastOutSlowInEasing)),

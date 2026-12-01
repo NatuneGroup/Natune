@@ -487,6 +487,9 @@ fun SpatialFlowPlayerContent(
                 val previousMotion = rememberPlayerControlMotion(PlayerControlKind.Previous)
                 val nextMotion = rememberPlayerControlMotion(PlayerControlKind.Next)
                 val sideContainer = contentColor.copy(alpha = if (isDark) 0.08f else 0.06f)
+                val previousLabel = stringResource(Res.string.previous)
+                val nextLabel = stringResource(Res.string.next)
+                val playLabel = stringResource(if (isPlaying) Res.string.pause else Res.string.play)
                 ButtonGroup(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), expandedRatio = 0.3f, overflowIndicator = {}) {
                     val groupScope = this
                     val transportButton: @Composable (
@@ -516,9 +519,6 @@ fun SpatialFlowPlayerContent(
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { glyph() }
                         }
                     }
-                    val previousLabel = stringResource(Res.string.previous)
-                    val nextLabel = stringResource(Res.string.next)
-                    val playLabel = stringResource(if (isPlaying) Res.string.pause else Res.string.play)
                     customItem(
                         buttonGroupContent = {
                             transportButton(
