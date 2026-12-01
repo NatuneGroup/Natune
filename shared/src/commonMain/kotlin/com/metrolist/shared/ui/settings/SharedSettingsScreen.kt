@@ -22,7 +22,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -103,14 +105,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.round
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.playlistimport.PlaylistImportProgressIndicator
@@ -467,16 +467,6 @@ private fun CompactSettingsHome(
     onSearchResultSelected: (SettingsPageId, String?) -> Unit,
 ) {
     val isTv = LocalIsTv.current
-    // the dark theme gets Mochy's own settings list, on narrow desktop windows too
-    if (!isTv && host.title == null && MaterialTheme.colorScheme.background.luminance() < 0.5f) {
-        MochySettingsHome(
-            registry = registry,
-            host = host,
-            onPageSelected = onPageSelected,
-            onSearchResultSelected = onSearchResultSelected,
-        )
-        return
-    }
     val contentFocusRequester = remember { FocusRequester() }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -589,38 +579,6 @@ private fun CompactSettingsDetail(
 ) {
     val isTv = LocalIsTv.current
     val contentFocusRequester = remember { FocusRequester() }
-    // the dark theme gets Mochy's own page header
-    if (!isTv && MaterialTheme.colorScheme.background.luminance() < 0.5f) {
-        MochySubSettingsScaffold(
-            title = page.title,
-            onBack = onBack,
-            listState = if (page.custom) null else listState,
-            onClose = onClose,
-        ) { headerHeight ->
-            if (page.custom) {
-                Box(Modifier.fillMaxSize().padding(top = headerHeight)) {
-                    CompositionLocalProvider(
-                        LocalSettingsPageBottomPadding provides bottomContentPadding,
-                        LocalSettingsPageHasTopBar provides true,
-                    ) {
-                        pageContent(page.id, onBack, onNavigate)
-                    }
-                }
-            } else {
-                SettingsPageList(
-                    page = page,
-                    listState = listState,
-                    lyricsPreview = lyricsPreview,
-                    highlightedItemId = highlightedItemId,
-                    onNavigate = onNavigate,
-                    onSettingValueChanged = onSettingValueChanged,
-                    contentPadding = PaddingValues(top = headerHeight, bottom = 24.dp + bottomContentPadding),
-                    onRefresh = onRefresh,
-                )
-            }
-        }
-        return
-    }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -849,8 +807,6 @@ private fun SettingsPageList(
     onRefresh: (() -> Unit)? = null,
 ) {
     var dialogItem by remember { mutableStateOf<SettingsItemRegistration?>(null) }
-    // Mochy's dark pages: each section is one card of rows, with a 20dp page gutter
-    val mochy = MaterialTheme.colorScheme.isDark
     val groups = page.groups.filter { it.items.isNotEmpty() }
     val mainSwitch =
         groups
@@ -899,8 +855,6 @@ private fun SettingsPageList(
                                         0.dp
                                     } else if (groupIndex == 0) {
                                         8.dp
-                                    } else if (mochy) {
-                                        18.dp
                                     } else {
                                         24.dp
                                     },
@@ -911,7 +865,6 @@ private fun SettingsPageList(
                                 highlightedItemId,
                                 onSettingValueChanged,
                                 {},
-                                horizontalPadding = if (mochy) 20.dp else 16.dp,
                             )
                         }
                     }
@@ -930,18 +883,9 @@ private fun SettingsPageList(
                         val first = index == 0
                         val last = index == group.items.lastIndex
                         Box(
-                            if (mochy) {
-                                Modifier
-                                    .padding(horizontal = 20.dp)
-                                    .background(
-                                        MaterialTheme.colorScheme.settingsRowContainerColor(),
-                                        connectedShape(first, last, outer = 28.dp, inner = 0.dp),
-                                    ).padding(top = if (first) 6.dp else 0.dp, bottom = if (last) 6.dp else 0.dp)
-                            } else {
-                                Modifier
-                                    .padding(horizontal = 16.dp)
-                                    .padding(bottom = if (index == group.items.lastIndex) 0.dp else 4.dp)
-                            },
+                            Modifier
+                                .padding(horizontal = 16.dp)
+                                .padding(bottom = if (last) 0.dp else NatuneRowGap),
                         ) {
                             SettingsItemRow(
                                 item =
@@ -952,8 +896,9 @@ private fun SettingsPageList(
                                     } else {
                                         item.copy(enabled = false)
                                     },
-                                first = index == 0,
-                                last = index == group.items.lastIndex,
+                                index = index,
+                                first = first,
+                                last = last,
                                 highlighted = item.id == highlightedItemId,
                                 onSettingValueChanged = onSettingValueChanged,
                                 onClick = {
@@ -1154,11 +1099,11 @@ private fun SettingsRootGroup(
         )
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(NatuneRowGap),
         ) {
             group.pages.forEachIndexed { index, pageId ->
                 registry[pageId]?.let { page ->
-                    SettingsNavigationRow(
+                    NatuneSettingsPageRow(
                         title = page.title,
                         subtitle = page.subtitle,
                         icon = page.icon,
@@ -1258,7 +1203,6 @@ internal fun SettingsItemGroup(
     horizontalPadding: Dp = 16.dp,
     showHeading: Boolean = true,
 ) {
-    val mochy = MaterialTheme.colorScheme.isDark
     Column(modifier = Modifier.fillMaxWidth().alpha(if (group.enabled) 1f else 0.6f)) {
         if (showHeading && group.title.isNotBlank()) {
             Column(
@@ -1268,10 +1212,7 @@ internal fun SettingsItemGroup(
                 Text(
                     text = group.title,
                     style = MaterialTheme.typography.titleSmall,
-                    fontFamily = mochyInterFontFamily(),
-                    fontWeight = if (mochy) FontWeight.Bold else FontWeight.SemiBold,
-                    fontSize = if (mochy) 15.sp else TextUnit.Unspecified,
-                    letterSpacing = if (mochy) TextUnit.Unspecified else (-0.01).em,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.settingsHeadingColor(),
                     modifier = Modifier.semantics { heading() },
                 )
@@ -1286,11 +1227,12 @@ internal fun SettingsItemGroup(
         }
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(NatuneRowGap),
         ) {
             group.items.forEachIndexed { index, item ->
                 SettingsItemRow(
                     item = if (group.enabled) item else item.copy(enabled = false),
+                    index = index,
                     first = index == 0,
                     last = index == group.items.lastIndex,
                     highlighted = item.id == highlightedItemId,
@@ -1310,28 +1252,22 @@ internal fun SettingsItemGroup(
     }
 }
 
-// Mochy's row icon: the reference drawable in a 32dp light circle, dimmed while the row is off
 @Composable
-private fun MochyRowIcon(
+private fun SettingsItemIcon(
     icon: DrawableResource,
+    index: Int,
     enabled: Boolean,
+    modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = Modifier.size(32.dp).clip(CircleShape).background(Color(0xFFE5E5EA)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            tint = if (enabled) Color(0xFF1C1C1E) else Color(0xFF1C1C1E).copy(alpha = 0.38f),
-            modifier = Modifier.size(16.dp),
-        )
+    NatuneRowIcon(natuneRowIconShape(index), modifier.alpha(if (enabled) 1f else 0.38f)) { tint ->
+        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(NatuneRowIconSize))
     }
 }
 
 @Composable
 private fun SettingsItemRow(
     item: SettingsItemRegistration,
+    index: Int,
     first: Boolean,
     last: Boolean,
     highlighted: Boolean,
@@ -1339,7 +1275,7 @@ private fun SettingsItemRow(
     onClick: () -> Unit,
 ) {
     val haptics = rememberMetrolistHaptics()
-    val mochy = MaterialTheme.colorScheme.isDark
+    val colors = MaterialTheme.colorScheme
     // the setting's own switch: a row shows its one-line description only when this is off
     val hideDescriptions = Settings.shared.hideSettingsDescriptions
     if (item.control == SettingsControl.MAIN_SWITCH) {
@@ -1355,50 +1291,23 @@ private fun SettingsItemRow(
         return
     }
     if (item.control == SettingsControl.CUSTOM) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape =
-                if (mochy) {
-                    connectedShape(
-                        first,
-                        last,
-                        outer = 28.dp,
-                        inner = 0.dp,
-                    )
-                } else {
-                    connectedShape(first, last, outer = 20.dp, inner = 5.dp)
-                },
-            color = MaterialTheme.colorScheme.settingsRowContainerColor(),
+        Row(
+            modifier = Modifier.fillMaxWidth().natuneGlass(first, last, colors),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.alpha(if (item.enabled) 1f else 0.38f)) {
-                val icon = item.icon
-                if (mochy && icon != null) {
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        MochyRowIcon(icon, item.enabled)
-                        Spacer(Modifier.width(16.dp))
-                        Box(Modifier.weight(1f)) { item.customContent?.invoke(onSettingValueChanged) }
-                    }
-                } else {
-                    item.customContent?.invoke(onSettingValueChanged)
-                }
-            }
+            item.icon?.let { SettingsItemIcon(it, index, item.enabled, Modifier.padding(start = 18.dp)) }
+            Box(Modifier.weight(1f).alpha(if (item.enabled) 1f else 0.38f)) { item.customContent?.invoke(onSettingValueChanged) }
         }
         return
     }
     val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val reducedMotion = rememberReducedMotion()
-    val shape = if (mochy) connectedShape(first, last, outer = 28.dp, inner = 0.dp) else segmentedGroupShape(first, last, pressed)
     val background by animateColorAsState(
-        targetValue =
-            if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.settingsRowContainerColor(pressed),
+        targetValue = if (highlighted) colors.primaryContainer else colors.natuneGlassColor,
         label = "settingsItemRow",
     )
     val titleColor by animateColorAsState(
         if (highlighted) {
             MaterialTheme.colorScheme.onPrimaryContainer
-        } else if (mochy) {
-            MaterialTheme.colorScheme.onSurfaceVariant
         } else {
             MaterialTheme.colorScheme.onSurface
         },
@@ -1411,20 +1320,12 @@ private fun SettingsItemRow(
     val valueColor by animateColorAsState(
         if (highlighted) {
             MaterialTheme.colorScheme.onPrimaryContainer
-        } else if (mochy) {
-            Color.White.copy(alpha = 0.70f)
         } else {
             MaterialTheme.colorScheme.primary
         },
         label = "settingsItemValue",
     )
-    // Mochy's value text: small bold Inter, the way its slider rows title their value
-    val valueTextStyle =
-        if (mochy) {
-            MaterialTheme.typography.labelLarge.copy(fontFamily = mochyInterFontFamily(), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-        } else {
-            MaterialTheme.typography.labelLarge
-        }
+    val valueTextStyle = MaterialTheme.typography.labelLarge
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     LaunchedEffect(highlighted) {
         if (highlighted) {
@@ -1432,6 +1333,7 @@ private fun SettingsItemRow(
             bringIntoViewRequester.bringIntoView()
         }
     }
+    val indication = natuneRowIndication()
     val interactive = item.enabled && item.control != SettingsControl.CUSTOM
     var choiceMenuExpanded by remember(item.id) { mutableStateOf(false) }
     // holding a row whose description is hidden shows that description for a moment
@@ -1444,12 +1346,10 @@ private fun SettingsItemRow(
                 Modifier
                     .bringIntoViewRequester(bringIntoViewRequester)
                     .fillMaxWidth()
-                    .then(if (mochy) Modifier else Modifier.heightIn(min = 72.dp))
-                    .pressBounce(interactionSource, if (reducedMotion) 1f else 0.99f)
-                    .clip(shape)
-                    .background(background)
-                    .border(0.75.dp, MaterialTheme.colorScheme.settingsRowOutlineColor(), shape)
-                    .focusOutline(shape)
+                    .heightIn(min = NatuneRowMinHeight)
+                    .natunePressScale(interactionSource)
+                    .natuneGlass(first, last, colors, background)
+                    .focusOutline(natuneRowShape(first, last))
                     .then(
                         if (item.control == SettingsControl.SWITCH && item.checked != null) {
                             Modifier.toggleable(
@@ -1457,7 +1357,7 @@ private fun SettingsItemRow(
                                 enabled = interactive,
                                 role = Role.Switch,
                                 interactionSource = interactionSource,
-                                indication = ripple(),
+                                indication = indication,
                                 onValueChange = {
                                     haptics.toggle(it)
                                     item.onCheckedChange?.invoke(it)
@@ -1468,7 +1368,7 @@ private fun SettingsItemRow(
                             Modifier.clickable(
                                 enabled = interactive,
                                 interactionSource = interactionSource,
-                                indication = ripple(),
+                                indication = indication,
                                 onClick =
                                     if (item.control == SettingsControl.CHOICE) {
                                         { choiceMenuExpanded = true }
@@ -1477,26 +1377,33 @@ private fun SettingsItemRow(
                                     },
                             )
                         },
-                    ).padding(horizontal = if (mochy) 20.dp else 16.dp, vertical = if (mochy) 14.dp else 16.dp)
+                    ).padding(NatuneRowPadding)
                     .pointerInput(hideDescriptions, detailText) {
                         if (!hideDescriptions || detailText == null) return@pointerInput
-                        detectTapGestures(onLongPress = { showDetail = true })
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            if (awaitLongPressOrCancellation(down.id) != null) {
+                                showDetail = true
+                                // Holding shows the description; letting go must not also press the row.
+                                do {
+                                    val event = awaitPointerEvent()
+                                    event.changes.forEach { it.consume() }
+                                } while (event.changes.any { it.pressed })
+                            }
+                        }
                     },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (mochy) {
-                item.icon?.let { icon ->
-                    MochyRowIcon(icon, item.enabled)
-                    Spacer(Modifier.width(16.dp))
-                }
+            item.icon?.let { icon ->
+                SettingsItemIcon(icon, index, item.enabled)
+                Spacer(Modifier.width(NatuneRowIconSpacing))
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (mochy) 2.dp else 8.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         item.title,
-                        style = if (mochy) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge,
-                        fontFamily = mochyInterFontFamily(),
-                        fontWeight = if (mochy) null else FontWeight.Medium,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
                         color =
                             if (item.enabled) {
                                 titleColor
@@ -1509,21 +1416,17 @@ private fun SettingsItemRow(
                 (item.annotatedDescription ?: item.description?.let(::AnnotatedString))?.takeUnless { hideDescriptions }?.let {
                     Text(
                         it,
-                        style = if (mochy) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = descriptionColor.copy(alpha = if (item.enabled) 1f else 0.38f),
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.singleLineMarquee(),
                     )
                 }
             }
-            Spacer(Modifier.width(if (mochy) 8.dp else 16.dp))
+            Spacer(Modifier.width(8.dp))
             when (item.control) {
                 SettingsControl.SWITCH, SettingsControl.MAIN_SWITCH -> {
-                    if (mochy) {
-                        AppSwitch(checked = item.checked == true, onCheckedChange = null, enabled = item.enabled)
-                    } else {
-                        ExpressiveSwitch(checked = item.checked == true, onCheckedChange = null, enabled = item.enabled)
-                    }
+                    ExpressiveSwitch(checked = item.checked == true, onCheckedChange = null, enabled = item.enabled)
                 }
 
                 SettingsControl.CHOICE, SettingsControl.SLIDER, SettingsControl.TEXT -> {
@@ -1569,16 +1472,7 @@ private fun SettingsItemRow(
                         )
                         Spacer(Modifier.width(8.dp))
                     }
-                    if (mochy) {
-                        Icon(
-                            painterResource(Res.drawable.mochy_home_chevron),
-                            null,
-                            tint = Color.White.copy(alpha = 0.50f),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    } else {
-                        Icon(MetrolistIcons.Outlined.ChevronRight, null, tint = descriptionColor)
-                    }
+                    Icon(MetrolistIcons.Outlined.ChevronRight, null, tint = descriptionColor)
                 }
 
                 SettingsControl.ACTION -> {
@@ -1604,48 +1498,32 @@ private fun SettingsItemRow(
             Popup(alignment = Alignment.TopCenter, onDismissRequest = { showDetail = false }) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFF1C1C1E),
+                    color = colors.inverseSurface,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
                 ) {
                     Text(
                         text = detailText,
-                        fontFamily = mochyInterFontFamily(),
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                        color = Color.White,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.inverseOnSurface,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                     )
                 }
             }
         }
         if (item.control == SettingsControl.CHOICE) {
-            if (mochy) {
-                MochyChoiceSheet(
-                    title = item.title,
-                    choices = item.choices,
-                    selectedId = item.selectedChoiceId,
-                    isVisible = choiceMenuExpanded,
-                    onSelect = { choiceId ->
-                        item.onChoiceSelected?.invoke(choiceId)
-                        onSettingValueChanged()
-                    },
-                    onDismiss = { choiceMenuExpanded = false },
-                )
-            } else {
-                ExpressiveSelectionMenu(
-                    expanded = choiceMenuExpanded,
-                    onDismissRequest = { choiceMenuExpanded = false },
-                    anchorOffset = choiceMenuOffset,
-                    options = item.choices,
-                    selectedOption = item.choices.find { it.id == item.selectedChoiceId },
-                    optionLabel = { it.label },
-                    optionIcon = { it.preview?.invoke() },
-                    onOptionSelected = { choice ->
-                        item.onChoiceSelected?.invoke(choice.id)
-                        onSettingValueChanged()
-                    },
-                )
-            }
+            ExpressiveSelectionMenu(
+                expanded = choiceMenuExpanded,
+                onDismissRequest = { choiceMenuExpanded = false },
+                anchorOffset = choiceMenuOffset,
+                options = item.choices,
+                selectedOption = item.choices.find { it.id == item.selectedChoiceId },
+                optionLabel = { it.label },
+                optionIcon = { it.preview?.invoke() },
+                onOptionSelected = { choice ->
+                    item.onChoiceSelected?.invoke(choice.id)
+                    onSettingValueChanged()
+                },
+            )
         }
     }
 }
