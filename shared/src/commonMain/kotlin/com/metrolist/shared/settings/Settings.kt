@@ -205,6 +205,11 @@ import com.metrolist.shared.constants.NatuneLyricsRendererStyleKey
 import com.metrolist.shared.constants.NatuneLyricsShareCardDarkKey
 import com.metrolist.shared.constants.NatuneLyricsShowRomanizationKey
 import com.metrolist.shared.constants.NatuneLyricsShowTranslationKey
+import com.metrolist.shared.constants.NatuneLyricsV2BounceFactorKey
+import com.metrolist.shared.constants.NatuneLyricsV2FillTransitionWidthKey
+import com.metrolist.shared.constants.NatuneLyricsV2GlowFactorKey
+import com.metrolist.shared.constants.NatuneLyricsV2LrcBounceKey
+import com.metrolist.shared.constants.NatuneLyricsV2SoftWordRevealKey
 import com.metrolist.shared.constants.NatuneLyricsWordByWordEnabledKey
 import com.metrolist.shared.constants.NatuneMiniPlayerBackgroundStyleKey
 import com.metrolist.shared.constants.NatuneMiniPlayerShowSwipeHintKey
@@ -1202,6 +1207,11 @@ class Settings(
     var natuneLyricsCenterAligned by preference(NatuneLyricsCenterAlignedKey, false)
     var natuneLyricsShowRomanization by preference(NatuneLyricsShowRomanizationKey, true)
     var natuneLyricsShowTranslation by preference(NatuneLyricsShowTranslationKey, true)
+    var natuneLyricsV2BounceFactor by preference(NatuneLyricsV2BounceFactorKey, 1f)
+    var natuneLyricsV2GlowFactor by preference(NatuneLyricsV2GlowFactorKey, 1f)
+    var natuneLyricsV2FillTransitionWidth by preference(NatuneLyricsV2FillTransitionWidthKey, 8f)
+    var natuneLyricsV2LrcBounce by preference(NatuneLyricsV2LrcBounceKey, true)
+    var natuneLyricsV2SoftWordReveal by preference(NatuneLyricsV2SoftWordRevealKey, true)
     var natuneLyricsShareCardDark by preference(NatuneLyricsShareCardDarkKey, true)
 
     // Read these non-reactive payloads on demand to avoid retaining a second copy in Compose state.
