@@ -58,13 +58,9 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.ripple
@@ -92,7 +88,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -209,14 +204,6 @@ private fun SharedSettingsHost.pageRefresh(pageId: SettingsPageId): (() -> Unit)
 val LocalSettingsPageBottomPadding = compositionLocalOf { 0.dp }
 
 val LocalSettingsPageHasTopBar = compositionLocalOf { false }
-
-@Composable
-fun rememberSettingsPageScrollBehavior(compactTopBar: Boolean = false): TopAppBarScrollBehavior? =
-    if (LocalSettingsPageHasTopBar.current || compactTopBar) {
-        null
-    } else {
-        TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    }
 
 @Composable
 internal fun SharedSettingsRegistryScreen(
@@ -500,7 +487,7 @@ private fun CompactSettingsHome(
                 onSearchResultSelected = onSearchResultSelected,
                 contentPadding =
                     PaddingValues(
-                        top = padding.calculateTopPadding() + 12.dp,
+                        top = padding.calculateTopPadding(),
                         bottom = 24.dp + host.bottomContentPadding,
                     ),
             )
@@ -606,7 +593,7 @@ private fun CompactSettingsDetail(
                     onSettingValueChanged = onSettingValueChanged,
                     contentPadding =
                         PaddingValues(
-                            top = padding.calculateTopPadding() + 12.dp,
+                            top = padding.calculateTopPadding(),
                             bottom = 24.dp + bottomContentPadding,
                         ),
                     onRefresh = onRefresh,
@@ -689,7 +676,7 @@ private fun SettingsHomeList(
         state = listState,
         modifier = Modifier.fillMaxSize().desktopArrowScroll(listState),
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(if (query.isBlank()) 16.dp else 4.dp),
+        verticalArrangement = Arrangement.spacedBy(if (query.isBlank()) 12.dp else 4.dp),
     ) {
         item("search") {
             SettingsSearchField(
@@ -1051,12 +1038,9 @@ private fun SettingsRootGroup(
     onPageSelected: (SettingsPageId) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
+        NatuneSettingsSectionLabel(
             text = group.title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(start = 16.dp, end = 32.dp, top = 8.dp, bottom = 12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp),
         )
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
