@@ -58,3 +58,36 @@ fun hslToColor(hsl: FloatArray): Color {
         }
     return Color((r + m).coerceIn(0f, 1f), (g + m).coerceIn(0f, 1f), (b + m).coerceIn(0f, 1f), 1f)
 }
+
+/** The color as [hue 0..360, saturation 0..1, value 0..1]. */
+fun Color.toHsv(): FloatArray {
+    val max = maxOf(red, green, blue)
+    val min = minOf(red, green, blue)
+    val delta = max - min
+    val hue =
+        when {
+            delta == 0f -> 0f
+            max == red -> 60f * (((green - blue) / delta) % 6f)
+            max == green -> 60f * (((blue - red) / delta) + 2f)
+            else -> 60f * (((red - green) / delta) + 4f)
+        }.let { if (it < 0f) it + 360f else it }
+    return floatArrayOf(hue, if (max == 0f) 0f else delta / max, max)
+}
+
+/** The color for [hue 0..360, saturation 0..1, value 0..1]. */
+fun hsvToColor(hsv: FloatArray): Color {
+    val (hue, saturation, value) = hsv
+    val chroma = value * saturation
+    val x = chroma * (1f - kotlin.math.abs((hue / 60f) % 2f - 1f))
+    val m = value - chroma
+    val (r, g, b) =
+        when ((hue / 60f).toInt().coerceIn(0, 5)) {
+            0 -> Triple(chroma, x, 0f)
+            1 -> Triple(x, chroma, 0f)
+            2 -> Triple(0f, chroma, x)
+            3 -> Triple(0f, x, chroma)
+            4 -> Triple(x, 0f, chroma)
+            else -> Triple(chroma, 0f, x)
+        }
+    return Color(r + m, g + m, b + m)
+}
