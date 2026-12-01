@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Density
@@ -89,21 +90,13 @@ fun Modifier.dropShadow(
             val width = size.width
             val shadowSize = Size(width * shadowType.areaWeight, height * shadowType.areaWeight)
             val shadowOutline = shape.createOutline(shadowSize, layoutDirection, this)
-            val paint =
-                Paint().apply {
-                    this.color = color
-                    if (overlay) this.blendMode = BlendMode.Overlay
-                }
             val blurPx = shadowType.blur.toPx()
-            if (blurPx > 0) setPaintBlurMask(paint, blurPx)
             val offsetX = shadowType.offsetX * width + (width * (1f - shadowType.areaWeight)) / 2
             val offsetY = shadowType.offsetY * height + (height * (1f - shadowType.areaWeight)) / 2
             onDrawBehind {
-                val canvas = this.drawContext.canvas
-                canvas.save()
-                canvas.translate(offsetX, offsetY)
-                canvas.drawOutline(shadowOutline, paint)
-                canvas.restore()
+                translate(offsetX, offsetY) {
+                    drawBlurredOutline(shadowOutline, color, blurPx, overlay)
+                }
             }
         }
     }

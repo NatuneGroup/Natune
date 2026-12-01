@@ -17,6 +17,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 
+private const val MIN_SPAN = 1e-6f
+
 /**
  * A Material 3 slider with a custom thumb and track, driven by a plain value as the Natune styles
  * were written against. The slider state follows [value] while it changes and reports drags through
@@ -36,14 +38,16 @@ fun NatuneCustomSlider(
     thumb: @Composable (SliderState) -> Unit,
     track: @Composable (SliderState) -> Unit,
 ) {
-    val state = rememberSliderState(value = value.coerceIn(valueRange), valueRange = valueRange)
-    LaunchedEffect(value, valueRange) {
-        val target = value.coerceIn(valueRange)
-        if (state.value != target) state.value = target
+    val start = valueRange.start
+    val span = (valueRange.endInclusive - start).coerceAtLeast(MIN_SPAN)
+    val normalized = ((value - start) / span).coerceIn(0f, 1f)
+    val state = rememberSliderState(value = normalized)
+    LaunchedEffect(normalized) {
+        if (state.value != normalized) state.value = normalized
     }
     Slider(
         state = state,
-        onValueChange = onValueChange,
+        onValueChange = { onValueChange(start + it * span) },
         modifier = modifier,
         enabled = enabled,
         onValueChangeFinished = onValueChangeFinished,
