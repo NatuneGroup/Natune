@@ -74,13 +74,13 @@ import com.metrolist.shared.generated.resources.natune_liquid_glass_shadow
 import com.metrolist.shared.generated.resources.natune_liquid_glass_tint
 import com.metrolist.shared.generated.resources.natune_liquid_glass_title
 import com.metrolist.shared.generated.resources.natune_liquid_glass_vibrancy
+import com.metrolist.shared.generated.resources.natune_lyrics_background
+import com.metrolist.shared.generated.resources.natune_lyrics_background_description
 import com.metrolist.shared.generated.resources.natune_lyrics_blur_inactive
 import com.metrolist.shared.generated.resources.natune_lyrics_center
 import com.metrolist.shared.generated.resources.natune_lyrics_font_size
 import com.metrolist.shared.generated.resources.natune_lyrics_glow_active
 import com.metrolist.shared.generated.resources.natune_lyrics_line_spacing
-import com.metrolist.shared.generated.resources.natune_lyrics_background
-import com.metrolist.shared.generated.resources.natune_lyrics_background_description
 import com.metrolist.shared.generated.resources.natune_lyrics_renderer
 import com.metrolist.shared.generated.resources.natune_lyrics_renderer_description
 import com.metrolist.shared.generated.resources.natune_lyrics_romanization
