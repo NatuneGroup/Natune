@@ -7,10 +7,17 @@
 
 package com.metrolist.shared.ui.natune.player
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,13 +26,48 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.metrolist.shared.model.LyricsEntry
+import com.metrolist.shared.playback.LocalPlayerSession
+import com.metrolist.shared.playback.PlaybackSeekSource
 import com.metrolist.shared.settings.NatunePlayerBackgroundStyle
 import com.metrolist.shared.settings.NatunePlayerDesignStyle
 import com.metrolist.shared.settings.NatuneSliderStyle
+import com.metrolist.shared.ui.natune.kit.LocalPlayerPresentation
+import com.metrolist.shared.ui.natune.kit.NatunePlayerHostActions
+import com.metrolist.shared.ui.natune.kit.NatunePlayerScope
+import com.metrolist.shared.ui.natune.kit.PlayerPresentation
+import com.metrolist.shared.ui.natune.kit.ProvideNatuneAnimationPolicy
+import com.metrolist.shared.ui.natune.kit.rememberCurrentStreamQuality
+import com.metrolist.shared.ui.natune.player.looper.LooperPlayerContent
+import com.metrolist.shared.viewmodels.PlayerViewModel
+import com.metrolist.shared.viewmodels.PlayerViewModel.PlayerUiState
+import com.metrolist.shared.viewmodels.PlayerViewModel.SongUiModel
+
+/** Ported styles that paint their own backdrop, so the shared Natune backdrop is not drawn under them. */
+private val SelfBackdropStyles =
+    setOf(
+        NatunePlayerDesignStyle.FLAMINGO,
+        NatunePlayerDesignStyle.BITCHORD,
+        NatunePlayerDesignStyle.TIKTOK,
+        NatunePlayerDesignStyle.SIMPMUSIC,
+        NatunePlayerDesignStyle.SPATIALFLOW,
+        NatunePlayerDesignStyle.APPLE_MUSIC,
+        NatunePlayerDesignStyle.V7,
+    )
+
+/** Ported styles that show the lyrics inside their own pages instead of the host's lyrics overlay. */
+private val OwnLyricsStyles =
+    setOf(
+        NatunePlayerDesignStyle.FLAMINGO,
+        NatunePlayerDesignStyle.BITCHORD,
+        NatunePlayerDesignStyle.TIKTOK,
+        NatunePlayerDesignStyle.SIMPMUSIC,
+        NatunePlayerDesignStyle.SPATIALFLOW,
+        NatunePlayerDesignStyle.APPLE_MUSIC,
+    )
 
 /**
  * Renders the Natune player for [style] on top of the shared player surface.
- * Position is passed as a [State] so only this composable recomposes while playing.
+ * Position is passed as a [State] so only the parts that read it recompose while playing.
  */
 @Composable
 fun NatunePlayerHost(
@@ -76,15 +118,260 @@ fun NatunePlayerHost(
     modifier: Modifier = Modifier,
     artworkSwipeModifier: Modifier = Modifier,
     artworkOverlay: @Composable (Modifier) -> Unit = {},
+    viewModel: PlayerViewModel? = null,
+    uiState: PlayerUiState? = null,
+    song: SongUiModel? = null,
+    artworkSwipeEnabled: Boolean = true,
+    onShowSongDetails: () -> Unit = {},
+    onShowLyricsMenu: () -> Unit = {},
+    onNavigateToArtist: (String) -> Unit = {},
+    onNavigateToAlbum: (String) -> Unit = {},
+    onAddToPlaylist: () -> Unit = {},
 ) {
     val positionMs = position.value.coerceAtLeast(0L)
+    var showAod by rememberSaveable { mutableStateOf(false) }
+
+    if (showAod) {
+        val currentLyricLine =
+            remember(lyrics, positionMs) {
+                lyrics.lastOrNull { it.time <= positionMs && it.text.isNotBlank() }?.text
+            }
+        NatuneAodPlayerScreen(
+            title = title.ifBlank { artist },
+            artist = artist,
+            artworkUrl = artworkUrl,
+            accentColor = dominantColor,
+            isPlaying = isPlaying,
+            positionMs = positionMs,
+            durationMs = durationMs,
+            currentLyricLine = currentLyricLine,
+            onTogglePlayPause = onTogglePlayPause,
+            onPrevious = onPrevious,
+            onNext = onNext,
+            onSeekFraction = onSeek,
+            onExitAod = { showAod = false },
+            modifier = modifier,
+        )
+        return
+    }
+
+    val session = LocalPlayerSession.current
+    var sliderPosition by remember { mutableStateOf<Long?>(null) }
+    val volume = session?.volume?.collectAsState()?.value ?: 1f
+    val quality = rememberCurrentStreamQuality()
+    val portedScope =
+        if (viewModel != null && uiState != null && song != null && session != null && style in NatunePortedStyles) {
+            NatunePlayerScope(
+                song = song,
+                uiState = uiState,
+                viewModel = viewModel,
+                session = session,
+                isPlaying = isPlaying,
+                isLoading = isLoading,
+                positionProvider = { position.value },
+                sliderPosition = sliderPosition,
+                durationMs = durationMs,
+                isLiked = isLiked,
+                quality = quality,
+                volume = volume,
+                onVolumeChange = session::setVolume,
+                sleepTimerActive = sleepTimerActive,
+                isCasting = isCasting,
+                supportsCasting = supportsCasting,
+                dominantColor = dominantColor,
+                gradientColors = gradientColors,
+                actions =
+                    NatunePlayerHostActions(
+                        collapse = onClose,
+                        togglePlayPause = onTogglePlayPause,
+                        skipToNext = onNext,
+                        skipToPrevious = onPrevious,
+                        seek = { sliderPosition = it },
+                        seekFinished = {
+                            sliderPosition?.let { session.seekTo(it, PlaybackSeekSource.Other) }
+                            sliderPosition = null
+                        },
+                        seekTo = { session.seekTo(it, PlaybackSeekSource.Other) },
+                        toggleLike = onToggleLike,
+                        toggleShuffle = onToggleShuffle,
+                        cycleRepeat = onToggleRepeat,
+                        toggleLyrics = onToggleLyrics,
+                        openQueue = onOpenQueue,
+                        showMenu = onShowMenu,
+                        showSongDetails = onShowSongDetails,
+                        showLyricsMenu = onShowLyricsMenu,
+                        showSleepTimer = onShowSleepTimer,
+                        share = onShare,
+                        openCast = onOpenCast,
+                        enterAod = { showAod = true },
+                        navigateToArtist = onNavigateToArtist,
+                        navigateToAlbum = onNavigateToAlbum,
+                        playQueueEntry = viewModel::playQueueEntry,
+                        removeQueueEntry = { viewModel.removeQueueEntry(it) },
+                        moveQueueEntry = { from, to -> viewModel.moveQueueEntry(from, to) },
+                        addToPlaylist = onAddToPlaylist,
+                    ),
+            )
+        } else {
+            null
+        }
+
+    ProvideNatuneAnimationPolicy {
+        CompositionLocalProvider(
+            LocalPlayerPresentation provides
+                PlayerPresentation(
+                    sharedBackground = style !in SelfBackdropStyles,
+                    sleeveRadius = artworkCornerRadiusDp,
+                    swipeArtwork = artworkSwipeEnabled,
+                ),
+        ) {
+            Box(modifier = modifier.fillMaxSize()) {
+                if (portedScope == null || style !in SelfBackdropStyles) {
+                    NatunePlayerBackdrop(
+                        backgroundStyle = backgroundStyle,
+                        artworkUrl = artworkUrl,
+                        dominantColor = dominantColor,
+                        gradientColors = gradientColors,
+                        trackKey = title,
+                        isAnimating = isPlaying,
+                        modifier = Modifier.fillMaxSize(),
+                        forceMesh = style == NatunePlayerDesignStyle.BITCHORD || style == NatunePlayerDesignStyle.TIKTOK,
+                        forceBlurredArtwork = style == NatunePlayerDesignStyle.APPLE_MUSIC,
+                    )
+                }
+                if (portedScope != null) {
+                    NatunePortedStyleContent(style, portedScope)
+                    if (style !in OwnLyricsStyles) {
+                        AnimatedVisibility(
+                            visible = isLyricsVisible,
+                            enter = fadeIn() + slideInVertically { it / 8 },
+                            exit = fadeOut() + slideOutVertically { it / 8 },
+                        ) {
+                            NatuneLyricsOverlay(portedScope, Modifier.fillMaxSize())
+                        }
+                    }
+                } else {
+                    NatuneLegacyStyleContent(
+                        style = style,
+                        title = title,
+                        artist = artist,
+                        album = album,
+                        artworkUrl = artworkUrl,
+                        queueTitle = queueTitle,
+                        nextSongTitle = nextSongTitle,
+                        dominantColor = dominantColor,
+                        isPlaying = isPlaying,
+                        isLoading = isLoading,
+                        isLive = isLive,
+                        isLiked = isLiked,
+                        isShuffleOn = isShuffleOn,
+                        repeatMode = repeatMode,
+                        isLyricsVisible = isLyricsVisible,
+                        isCasting = isCasting,
+                        supportsCasting = supportsCasting,
+                        sleepTimerActive = sleepTimerActive,
+                        positionMs = positionMs,
+                        durationMs = durationMs,
+                        lyrics = lyrics,
+                        sliderStyle = sliderStyle,
+                        artworkCornerRadiusDp = artworkCornerRadiusDp,
+                        showLyricsButton = showLyricsButton,
+                        showNextUpHint = showNextUpHint,
+                        vinylSpin = vinylSpin,
+                        actions =
+                            NatunePlayerActions(
+                                onCollapse = onClose,
+                                onTogglePlayPause = onTogglePlayPause,
+                                onPrevious = onPrevious,
+                                onNext = onNext,
+                                onSeekFraction = onSeek,
+                                onSeekFinished = onSeek,
+                                onToggleLike = onToggleLike,
+                                onToggleShuffle = onToggleShuffle,
+                                onToggleRepeat = onToggleRepeat,
+                                onToggleLyrics = onToggleLyrics,
+                                onOpenQueue = onOpenQueue,
+                                onShowMenu = onShowMenu,
+                                onShowSleepTimer = onShowSleepTimer,
+                                onShare = onShare,
+                                onOpenCast = onOpenCast,
+                                onEnterAod = { showAod = true },
+                                onArtistClick = onArtistClick,
+                                onAlbumClick = onAlbumClick,
+                            ),
+                        artworkSwipeModifier = artworkSwipeModifier,
+                        artworkOverlay = artworkOverlay,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The Natune styles that have a full port into shared code. */
+internal val NatunePortedStyles: Set<NatunePlayerDesignStyle> =
+    setOf(
+        NatunePlayerDesignStyle.LOOPER,
+    )
+
+@Composable
+private fun NatunePortedStyleContent(
+    style: NatunePlayerDesignStyle,
+    scope: NatunePlayerScope,
+) {
+    when (style) {
+        NatunePlayerDesignStyle.LOOPER -> {
+            LooperPlayerContent(
+                scope = scope,
+                onLyricsClick = scope.actions.toggleLyrics,
+                onQueueClick = scope.actions.openQueue,
+                lyricsVisible = scope.isLyricsVisible,
+            )
+        }
+
+        else -> {
+            Unit
+        }
+    }
+}
+
+@Composable
+private fun NatuneLegacyStyleContent(
+    style: NatunePlayerDesignStyle,
+    title: String,
+    artist: String,
+    album: String?,
+    artworkUrl: String?,
+    queueTitle: String?,
+    nextSongTitle: String?,
+    dominantColor: Color,
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    isLive: Boolean,
+    isLiked: Boolean,
+    isShuffleOn: Boolean,
+    repeatMode: Int,
+    isLyricsVisible: Boolean,
+    isCasting: Boolean,
+    supportsCasting: Boolean,
+    sleepTimerActive: Boolean,
+    positionMs: Long,
+    durationMs: Long,
+    lyrics: List<LyricsEntry>,
+    sliderStyle: NatuneSliderStyle,
+    artworkCornerRadiusDp: Float,
+    showLyricsButton: Boolean,
+    showNextUpHint: Boolean,
+    vinylSpin: Boolean,
+    actions: NatunePlayerActions,
+    artworkSwipeModifier: Modifier,
+    artworkOverlay: @Composable (Modifier) -> Unit,
+) {
     val progress = if (durationMs > 0L) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
     val currentLyricLine =
         remember(lyrics, positionMs) {
             lyrics.lastOrNull { it.time <= positionMs && it.text.isNotBlank() }?.text
         }
-    var showAod by rememberSaveable { mutableStateOf(false) }
-
     val state =
         NatunePlayerRenderState(
             songId = title,
@@ -115,67 +402,11 @@ fun NatunePlayerHost(
             showNextUpHint = showNextUpHint,
             vinylSpinEnabled = vinylSpin,
         )
-
-    val actions =
-        NatunePlayerActions(
-            onCollapse = onClose,
-            onTogglePlayPause = onTogglePlayPause,
-            onPrevious = onPrevious,
-            onNext = onNext,
-            onSeekFraction = onSeek,
-            onSeekFinished = onSeek,
-            onToggleLike = onToggleLike,
-            onToggleShuffle = onToggleShuffle,
-            onToggleRepeat = onToggleRepeat,
-            onToggleLyrics = onToggleLyrics,
-            onOpenQueue = onOpenQueue,
-            onShowMenu = onShowMenu,
-            onShowSleepTimer = onShowSleepTimer,
-            onShare = onShare,
-            onOpenCast = onOpenCast,
-            onEnterAod = { showAod = true },
-            onArtistClick = onArtistClick,
-            onAlbumClick = onAlbumClick,
-        )
-
-    if (showAod) {
-        NatuneAodPlayerScreen(
-            title = state.title,
-            artist = state.artist,
-            artworkUrl = artworkUrl,
-            accentColor = dominantColor,
-            isPlaying = isPlaying,
-            positionMs = positionMs,
-            durationMs = durationMs,
-            currentLyricLine = currentLyricLine,
-            onTogglePlayPause = onTogglePlayPause,
-            onPrevious = onPrevious,
-            onNext = onNext,
-            onSeekFraction = onSeek,
-            onExitAod = { showAod = false },
-            modifier = modifier,
-        )
-        return
-    }
-
-    Box(modifier = modifier.fillMaxSize()) {
-        NatunePlayerBackdrop(
-            backgroundStyle = backgroundStyle,
-            artworkUrl = artworkUrl,
-            dominantColor = dominantColor,
-            gradientColors = gradientColors,
-            trackKey = title,
-            isAnimating = isPlaying,
-            modifier = Modifier.fillMaxSize(),
-            forceMesh = style == NatunePlayerDesignStyle.BITCHORD || style == NatunePlayerDesignStyle.TIKTOK,
-            forceBlurredArtwork = style == NatunePlayerDesignStyle.APPLE_MUSIC,
-        )
-        val styleName = style.name
-        if (!NatuneBasicStyleContent(styleName, state, actions, artworkOverlay, artworkSwipeModifier)) {
-            if (!NatuneBrandStyleContent(styleName, state, actions, artworkOverlay, artworkSwipeModifier)) {
-                // Unknown or Metrolist-native style falls back to the expressive Natune player.
-                NatuneV4Player(state, actions, artworkOverlay, artworkSwipeModifier)
-            }
+    val styleName = style.name
+    if (!NatuneBasicStyleContent(styleName, state, actions, artworkOverlay, artworkSwipeModifier)) {
+        if (!NatuneBrandStyleContent(styleName, state, actions, artworkOverlay, artworkSwipeModifier)) {
+            // Unknown or Metrolist-native style falls back to the expressive Natune player.
+            NatuneV4Player(state, actions, artworkOverlay, artworkSwipeModifier)
         }
     }
 }
