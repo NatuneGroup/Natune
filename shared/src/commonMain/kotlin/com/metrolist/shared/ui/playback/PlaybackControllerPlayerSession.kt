@@ -279,6 +279,8 @@ class PlaybackControllerPlayerSession(
 
     override fun setVideoMode(wantVideo: Boolean) = controller.setVideoMode(wantVideo)
 
+    override fun reloadCurrentSource() = controller.reloadCurrentSource()
+
     override fun changeMusicVideoResolution(quality: MusicVideoQuality) = Unit
 
     override fun startSleepTimer(

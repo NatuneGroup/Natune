@@ -224,6 +224,12 @@ interface AndroidPlaybackPlayer {
         resumePlayback: Boolean = true,
     ): Boolean
 
+    /** Loads the current song again at [positionMs], for example after its playback source changed. */
+    fun reloadCurrentSong(
+        positionMs: Long = getRealtimePositionMs(),
+        resumePlayback: Boolean = true,
+    ): Boolean = false
+
     fun setPendingPlaybackIntent(
         requestId: Long,
         resumePlayback: Boolean,

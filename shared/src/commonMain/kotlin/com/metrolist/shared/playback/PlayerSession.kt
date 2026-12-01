@@ -125,6 +125,9 @@ interface PlayerSession {
 
     fun setVideoMode(wantVideo: Boolean)
 
+    /** Plays the current song again from where it is, so a changed "Play from" source takes effect now. */
+    fun reloadCurrentSource() = Unit
+
     fun changeMusicVideoResolution(quality: MusicVideoQuality)
 
     fun startSleepTimer(
