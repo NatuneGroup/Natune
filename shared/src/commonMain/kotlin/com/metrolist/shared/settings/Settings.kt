@@ -252,6 +252,11 @@ import com.metrolist.shared.constants.NatunePlayerShowLyricsButtonKey
 import com.metrolist.shared.constants.NatunePlayerShowNextUpHintKey
 import com.metrolist.shared.constants.NatunePlayerSliderStyleKey
 import com.metrolist.shared.constants.NatuneArtistSeparatorsKey
+import com.metrolist.shared.constants.NatuneAppleMusicAnimatedArtworkKey
+import com.metrolist.shared.constants.NatuneAppleMusicBackdropWanderKey
+import com.metrolist.shared.constants.NatuneAppleMusicPauseScaleKey
+import com.metrolist.shared.constants.NatuneAppleMusicSeekGrowKey
+import com.metrolist.shared.constants.NatuneAppleMusicTitleMarqueeKey
 import com.metrolist.shared.constants.NatuneFlamingoBackgroundEffectKey
 import com.metrolist.shared.constants.NatunePlayerVinylSpinKey
 import com.metrolist.shared.constants.NatuneSearchBarPositionKey
@@ -1511,6 +1516,12 @@ class Settings(
 
     /** Characters that split a combined artist credit ("A & B") into separate artists. */
     var artistSeparators by preference(NatuneArtistSeparatorsKey, ",;/&")
+
+    var natuneAppleMusicAnimatedArtwork by preference(NatuneAppleMusicAnimatedArtworkKey, true)
+    var natuneAppleMusicBackdropWander by preference(NatuneAppleMusicBackdropWanderKey, true)
+    var natuneAppleMusicPauseScale by preference(NatuneAppleMusicPauseScaleKey, true)
+    var natuneAppleMusicTitleMarquee by preference(NatuneAppleMusicTitleMarqueeKey, true)
+    var natuneAppleMusicSeekGrow by preference(NatuneAppleMusicSeekGrowKey, true)
     var natuneMiniPlayerBackgroundStyle by preference(
         NatuneMiniPlayerBackgroundStyleKey,
         NatuneMiniPlayerBackgroundStyle.LIQUID_GLASS,

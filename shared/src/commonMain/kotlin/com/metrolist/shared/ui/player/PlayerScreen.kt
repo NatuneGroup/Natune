@@ -3833,6 +3833,7 @@ fun PlayerScreen(
                             onNavigateToArtist = onNavigateToArtist,
                             onNavigateToAlbum = onNavigateToAlbum,
                             onAddToPlaylist = { currentSong?.let { addToPlaylist(listOf(it.toSongItem())) } },
+                            onNavigateToListenTogether = onNavigateToListenTogether,
                         )
                     }
 
