@@ -13,6 +13,7 @@
 package com.metrolist.shared.ui.natune.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -37,14 +39,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.action_download
+import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.natune_add
 import com.metrolist.shared.generated.resources.natune_done
+import com.metrolist.shared.generated.resources.natune_download
+import com.metrolist.shared.generated.resources.natune_offline
 import com.metrolist.shared.generated.resources.natune_play
 import com.metrolist.shared.generated.resources.natune_shuffle
 import com.metrolist.shared.generated.resources.play
+import com.metrolist.shared.generated.resources.remove_download
 import com.metrolist.shared.generated.resources.shuffle
+import com.metrolist.shared.ui.menu.MediaDownloadState
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -52,6 +61,7 @@ import org.jetbrains.compose.resources.stringResource
 private val ContentMaxWidth = 720.dp
 private val ActionSpacing = 12.dp
 private val SecondaryActionSize = 52.dp
+private val ExtraActionSize = 48.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -89,7 +99,8 @@ fun NatuneMediaDetailPrimaryActions(
                 shape = RoundedCornerShape(percent = 50),
                 colors = ButtonDefaults.buttonColors(containerColor = contentColor, contentColor = contrastingColor),
                 contentPadding = ButtonDefaults.contentPaddingFor(height, hasStartIcon = true),
-                modifier = Modifier.heightIn(min = height),
+                // Shrinks to the space the round buttons leave, so long translations do not overflow.
+                modifier = Modifier.weight(1f, fill = false).heightIn(min = height),
             ) {
                 Icon(painterResource(Res.drawable.natune_play), null, Modifier.size(ButtonDefaults.iconSizeFor(height)))
                 Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
@@ -121,8 +132,9 @@ private fun RoundAction(
     description: String,
     onClick: () -> Unit,
     colors: IconButtonColors,
+    size: Dp = SecondaryActionSize,
 ) {
-    FilledTonalIconButton(onClick = onClick, shape = CircleShape, colors = colors, modifier = Modifier.size(SecondaryActionSize)) {
+    FilledTonalIconButton(onClick = onClick, shape = CircleShape, colors = colors, modifier = Modifier.size(size)) {
         Icon(painterResource(icon), description, Modifier.size(22.dp))
     }
 }
@@ -144,5 +156,51 @@ fun NatuneMediaDetailIconAction(
                 containerColor = contentColor.copy(alpha = 0.16f),
                 contentColor = contentColor,
             ),
+        size = ExtraActionSize,
     )
+}
+
+/** What the header's download button shows and does. */
+class NatuneMediaDetailDownload(
+    val state: MediaDownloadState,
+    val progress: Float = 0f,
+    val onClick: () -> Unit,
+)
+
+@Composable
+fun NatuneMediaDetailDownloadAction(
+    download: NatuneMediaDetailDownload,
+    contentColor: Color,
+) {
+    if (download.state != MediaDownloadState.DOWNLOADING) {
+        val downloaded = download.state == MediaDownloadState.DOWNLOADED
+        NatuneMediaDetailIconAction(
+            icon = if (downloaded) Res.drawable.natune_offline else Res.drawable.natune_download,
+            description = stringResource(if (downloaded) Res.string.remove_download else Res.string.action_download),
+            contentColor = contentColor,
+            onClick = download.onClick,
+        )
+        return
+    }
+    FilledTonalIconButton(
+        onClick = download.onClick,
+        shape = CircleShape,
+        colors =
+            IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = contentColor.copy(alpha = 0.16f),
+                contentColor = contentColor,
+            ),
+        modifier = Modifier.size(ExtraActionSize),
+    ) {
+        Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(
+                progress = { download.progress },
+                modifier = Modifier.size(36.dp),
+                color = contentColor,
+                trackColor = contentColor.copy(alpha = 0.24f),
+                strokeWidth = 3.dp,
+            )
+            Icon(painterResource(Res.drawable.natune_download), stringResource(Res.string.cancel), Modifier.size(18.dp))
+        }
+    }
 }
