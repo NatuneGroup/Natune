@@ -90,31 +90,41 @@ const val REPEAT_MODE_ALL = 2
 
 /** Same duration as the play/pause glyph crossfade, so a spinner and the glyph under it change together. */
 object PlayerMotionSpecs {
-    const val FadeMillis = 160
-    const val ResponseDamping = 1f
-    const val ResponseStiffness = 900f
-    const val SettleDamping = .78f
-    const val SettleStiffness = 500f
-    const val TravelDamping = 1f
-    const val TravelStiffness = Spring.StiffnessMediumLow
-    const val BounceDamping = Spring.DampingRatioLowBouncy
-    const val BounceStiffness = Spring.StiffnessLow
-    const val PressScale = .92f
-    const val DragThumbScale = 1.4f
+    const val FADE_MILLIS = 160
+    const val RESPONSE_DAMPING = 1f
+    const val RESPONSE_STIFFNESS = 900f
+    const val SETTLE_DAMPING = .78f
+    const val SETTLE_STIFFNESS = 500f
+    const val TRAVEL_DAMPING = 1f
+    const val TRAVEL_STIFFNESS = Spring.StiffnessMediumLow
+    const val BOUNCE_DAMPING = Spring.DampingRatioLowBouncy
+    const val BOUNCE_STIFFNESS = Spring.StiffnessLow
+    const val PRESS_SCALE = .92f
+    const val DRAG_THUMB_SCALE = 1.4f
 
-    fun <T> response(): FiniteAnimationSpec<T> = spring(dampingRatio = ResponseDamping, stiffness = ResponseStiffness)
+    fun <T> response(): FiniteAnimationSpec<T> = spring(dampingRatio = RESPONSE_DAMPING, stiffness = RESPONSE_STIFFNESS)
 
-    fun <T> settle(): FiniteAnimationSpec<T> = spring(dampingRatio = SettleDamping, stiffness = SettleStiffness)
+    fun <T> settle(): FiniteAnimationSpec<T> = spring(dampingRatio = SETTLE_DAMPING, stiffness = SETTLE_STIFFNESS)
 
-    fun <T> travel(): FiniteAnimationSpec<T> = spring(dampingRatio = TravelDamping, stiffness = TravelStiffness)
+    fun <T> travel(): FiniteAnimationSpec<T> = spring(dampingRatio = TRAVEL_DAMPING, stiffness = TRAVEL_STIFFNESS)
 
-    fun <T> bounce(): FiniteAnimationSpec<T> = spring(dampingRatio = BounceDamping, stiffness = BounceStiffness)
+    fun <T> bounce(): FiniteAnimationSpec<T> = spring(dampingRatio = BOUNCE_DAMPING, stiffness = BOUNCE_STIFFNESS)
 }
 
 internal fun playerGlyphPlaying(icon: DrawableResource): Boolean? =
     when (icon) {
-        Res.drawable.natune_player_play, Res.drawable.natune_play, Res.drawable.natune_play_applemusic, Res.drawable.natune_spatialflow_ic_play -> false
-        Res.drawable.natune_player_pause, Res.drawable.natune_pause, Res.drawable.natune_pause_applemusic, Res.drawable.natune_spatialflow_ic_pause -> true
+        Res.drawable.natune_player_play,
+        Res.drawable.natune_play,
+        Res.drawable.natune_play_applemusic,
+        Res.drawable.natune_spatialflow_ic_play,
+        -> false
+
+        Res.drawable.natune_player_pause,
+        Res.drawable.natune_pause,
+        Res.drawable.natune_pause_applemusic,
+        Res.drawable.natune_spatialflow_ic_pause,
+        -> true
+
         else -> null
     }
 
@@ -186,7 +196,7 @@ fun PlayerLoadingCrossfade(
     val opacity =
         animateFloatAsState(
             if (loading) 0f else 1f,
-            if (motion) tween(PlayerMotionSpecs.FadeMillis) else snap(),
+            if (motion) tween(PlayerMotionSpecs.FADE_MILLIS) else snap(),
             label = "playerBufferingGlyph",
         )
     Box(contentAlignment = Alignment.Center) {
@@ -196,8 +206,8 @@ fun PlayerLoadingCrossfade(
         } else {
             AnimatedVisibility(
                 loading,
-                enter = fadeIn(tween(PlayerMotionSpecs.FadeMillis)),
-                exit = fadeOut(tween(PlayerMotionSpecs.FadeMillis)),
+                enter = fadeIn(tween(PlayerMotionSpecs.FADE_MILLIS)),
+                exit = fadeOut(tween(PlayerMotionSpecs.FADE_MILLIS)),
                 label = "playerBuffering",
             ) { spinner() }
         }
@@ -211,7 +221,7 @@ fun Modifier.playerPressFeedback(): Modifier =
         var pressed by remember { mutableStateOf(false) }
         val scale =
             animateFloatAsState(
-                if (pressed && motion) PlayerMotionSpecs.PressScale else 1f,
+                if (pressed && motion) PlayerMotionSpecs.PRESS_SCALE else 1f,
                 if (motion) PlayerMotionSpecs.response() else snap(),
                 label = "playerButtonPress",
             )
@@ -243,7 +253,7 @@ fun PlayerSeekThumb(
     val motion = natuneMotionEnabled()
     val scale =
         animateFloatAsState(
-            if (dragging) PlayerMotionSpecs.DragThumbScale else 0f,
+            if (dragging) PlayerMotionSpecs.DRAG_THUMB_SCALE else 0f,
             if (motion) PlayerMotionSpecs.response() else snap(),
             label = "playerSeekThumb",
         )
@@ -282,7 +292,13 @@ fun rememberPlayerButtonShape(
 ): Shape {
     val roundness =
         animateFloatAsState(
-            if (pressed && motion) .52f else if (playing) .64f else 1f,
+            if (pressed && motion) {
+                .52f
+            } else if (playing) {
+                .64f
+            } else {
+                1f
+            },
             if (motion) PlayerMotionSpecs.settle() else snap(),
             label = "playerControlShape",
         )
@@ -365,8 +381,16 @@ fun <T> PlayerMetadataTransition(
         contentAlignment = Alignment.TopStart,
         transitionSpec = {
             (
-                (fadeIn(tween(PlayerMotionSpecs.FadeMillis)) + slideInHorizontally(PlayerMotionSpecs.travel()) { direction * it / 8 }) togetherWith
-                    (fadeOut(tween(PlayerMotionSpecs.FadeMillis)) + slideOutHorizontally(PlayerMotionSpecs.travel()) { -direction * it / 8 })
+                (
+                    fadeIn(
+                        tween(PlayerMotionSpecs.FADE_MILLIS),
+                    ) + slideInHorizontally(PlayerMotionSpecs.travel()) { direction * it / 8 }
+                ) togetherWith
+                    (
+                        fadeOut(
+                            tween(PlayerMotionSpecs.FADE_MILLIS),
+                        ) + slideOutHorizontally(PlayerMotionSpecs.travel()) { -direction * it / 8 }
+                    )
             ).using(null)
         },
         label = "playerTrack",
@@ -477,8 +501,8 @@ class PlayerControlMotion internal constructor(
     private suspend fun animate(gesture: PlayerControlGesture) {
         coroutineScope {
             val s = springScale()
-            val settle = scaleAwareSpring<Float>(s, PlayerMotionSpecs.SettleDamping, PlayerMotionSpecs.SettleStiffness)
-            val quick = scaleAwareSpring<Float>(s, PlayerMotionSpecs.ResponseDamping, PlayerMotionSpecs.ResponseStiffness)
+            val settle = scaleAwareSpring<Float>(s, PlayerMotionSpecs.SETTLE_DAMPING, PlayerMotionSpecs.SETTLE_STIFFNESS)
+            val quick = scaleAwareSpring<Float>(s, PlayerMotionSpecs.RESPONSE_DAMPING, PlayerMotionSpecs.RESPONSE_STIFFNESS)
             // A gesture cancelled half way leaves its transform behind; settle whatever this one does not drive.
             if (gesture != PlayerControlGesture.Spin && rotation.value != 0f) {
                 launch {
@@ -496,7 +520,7 @@ class PlayerControlMotion internal constructor(
                         rotation.snapTo(0f)
                         rotation.animateTo(
                             360f,
-                            scaleAwareSpring(s, PlayerMotionSpecs.BounceDamping, PlayerMotionSpecs.BounceStiffness),
+                            scaleAwareSpring(s, PlayerMotionSpecs.BOUNCE_DAMPING, PlayerMotionSpecs.BOUNCE_STIFFNESS),
                         )
                         rotation.snapTo(0f)
                     }
@@ -604,9 +628,17 @@ private fun <T> PlayerTransportCrossfade(
 ) {
     val held = remember { TransportGlyphMemory(glyph) }
     SideEffect { if (replay) held.replay = glyph else held.normal = glyph }
-    Crossfade(replay, modifier, animationSpec = tween(PlayerMotionSpecs.FadeMillis), label = "playerTransportGlyph") { showingReplay ->
+    Crossfade(replay, modifier, animationSpec = tween(PlayerMotionSpecs.FADE_MILLIS), label = "playerTransportGlyph") { showingReplay ->
         Box(contentAlignment = Alignment.Center) {
-            content(if (showingReplay == replay) glyph else if (showingReplay) held.replay else held.normal)
+            content(
+                if (showingReplay == replay) {
+                    glyph
+                } else if (showingReplay) {
+                    held.replay
+                } else {
+                    held.normal
+                },
+            )
         }
     }
 }
@@ -635,7 +667,7 @@ fun <T> PlayerControlCrossfade(
         Crossfade(
             targetState = targetState,
             modifier = modifier,
-            animationSpec = tween(durationMillis = PlayerMotionSpecs.FadeMillis),
+            animationSpec = tween(durationMillis = PlayerMotionSpecs.FADE_MILLIS),
             label = "playerControlGlyph",
         ) {
             Box(contentAlignment = Alignment.Center) { content(it) }
