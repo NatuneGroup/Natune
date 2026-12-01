@@ -178,6 +178,7 @@ enum class MiniPlayerType {
     MODERN,
     VINTAGE,
     EXPRESSIVE,
+    NATUNE,
 }
 
 enum class DensityScale(

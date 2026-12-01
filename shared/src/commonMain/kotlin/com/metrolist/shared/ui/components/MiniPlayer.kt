@@ -101,6 +101,8 @@ import com.metrolist.shared.ui.design.expressive.components.ExpressiveMiniPlayer
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.natune.player.NatuneMiniPlayerBackground
+import com.metrolist.shared.ui.natune.player.NatuneMiniPlayerContent
+import com.metrolist.shared.ui.natune.player.rememberNatuneMiniPlayerColors
 import com.metrolist.shared.ui.theme.getGradientColors
 import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
 import com.metrolist.shared.ui.utils.artworkBlur
@@ -169,7 +171,8 @@ fun MiniPlayer(
         )
         return
     }
-    val isModern = Settings.shared.miniPlayerType == MiniPlayerType.MODERN
+    val isNatuneMiniPlayer = Settings.shared.miniPlayerType == MiniPlayerType.NATUNE
+    val isModern = Settings.shared.miniPlayerType == MiniPlayerType.MODERN || isNatuneMiniPlayer
     val isVideoSong = song.isVideoSong
     val cornerRadius = if (isModern) modernMiniPlayerHeight(LocalDensity.current) / 2 else 16.dp
 
@@ -298,7 +301,25 @@ fun MiniPlayer(
                 )
             }
 
-            if (isModern) {
+            if (isNatuneMiniPlayer) {
+                NatuneMiniPlayerContent(
+                    title = song.title,
+                    artists = song.artists.joinToString { it.displayName },
+                    artworkUrl = song.previewThumbnailUrl,
+                    isPlaying = isPlaying,
+                    isLoading = isLoading && active,
+                    progress = { if (durationMs > 0L) (positionMs().toFloat() / durationMs).coerceIn(0f, 1f) else 0f },
+                    canSkipPrevious = canSkipPrevious,
+                    canSkipNext = canSkipNext,
+                    onPrevious = onSkipPrevious,
+                    onPlayPause = {
+                        haptics.toggle(!isPlaying)
+                        onTogglePlay()
+                    },
+                    onNext = onSkipNext,
+                    colors = rememberNatuneMiniPlayerColors(onArtwork = useSolidBlack || useBlur || useGradient || useNatuneBackground),
+                )
+            } else if (isModern) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier =
