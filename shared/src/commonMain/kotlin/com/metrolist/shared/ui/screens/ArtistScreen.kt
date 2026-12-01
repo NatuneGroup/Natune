@@ -170,6 +170,7 @@ import com.metrolist.shared.ui.components.ListItemTitle
 import com.metrolist.shared.ui.components.LocalDownloadedSongIds
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.SectionTitle
+import com.metrolist.shared.ui.components.SongListItem
 import com.metrolist.shared.ui.components.SubscribeConfetti
 import com.metrolist.shared.ui.components.VideoShelf
 import com.metrolist.shared.ui.components.YTGridItem
@@ -1647,6 +1648,18 @@ private fun ArtistSongRows(
                             onClick = { onItemClick(song) },
                             onLikeClick = onLikeSong?.let { onLike -> { onLike(song) } },
                             onMenuClick = { onItemLongClick(song) },
+                        )
+                    } else if (song != null && !isSpacious) {
+                        SongListItem(
+                            song = song,
+                            onClick = { onItemClick(song) },
+                            onShowMenu = { onItemLongClick(song) },
+                            isCurrent = song.id == currentSongId,
+                            isPlaying = isPlaying && song.id == currentSongId,
+                            isDownloaded = song.id in LocalDownloadedSongIds.current,
+                            clickableMetadata = false,
+                            showThumbnail = true,
+                            natuneStyle = true,
                         )
                     } else {
                         YTListItem(

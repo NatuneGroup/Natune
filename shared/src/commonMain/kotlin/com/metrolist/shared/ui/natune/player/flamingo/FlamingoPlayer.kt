@@ -43,6 +43,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -54,8 +55,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,11 +66,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -106,6 +113,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -364,6 +372,7 @@ fun FlamingoPlayerContent(
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val boxMaxHeight = maxHeight
+            val landscape = maxWidth > maxHeight
             // A floating pop-up is "portrait" yet only a few hundred dp tall: split its box.
             val stages = PlayerWindowLayout.stackedStages(boxMaxHeight.value)
             Box(modifier = Modifier.fillMaxSize()) {
@@ -387,7 +396,7 @@ fun FlamingoPlayerContent(
                         )
                     }
 
-                    if (!videoShowing && canvasVisualActive) {
+                    if (!videoShowing && canvasVisualActive && !landscape) {
                         val stageFraction = sharpStageHeight?.let { (it / boxMaxHeight).coerceIn(0.1f, 1f) } ?: 0.55f
                         val frostFraction = (1f - FLAMINGO_SHARP_STAGE_FADE_START * stageFraction).coerceIn(0.2f, 1f)
 
@@ -479,102 +488,104 @@ fun FlamingoPlayerContent(
                 }
             }
 
-            SharedTransitionLayout {
-                pageMorphTransition.AnimatedContent(
-                    transitionSpec = {
-                        fadeIn(tween(durationMillis = 600, easing = FastOutSlowInEasing)) togetherWith
-                            fadeOut(tween(durationMillis = 600, easing = FastOutSlowInEasing))
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                ) { page ->
-                    val pageBoundsScope = this@AnimatedContent
-                    val albumSharedBounds =
-                        Modifier.sharedBounds(
-                            sharedContentState = rememberSharedContentState(key = SHARE_ALBUM_KEY),
-                            animatedVisibilityScope = pageBoundsScope,
-                            clipInOverlayDuringTransition = OverlayClip(albumOverlayShape),
-                            boundsTransform =
-                                BoundsTransform { _, _ ->
-                                    spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
-                                },
-                        )
-                    when (page) {
-                        FlamingoPage.ALBUM -> {
-                            Box(Modifier.fillMaxSize()) {
-                                Column(Modifier.fillMaxSize().clickable(enabled = false, onClick = {})) {
-                                    Column(Modifier.padding(top = topInset + 22.dp).fillMaxHeight(stages.artworkFraction)) {
-                                        FlamingoAlbum(
-                                            modifier = albumSharedBounds,
-                                            artworkUrl = artworkUrl,
-                                            isPlaying = { isPlayingStatusLambda.value },
-                                            canvasActive = canvasVisualActive,
-                                            videoShowing = videoShowing,
-                                            overlayArtworkReveal = overlayArtworkReveal,
-                                        )
-                                        AnimatedContent(
-                                            targetState = mediaMetadata,
-                                            transitionSpec = { fadeIn() togetherWith fadeOut() },
-                                            modifier =
-                                                Modifier
-                                                    .padding(horizontal = 32.dp)
-                                                    .onGloballyPositioned { coords -> titleTopInRootY = coords.positionInRoot().y },
-                                        ) { metadata ->
-                                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                                Column(Modifier.fillMaxWidth().weight(1f).padding(end = 15.dp)) {
-                                                    MarqueeText(
-                                                        text = metadata.title,
-                                                        fontSize = 19.5.sp,
-                                                        fontWeight = FontWeight.Medium,
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                    )
-                                                    MarqueeText(
-                                                        text = metadata.artists.joinToString(", ") { it.name },
-                                                        fontSize = 18.5.sp,
-                                                        color = Color.White.copy(alpha = 0.35f),
-                                                        modifier =
-                                                            Modifier
-                                                                .fillMaxWidth()
-                                                                .overlayEffect()
-                                                                .clickable(
-                                                                    interactionSource = remember { MutableInteractionSource() },
-                                                                    indication = null,
-                                                                    onClick = {
-                                                                        FlamingoHaptics.click(haptics)
-                                                                        artistPickerOpen = true
-                                                                    },
-                                                                ),
+            if (!landscape) {
+                SharedTransitionLayout {
+                    pageMorphTransition.AnimatedContent(
+                        transitionSpec = {
+                            fadeIn(tween(durationMillis = 600, easing = FastOutSlowInEasing)) togetherWith
+                                fadeOut(tween(durationMillis = 600, easing = FastOutSlowInEasing))
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    ) { page ->
+                        val pageBoundsScope = this@AnimatedContent
+                        val albumSharedBounds =
+                            Modifier.sharedBounds(
+                                sharedContentState = rememberSharedContentState(key = SHARE_ALBUM_KEY),
+                                animatedVisibilityScope = pageBoundsScope,
+                                clipInOverlayDuringTransition = OverlayClip(albumOverlayShape),
+                                boundsTransform =
+                                    BoundsTransform { _, _ ->
+                                        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+                                    },
+                            )
+                        when (page) {
+                            FlamingoPage.ALBUM -> {
+                                Box(Modifier.fillMaxSize()) {
+                                    Column(Modifier.fillMaxSize().clickable(enabled = false, onClick = {})) {
+                                        Column(Modifier.padding(top = topInset + 22.dp).fillMaxHeight(stages.artworkFraction)) {
+                                            FlamingoAlbum(
+                                                modifier = albumSharedBounds,
+                                                artworkUrl = artworkUrl,
+                                                isPlaying = { isPlayingStatusLambda.value },
+                                                canvasActive = canvasVisualActive,
+                                                videoShowing = videoShowing,
+                                                overlayArtworkReveal = overlayArtworkReveal,
+                                            )
+                                            AnimatedContent(
+                                                targetState = mediaMetadata,
+                                                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                                                modifier =
+                                                    Modifier
+                                                        .padding(horizontal = 32.dp)
+                                                        .onGloballyPositioned { coords -> titleTopInRootY = coords.positionInRoot().y },
+                                            ) { metadata ->
+                                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                                    Column(Modifier.fillMaxWidth().weight(1f).padding(end = 15.dp)) {
+                                                        MarqueeText(
+                                                            text = metadata.title,
+                                                            fontSize = 19.5.sp,
+                                                            fontWeight = FontWeight.Medium,
+                                                            modifier = Modifier.fillMaxWidth(),
+                                                        )
+                                                        MarqueeText(
+                                                            text = metadata.artists.joinToString(", ") { it.name },
+                                                            fontSize = 18.5.sp,
+                                                            color = Color.White.copy(alpha = 0.35f),
+                                                            modifier =
+                                                                Modifier
+                                                                    .fillMaxWidth()
+                                                                    .overlayEffect()
+                                                                    .clickable(
+                                                                        interactionSource = remember { MutableInteractionSource() },
+                                                                        indication = null,
+                                                                        onClick = {
+                                                                            FlamingoHaptics.click(haptics)
+                                                                            artistPickerOpen = true
+                                                                        },
+                                                                    ),
+                                                        )
+                                                    }
+                                                    FlamingoActionButtonsRow(
+                                                        currentSongLiked = scope.isLiked,
+                                                        onLikeClick = actions.toggleLike,
+                                                        onMoreClick = actions.showMenu,
                                                     )
                                                 }
-                                                FlamingoActionButtonsRow(
-                                                    currentSongLiked = scope.isLiked,
-                                                    onLikeClick = actions.toggleLike,
-                                                    onMoreClick = actions.showMenu,
-                                                )
                                             }
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        else -> {
-                            Column(
-                                Modifier
-                                    .fillMaxSize()
-                                    .padding(top = topInset + 22.dp)
-                                    .clickable(enabled = false, onClick = {}),
-                            ) {
-                                FlamingoPlayingBar(
-                                    modifier = albumSharedBounds,
-                                    artworkUrl = artworkUrl,
-                                    mediaMetadata = mediaMetadata,
-                                    currentSongLiked = scope.isLiked,
-                                    onLikeClick = actions.toggleLike,
-                                    onAlbumClick = { nowPage = FlamingoPage.ALBUM },
-                                    onMoreClick = actions.showMenu,
-                                    onArtworkSlotPositioned = { canvasFlightSlotRect = it },
-                                    onArtistClick = { artistPickerOpen = true },
-                                )
+                            else -> {
+                                Column(
+                                    Modifier
+                                        .fillMaxSize()
+                                        .padding(top = topInset + 22.dp)
+                                        .clickable(enabled = false, onClick = {}),
+                                ) {
+                                    FlamingoPlayingBar(
+                                        modifier = albumSharedBounds,
+                                        artworkUrl = artworkUrl,
+                                        mediaMetadata = mediaMetadata,
+                                        currentSongLiked = scope.isLiked,
+                                        onLikeClick = actions.toggleLike,
+                                        onAlbumClick = { nowPage = FlamingoPage.ALBUM },
+                                        onMoreClick = actions.showMenu,
+                                        onArtworkSlotPositioned = { canvasFlightSlotRect = it },
+                                        onArtistClick = { artistPickerOpen = true },
+                                    )
+                                }
                             }
                         }
                     }
@@ -592,57 +603,77 @@ fun FlamingoPlayerContent(
                 }
             }
 
-            AnimatedVisibility(
-                visible = nowPage == FlamingoPage.PLAYING_LIST,
-                enter = fadeIn(tween(ANIM_DURATION_MILLIS)),
-                exit = fadeOut(tween(ANIM_DURATION_MILLIS)),
-                modifier = Modifier.fillMaxSize().padding(top = topInset + 114.dp),
-            ) {
-                Column(Modifier.fillMaxSize().clickable(enabled = false, onClick = {})) {
-                    FlamingoPlayingList(
-                        scope = scope,
-                        bottomOverlayPx = { controlsOverlayHeightPx },
-                        onControlsPoke = {
-                            if (!showControlLambda.value) showControl.value = true
-                            lastClickTime.longValue = clock.elapsedNow().inWholeMilliseconds
-                        },
-                    )
+            if (landscape) {
+                FlamingoLandscape(
+                    scope = scope,
+                    queueOpen = nowPage == FlamingoPage.PLAYING_LIST,
+                    videoShowing = videoShowing,
+                    showVolumeBar = showVolumeBar,
+                    availableHeight = boxMaxHeight,
+                    nowPage = { nowPageLambda.value },
+                    onPlaylist = {
+                        nowPage =
+                            if (nowPageLambda.value == FlamingoPage.PLAYING_LIST) FlamingoPage.ALBUM else FlamingoPage.PLAYING_LIST
+                    },
+                    onArtistClick = { artistPickerOpen = true },
+                    modifier = Modifier.padding(top = topInset + 28.dp),
+                )
+            } else {
+                AnimatedVisibility(
+                    visible = nowPage == FlamingoPage.PLAYING_LIST,
+                    enter = fadeIn(tween(ANIM_DURATION_MILLIS)),
+                    exit = fadeOut(tween(ANIM_DURATION_MILLIS)),
+                    modifier = Modifier.fillMaxSize().padding(top = topInset + 114.dp),
+                ) {
+                    Column(Modifier.fillMaxSize().clickable(enabled = false, onClick = {})) {
+                        FlamingoPlayingList(
+                            scope = scope,
+                            bottomOverlayPx = { controlsOverlayHeightPx },
+                            onControlsPoke = {
+                                if (!showControlLambda.value) showControl.value = true
+                                lastClickTime.longValue = clock.elapsedNow().inWholeMilliseconds
+                            },
+                        )
+                    }
                 }
-            }
 
-            Column(Modifier.fillMaxSize().padding(top = topInset), verticalArrangement = Arrangement.Bottom) {
-                Box(Modifier.fillMaxHeight(stages.controlsFraction).fillMaxWidth()) {
-                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
-                        AnimatedVisibility(
-                            visible = showControl.value,
-                            modifier = Modifier.onGloballyPositioned { coords -> controlsOverlayHeightPx = coords.size.height.toFloat() },
-                            enter = fadeIn() + expandVertically(expandFrom = Alignment.Top, initialHeight = { (it / 1.4).toInt() }),
-                            exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top, targetHeight = { (it / 1.4).toInt() }),
-                        ) {
-                            FlamingoPlayerControl(
-                                scope = scope,
-                                showVolumeBar = showVolumeBar,
-                                nowPage = { nowPageLambda.value },
-                                // Lyrics open the shared lyrics page every other style uses.
-                                onLyrics = actions.toggleLyrics,
-                                onPlaylist = {
-                                    nowPage =
-                                        if (nowPageLambda.value ==
-                                            FlamingoPage.PLAYING_LIST
-                                        ) {
-                                            FlamingoPage.ALBUM
-                                        } else {
-                                            FlamingoPage.PLAYING_LIST
-                                        }
-                                },
-                                onSlider = {
-                                    showControl.value = true
-                                    lastClickTime.longValue = clock.elapsedNow().inWholeMilliseconds
-                                },
-                                onQualityClick = actions.showSongDetails,
-                                availableHeight = boxMaxHeight,
-                                modifier = Modifier.padding(top = stages.topGap),
-                            )
+                Column(Modifier.fillMaxSize().padding(top = topInset), verticalArrangement = Arrangement.Bottom) {
+                    Box(Modifier.fillMaxHeight(stages.controlsFraction).fillMaxWidth()) {
+                        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
+                            AnimatedVisibility(
+                                visible = showControl.value,
+                                modifier =
+                                    Modifier.onGloballyPositioned { coords ->
+                                        controlsOverlayHeightPx = coords.size.height.toFloat()
+                                    },
+                                enter = fadeIn() + expandVertically(expandFrom = Alignment.Top, initialHeight = { (it / 1.4).toInt() }),
+                                exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top, targetHeight = { (it / 1.4).toInt() }),
+                            ) {
+                                FlamingoPlayerControl(
+                                    scope = scope,
+                                    showVolumeBar = showVolumeBar,
+                                    nowPage = { nowPageLambda.value },
+                                    // Lyrics open the shared lyrics page every other style uses.
+                                    onLyrics = actions.toggleLyrics,
+                                    onPlaylist = {
+                                        nowPage =
+                                            if (nowPageLambda.value ==
+                                                FlamingoPage.PLAYING_LIST
+                                            ) {
+                                                FlamingoPage.ALBUM
+                                            } else {
+                                                FlamingoPage.PLAYING_LIST
+                                            }
+                                    },
+                                    onSlider = {
+                                        showControl.value = true
+                                        lastClickTime.longValue = clock.elapsedNow().inWholeMilliseconds
+                                    },
+                                    onQualityClick = actions.showSongDetails,
+                                    availableHeight = boxMaxHeight,
+                                    modifier = Modifier.padding(top = stages.topGap),
+                                )
+                            }
                         }
                     }
                 }
@@ -818,6 +849,165 @@ private fun FlamingoArtistPickerSheet(
             }
         }
     }
+}
+
+/**
+ * Flamingo's landscape layout: the cover on the left, the title and controls on the right. The queue
+ * replaces the cover, so it never covers the controls that close it.
+ */
+@Composable
+private fun FlamingoLandscape(
+    scope: NatunePlayerScope,
+    queueOpen: Boolean,
+    videoShowing: Boolean,
+    showVolumeBar: Boolean,
+    availableHeight: Dp,
+    nowPage: () -> String,
+    onPlaylist: () -> Unit,
+    onArtistClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val actions = scope.actions
+    val haptics = rememberMetrolistHaptics()
+    val skipActions = rememberUpdatedState(actions)
+    val swipe =
+        if (LocalPlayerPresentation.current.swipeArtwork) {
+            Modifier.pointerInput(Unit) {
+                val threshold = 72.dp.toPx()
+                var dragged = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { dragged = 0f },
+                    onDragEnd = {
+                        if (dragged <= -threshold) {
+                            skipActions.value.skipToNext()
+                        } else if (dragged >= threshold) {
+                            skipActions.value.skipToPrevious()
+                        }
+                    },
+                ) { change, amount ->
+                    change.consume()
+                    dragged += amount
+                }
+            }
+        } else {
+            Modifier
+        }
+    Row(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .windowInsetsPadding(
+                    WindowInsets.systemBars
+                        .union(WindowInsets.displayCutout)
+                        .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                ),
+    ) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+            if (queueOpen) {
+                FlamingoPlayingList(scope = scope, bottomOverlayPx = { 0f }, onControlsPoke = {})
+            } else if (videoShowing) {
+                LocalPlayerPlatform.current.MusicVideoSurface(
+                    modifier =
+                        Modifier
+                            .padding(16.dp)
+                            .fillMaxWidth()
+                            .aspectRatio(16f / 9f)
+                            .clip(RoundedCornerShape(16.dp)),
+                    cornerRadius = 16.dp,
+                    fillContainer = true,
+                    showControls = false,
+                    useSurfaceView = false,
+                    onFullscreenClick = null,
+                    onPiPClick = null,
+                )
+            } else {
+                val available = (maxWidth - 96.dp).coerceAtLeast(0.dp)
+                val coverSize = available.coerceAtMost(maxHeight * 0.68f).coerceAtLeast(minOf(220.dp, available, maxHeight))
+                Box(Modifier.fillMaxSize().then(swipe), contentAlignment = Alignment.Center) {
+                    FlamingoLandscapeCover(scope.artworkUrl, scope.isPlaying, coverSize)
+                }
+            }
+        }
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Bottom) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    MarqueeText(
+                        text = scope.title,
+                        fontSize = 19.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    MarqueeText(
+                        text = scope.artistNames,
+                        fontSize = 18.5.sp,
+                        color = Color.White.copy(alpha = 0.35f),
+                        modifier =
+                            Modifier.fillMaxWidth().overlayEffect().clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = {
+                                    FlamingoHaptics.click(haptics)
+                                    onArtistClick()
+                                },
+                            ),
+                    )
+                }
+                FlamingoActionButtonsRow(
+                    currentSongLiked = scope.isLiked,
+                    onLikeClick = actions.toggleLike,
+                    onMoreClick = actions.showMenu,
+                )
+            }
+            FlamingoPlayerControl(
+                scope = scope,
+                showVolumeBar = showVolumeBar,
+                nowPage = nowPage,
+                onLyrics = actions.toggleLyrics,
+                onPlaylist = onPlaylist,
+                onSlider = {},
+                onQualityClick = actions.showSongDetails,
+                availableHeight = availableHeight,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun FlamingoLandscapeCover(
+    artworkUrl: String?,
+    isPlaying: Boolean,
+    size: Dp,
+) {
+    val presentation = LocalPlayerPresentation.current
+    val springSpec: AnimationSpec<Float> = remember { SpringSpec(stiffness = 300f, dampingRatio = 1f, visibilityThreshold = 0.001f) }
+    val tweenSpec: AnimationSpec<Float> = remember { TweenSpec(durationMillis = 350, easing = EaseOutQuart) }
+    val scale by animateFloatAsState(
+        targetValue = if (isPlaying) 0f else 1f,
+        animationSpec =
+            when {
+                LocalAnimationsDisabled.current -> snap()
+                isPlaying -> springSpec
+                else -> tweenSpec
+            },
+        visibilityThreshold = 0.001f,
+    )
+    val inset = (7 + (27 * scale)).dp
+    ShadowImageWithCache(
+        dataLambda = { artworkUrl },
+        contentDescription = null,
+        modifier =
+            Modifier
+                .size(size)
+                .ordinarySleeve(presentation.hideSleeve)
+                .graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha }
+                .padding(start = inset, end = inset, bottom = inset),
+        cornerRadius = presentation.radius(8.dp),
+        shadowOverlay = true,
+    )
 }
 
 @Composable
