@@ -79,7 +79,7 @@ internal fun mappedNatunePreferences(read: (String) -> Any?): Map<String, Any> =
         choice("playerBackgroundStyle", NatunePlayerBackgroundStyleKey, NatunePlayerBackgroundStyle.entries)
         choice("miniPlayerBackgroundStyle", NatuneMiniPlayerBackgroundStyleKey, NatuneMiniPlayerBackgroundStyle.entries)
         choice("sliderStyle", NatunePlayerSliderStyleKey, NatuneSliderStyle.entries, mapOf("Standard" to "DEFAULT", "Wavy" to "SQUIGGLY"))
-        choice("lyricsMode", NatuneLyricsRendererStyleKey, NatuneLyricsRendererStyle.entries, mapOf("SPOTIFY" to "ALTERNATE_SPOTIFY"))
+        choice("lyricsMode", NatuneLyricsRendererStyleKey, NatuneLyricsRendererStyle.entries)
         flag("apple_music_experience", NatuneAppleMusicExperienceKey)
         flag("apple_music_menus", NatuneAppleMusicMenusKey)
         flag("apple_music_search_bar", NatuneAppleMusicSearchBarKey)
