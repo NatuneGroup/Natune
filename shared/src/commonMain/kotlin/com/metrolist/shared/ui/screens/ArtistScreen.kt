@@ -74,6 +74,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -460,6 +461,9 @@ private fun ArtistScreenContent(
         val widthBreakpoint = maxWidth.widthBreakpoint
         val isWide = widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED
         val isMedium = widthBreakpoint == AdaptiveWidthBreakpoint.MEDIUM
+        // On phones the description sits under the header, as in Natune, and the About card leaves it out.
+        val phoneDescription =
+            description?.takeIf { it.isNotBlank() && !isPlaceholder && !isWide && !isMedium && onAboutClick != null }
         // Phones show the whole square profile picture; wider layouts keep the banner strip.
         val squareHeader = !isWide && !isMedium
         val headerImageHeight =
@@ -549,6 +553,10 @@ private fun ArtistScreenContent(
                 )
             }
 
+            if (phoneDescription != null) {
+                item(key = "artist_description", contentType = "description") { NatuneArtistDescription(phoneDescription) }
+            }
+
             if (isPlaceholder) {
                 item(key = "artist_loading_sections", contentType = "loading") {
                     ArtistLoadingSections(isWide, isMedium)
@@ -584,7 +592,7 @@ private fun ArtistScreenContent(
                                 item(key = "artist_about", contentType = "about") {
                                     ArtistAboutCard(
                                         artist = artist,
-                                        description = description,
+                                        description = description.takeIf { phoneDescription == null },
                                         imageUrl = aboutImageUrl,
                                         isWide = isWide,
                                         descriptionLines = if (isWide || isMedium) 2 else 4,
@@ -1810,6 +1818,25 @@ private fun artistCardModifier(isWide: Boolean): Modifier =
     } else {
         Modifier.fillMaxWidth().padding(horizontal = 16.dp)
     }
+
+/** The artist's description: three lines until it is tapped. */
+@Composable
+private fun NatuneArtistDescription(description: String) {
+    var expanded by rememberSaveable(description) { mutableStateOf(false) }
+    Text(
+        text = description,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        maxLines = if (expanded) Int.MAX_VALUE else 3,
+        overflow = TextOverflow.Ellipsis,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable { expanded = !expanded }
+                .padding(horizontal = 24.dp, vertical = 12.dp),
+    )
+}
 
 @Composable
 private fun ArtistAboutCard(
