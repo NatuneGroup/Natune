@@ -300,7 +300,8 @@ fun <T> SukisuNavigationBar(
         ShortNavigationBarItemDefaults.colors(
             selectedIndicatorColor = Color.Transparent,
             selectedIconColor = glassSelectedColor,
-            selectedTextColor = glassSelectedColor,
+            selectedTextColorTopIconPosition = glassSelectedColor,
+            selectedTextColorStartIconPosition = glassSelectedColor,
             unselectedIconColor = glassUnselectedColor,
             unselectedTextColor = glassUnselectedColor,
         )
@@ -309,7 +310,8 @@ fun <T> SukisuNavigationBar(
         ShortNavigationBarItemDefaults.colors(
             selectedIndicatorColor = Color.Transparent,
             selectedIconColor = Color.Transparent,
-            selectedTextColor = Color.Transparent,
+            selectedTextColorTopIconPosition = Color.Transparent,
+            selectedTextColorStartIconPosition = Color.Transparent,
             unselectedIconColor = Color.Transparent,
             unselectedTextColor = Color.Transparent,
         )
@@ -319,7 +321,8 @@ fun <T> SukisuNavigationBar(
         ShortNavigationBarItemDefaults.colors(
             selectedIndicatorColor = Color.Transparent,
             selectedIconColor = accentColor,
-            selectedTextColor = accentColor,
+            selectedTextColorTopIconPosition = accentColor,
+            selectedTextColorStartIconPosition = accentColor,
             unselectedIconColor = accentColor,
             unselectedTextColor = accentColor,
             disabledIconColor = accentColor,
