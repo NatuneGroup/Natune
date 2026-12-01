@@ -227,6 +227,7 @@ import com.metrolist.shared.constants.NatuneAppleMusicAnimatedArtworkKey
 import com.metrolist.shared.constants.NatuneAppleMusicBackdropWanderKey
 import com.metrolist.shared.constants.NatuneAppleMusicPauseScaleKey
 import com.metrolist.shared.constants.NatuneAppleMusicSeekGrowKey
+import com.metrolist.shared.constants.NatuneTikTokMainLyricsKey
 import com.metrolist.shared.constants.NatuneAppleMusicTitleMarqueeKey
 import com.metrolist.shared.constants.NatuneFlamingoBackgroundEffectKey
 import com.metrolist.shared.constants.NatunePlayerVinylSpinKey
@@ -1208,6 +1209,7 @@ class Settings(
     var natuneAppleMusicPauseScale by preference(NatuneAppleMusicPauseScaleKey, true)
     var natuneAppleMusicTitleMarquee by preference(NatuneAppleMusicTitleMarqueeKey, true)
     var natuneAppleMusicSeekGrow by preference(NatuneAppleMusicSeekGrowKey, true)
+    var natuneTikTokMainLyrics by preference(NatuneTikTokMainLyricsKey, false)
     var natuneMiniPlayerBackgroundStyle by preference(
         NatuneMiniPlayerBackgroundStyleKey,
         NatuneMiniPlayerBackgroundStyle.LIQUID_GLASS,

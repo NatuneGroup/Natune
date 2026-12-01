@@ -249,6 +249,7 @@ import com.metrolist.shared.ui.components.vintageOnButtonColor
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.natune.kit.NatuneSection
 import com.metrolist.shared.ui.natune.player.NatunePlayerHost
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.blockInput
@@ -798,6 +799,8 @@ fun PlayerScreen(
     onClose: () -> Unit = {},
     onNavigateToAlbum: (String) -> Unit = {},
     onNavigateToArtist: (String) -> Unit = {},
+    onNavigateToSection: ((NatuneSection) -> Unit)? = null,
+    currentSection: NatuneSection? = null,
     onNavigateToListenTogether: () -> Unit = {},
     onNavigateToIntegrations: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -3173,6 +3176,8 @@ fun PlayerScreen(
                             onNavigateToAlbum = onNavigateToAlbum,
                             onAddToPlaylist = { currentSong?.let { addToPlaylist(listOf(it.toSongItem())) } },
                             onNavigateToListenTogether = onNavigateToListenTogether,
+                            onNavigateToSection = onNavigateToSection,
+                            currentSection = currentSection,
                         )
                     }
 

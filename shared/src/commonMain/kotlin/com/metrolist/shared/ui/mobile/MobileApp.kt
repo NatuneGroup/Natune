@@ -201,6 +201,7 @@ import com.metrolist.shared.state.rememberArtistSubscription
 import com.metrolist.shared.state.toggleArtistSubscription
 import com.metrolist.shared.storage.isAvailableCachedAudio
 import com.metrolist.shared.storage.isAvailableDownload
+import com.metrolist.shared.ui.natune.kit.NatuneSection
 import com.metrolist.shared.ui.TokenLoginScreen
 import com.metrolist.shared.ui.YouTubeSyncSnackbar
 import com.metrolist.shared.ui.components.AccountPopupDialog
@@ -2198,6 +2199,22 @@ fun MobileApp(
                                 viewModel = playerViewModel,
                                 bottomSheetState = sheetState,
                                 onClose = { setPlayerVisible(false) },
+                                currentSection =
+                                    when (selectedTab) {
+                                        MobileRoute.Home -> NatuneSection.HOME
+                                        MobileRoute.Library -> NatuneSection.LIBRARY
+                                        MobileRoute.Search -> NatuneSection.SEARCH
+                                        else -> null
+                                    },
+                                onNavigateToSection = { section ->
+                                    selectTab(
+                                        when (section) {
+                                            NatuneSection.HOME -> MobileRoute.Home
+                                            NatuneSection.LIBRARY -> MobileRoute.Library
+                                            NatuneSection.SEARCH -> MobileRoute.Search
+                                        },
+                                    )
+                                },
                                 onNavigateToListenTogether = {
                                     showPlayer = false
                                     open(MobileRoute.ListenTogether())
