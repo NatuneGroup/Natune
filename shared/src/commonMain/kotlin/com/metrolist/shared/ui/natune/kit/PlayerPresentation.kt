@@ -21,6 +21,7 @@ data class PlayerPresentation(
     val sleeveRadius: Float? = null,
     val swipeArtwork: Boolean = true,
     val showCodec: Boolean = true,
+    val swipeUpToOpenQueue: Boolean = true,
     val showVolume: Boolean = true,
 ) {
     fun radius(native: Dp): Dp = sleeveRadius?.takeIf { it.isFinite() }?.coerceIn(0f, 64f)?.dp ?: native

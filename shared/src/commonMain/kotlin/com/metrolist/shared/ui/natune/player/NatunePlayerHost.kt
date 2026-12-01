@@ -30,6 +30,7 @@ import com.metrolist.shared.playback.PlaybackSeekSource
 import com.metrolist.shared.settings.NatunePlayerBackgroundStyle
 import com.metrolist.shared.settings.NatunePlayerDesignStyle
 import com.metrolist.shared.settings.NatuneSliderStyle
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.natune.kit.LocalPlayerPresentation
 import com.metrolist.shared.ui.natune.kit.NatunePlayerHostActions
 import com.metrolist.shared.ui.natune.kit.NatunePlayerScope
@@ -263,6 +264,8 @@ fun NatunePlayerHost(
                     sharedBackground = style !in SelfBackdropStyles,
                     sleeveRadius = artworkCornerRadiusDp,
                     swipeArtwork = artworkSwipeEnabled,
+                    showCodec = Settings.shared.showCodecOnPlayer,
+                    swipeUpToOpenQueue = Settings.shared.swipeUpToOpenQueue,
                 ),
         ) {
             Box(modifier = modifier.fillMaxSize()) {

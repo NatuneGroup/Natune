@@ -3155,6 +3155,9 @@
     <!-- Translators: Imperative action label for disable load more when repeat all in the settings. -->
     <!-- Translators: Supporting text beneath the disable load more when repeat all option in the settings. -->
     <!-- Translators: Imperative action label for pause music when media is muted. -->
+    <string name="display_codec_on_player">Display Codec on Player</string>
+    <string name="swipe_up_to_open_queue">Swipe up to open queue</string>
+    <string name="swipe_up_to_open_queue_desc">When off, only the queue button opens it, so seeking or tapping never opens it by accident</string>
     <string name="pause_music_when_media_is_muted">Pause when media is muted</string>
     <!-- Translators: Supporting text beneath the pause when media is muted option in the settings. -->
     <string name="pause_music_when_media_is_muted_desc">Pause playback when the device media volume is muted. The app resumes playback when the volume is restored.</string>

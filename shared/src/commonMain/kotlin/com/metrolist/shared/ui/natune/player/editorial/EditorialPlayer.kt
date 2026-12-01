@@ -346,12 +346,14 @@ fun EditorialPlayerContent(
 
             Spacer(modifier = Modifier.height(18.dp))
 
+            val swipeUpToOpenQueue = LocalPlayerPresentation.current.swipeUpToOpenQueue
             Row(
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .padding(bottom = 8.dp)
-                        .pointerInput(Unit) {
+                        .pointerInput(swipeUpToOpenQueue) {
+                            if (!swipeUpToOpenQueue) return@pointerInput
                             detectVerticalDragGestures { change, dragAmount ->
                                 if (dragAmount < -SWIPE_UP_THRESHOLD) {
                                     change.consume()

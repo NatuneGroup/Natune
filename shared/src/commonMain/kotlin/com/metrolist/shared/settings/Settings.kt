@@ -282,6 +282,7 @@ import com.metrolist.shared.constants.SentryEnabledKey
 import com.metrolist.shared.constants.ShowBottomNavHomeKey
 import com.metrolist.shared.constants.ShowBottomNavLibraryKey
 import com.metrolist.shared.constants.ShowBottomNavSearchKey
+import com.metrolist.shared.constants.ShowCodecOnPlayerKey
 import com.metrolist.shared.constants.ShowExpressiveMiniPlayerLikeButtonKey
 import com.metrolist.shared.constants.ShowExpressiveMiniPlayerNextButtonKey
 import com.metrolist.shared.constants.ShowExpressiveMiniPlayerPlayPauseButtonKey
@@ -314,6 +315,7 @@ import com.metrolist.shared.constants.SupportPromptLaunchesKey
 import com.metrolist.shared.constants.SwipeToRemoveFromQueueKey
 import com.metrolist.shared.constants.SwipeToRemoveSongKey
 import com.metrolist.shared.constants.SwipeToSongKey
+import com.metrolist.shared.constants.SwipeUpToOpenQueueKey
 import com.metrolist.shared.constants.TempoPitchPresetsJsonKey
 import com.metrolist.shared.constants.TidalEnabledKey
 import com.metrolist.shared.constants.TokenLoginWarningDismissedKey
@@ -1150,6 +1152,8 @@ class Settings(
     var hideSettingsDescriptions by preference(HideSettingsDescriptionsKey, false)
 
     // Natune Presentation, Interface & Theme
+    var showCodecOnPlayer by preference(ShowCodecOnPlayerKey, true)
+    var swipeUpToOpenQueue by preference(SwipeUpToOpenQueueKey, true)
     var natunePlayerDesignStyle by preference(NatunePlayerDesignStyleKey, NatunePlayerDesignStyle.Default)
     var natunePlayerMenuStyle by preference(NatunePlayerMenuStyleKey, NatunePlayerMenuStyle.Default)
     var natuneAppleMusicExperience by preference(NatuneAppleMusicExperienceKey, false)

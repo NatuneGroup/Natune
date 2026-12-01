@@ -446,7 +446,7 @@ fun BitChordPlayerContent(
                         .weight(1f)
                         .fillMaxWidth()
                         .onGloballyPositioned { dismissBandSpace.value = it }
-                        .pointerInput(Unit) {
+                        .pointerInput(presentation.swipeUpToOpenQueue) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
                                 val space = dismissBandSpace.value
@@ -462,7 +462,8 @@ fun BitChordPlayerContent(
                                     bandBottom = dismissBandBottom
                                 }
                                 if (y in bandTop..bandBottom) {
-                                    if (!panelUp) {
+                                    // Off still swallows the drag, so the sheet does not read it as a dismiss.
+                                    if (!panelUp && presentation.swipeUpToOpenQueue) {
                                         dragQueueIn(
                                             down = down,
                                             travel = bandBottom - bandTop - HEADER_HEIGHT.toPx(),
