@@ -266,6 +266,7 @@ val HideSettingsDescriptionsKey = "hideSettingsDescriptions"
 
 // Natune Presentation, Interface & Theme
 val NatunePlayerDesignStyleKey = "natunePlayerDesignStyle"
+val DisableAnimationsKey = "disableAnimations"
 val ForceHighRefreshRateKey = "forceHighRefreshRate"
 val ShowCodecOnPlayerKey = "show_codec_on_player"
 val SwipeUpToOpenQueueKey = "swipeUpToOpenQueue"

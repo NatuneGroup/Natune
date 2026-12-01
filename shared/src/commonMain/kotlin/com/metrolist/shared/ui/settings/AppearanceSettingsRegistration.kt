@@ -230,10 +230,17 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
         if (host.platform == SettingsPlatform.ANDROID) {
             group("animations", stringResource(Res.string.appearance_animations)) {
                 switch(
+                    id = "disableAnimations",
+                    title = stringResource(Res.string.disable_animations),
+                    description = stringResource(Res.string.disable_animations_desc),
+                    checked = settings.disableAnimations,
+                ) { settings.disableAnimations = it }
+                switch(
                     id = "followSystemAnimations",
                     title = stringResource(Res.string.follow_system_animations),
                     description = stringResource(Res.string.follow_system_animations_description),
                     checked = settings.followSystemAnimations,
+                    enabled = !settings.disableAnimations,
                 ) { settings.followSystemAnimations = it }
                 switch(
                     id = "forceHighRefreshRate",
