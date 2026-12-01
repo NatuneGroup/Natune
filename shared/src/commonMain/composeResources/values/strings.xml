@@ -3474,7 +3474,7 @@
     <!-- Translators: Heading for migration in the onboarding. -->
     <string name="onboarding_migration_title">Your v13 library is here</string>
     <!-- Translators: Supporting text beneath the migration option in the onboarding. -->
-    <string name="onboarding_migration_description">We found a standalone Metrolist database. Migrate playlists, history, likes, and library data in place. You can recover the original database if migration fails.</string>
+    <string name="onboarding_migration_description">We found a library from an earlier version of Natune. Migrate playlists, history, likes, and library data in place. You can recover the original database if migration fails.</string>
     <!-- Translators: Heading for migration complete in the onboarding. -->
     <string name="onboarding_migration_complete_title">Your account was migrated</string>
     <!-- Translators: Supporting text beneath the migration complete option in the onboarding. -->
@@ -4077,7 +4077,7 @@
     <!-- Translators: Imperative action label for backup in the Backup & Restore. -->
     <string name="restore_backup">Restore backup</string>
     <!-- Translators: Supporting text beneath the backup option in the Backup & Restore. -->
-    <string name="restore_backup_desc">Import an Android or desktop Metrolist backup and restart</string>
+    <string name="restore_backup_desc">Import an Android or desktop Natune backup and restart</string>
     <!-- Translators: Imperative action label for from spotify; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Supporting text beneath the from spotify option; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for sensitive backup in the Backup & Restore. -->
@@ -4132,7 +4132,7 @@
     <!-- Translators: Imperative action label for from backup in the Backup & Restore. -->
     <string name="restore_from_backup">Restore from backup</string>
     <!-- Translators: Heading for backup picker in the onboarding. -->
-    <string name="onboarding_backup_picker_title">Restore Metrolist backup</string>
+    <string name="onboarding_backup_picker_title">Restore Natune backup</string>
     <!-- Translators: Error message about backup picker in the onboarding. %1$s is the error details. -->
     <string name="onboarding_backup_picker_error">Could not open the backup picker: %1$s</string>
     <!-- Translators: Error message about backup restart in the onboarding. %1$s is the error details. -->
@@ -4384,7 +4384,7 @@
     <!-- Translators: Label for app data in the Backup & Restore. -->
     <string name="app_data">App data</string>
     <!-- Translators: Heading for picker in the Backup & Restore. -->
-    <string name="backup_picker_title">Restore Metrolist backup</string>
+    <string name="backup_picker_title">Restore Natune backup</string>
     <!-- Translators: Heading for create backup dialog in the Backup & Restore. -->
     <string name="create_backup_dialog_title">Create Natune backup</string>
     <!-- Translators: Label for created in the Backup & Restore. -->
@@ -5255,7 +5255,7 @@
     <string name="import_error_playlist_tracks_unavailable">Could not load the playlist's tracks from %1$s. Export the playlist and paste the track list.</string>
     <string name="import_error_album_tracks_unavailable">Could not load the album's tracks from %1$s. Export the album and paste the track list.</string>
 <string name="audio_boost">Preamp</string>
-<string name="equalizer_usage_warning">The Metrolist team assumes no responsibility for your use of MetroEQ.</string>
+<string name="equalizer_usage_warning">The Natune team assumes no responsibility for your use of MetroEQ.</string>
 <string name="playlist_cover_updated">Playlist cover updated</string>
 <string name="playlist_cover_removed">Custom cover removed</string>
 <string name="login">Login</string>
