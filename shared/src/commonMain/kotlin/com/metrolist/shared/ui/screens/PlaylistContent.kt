@@ -23,7 +23,9 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -47,13 +49,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.add_a_song
+import com.metrolist.shared.generated.resources.add_to_library
 import com.metrolist.shared.generated.resources.add_to_playlist
+import com.metrolist.shared.generated.resources.edit_playlist
 import com.metrolist.shared.generated.resources.n_hidden_song
 import com.metrolist.shared.generated.resources.partial_song_count
+import com.metrolist.shared.generated.resources.remove_from_library
 import com.metrolist.shared.generated.resources.search_no_results
 import com.metrolist.shared.generated.resources.song_count_with_hidden
 import com.metrolist.shared.model.PlaylistItem
@@ -85,6 +91,7 @@ import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.artworkMenuActions
 import com.metrolist.shared.ui.menu.onSecondaryClick
+import com.metrolist.shared.ui.natune.screens.NatuneMediaDetailHero
 import com.metrolist.shared.ui.navigation.AdaptivePanes
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
@@ -629,39 +636,58 @@ fun PlaylistContent(
                                     if (loadingHeader != null) {
                                         loadingHeader()
                                     } else {
-                                        PlaylistHeader(
-                                            modifier = Modifier.onSecondaryClick(onMoreOptions),
-                                            playlist = headerPlaylist,
-                                            titleModifier =
-                                                Modifier.onGloballyPositioned {
-                                                    titleBottom =
-                                                        it.positionInWindow().y + it.size.height
+                                        NatuneMediaDetailHero(
+                                            modifier =
+                                                Modifier.onSecondaryClick(onMoreOptions).onGloballyPositioned {
+                                                    titleBottom = it.positionInWindow().y + it.size.height
                                                 },
-                                            onEdit = onEdit,
+                                            title = headerPlaylist?.title.orEmpty(),
+                                            thumbnailUrl =
+                                                headerPlaylist?.customThumbnail?.takeIf(String::isNotBlank)
+                                                    ?: headerPlaylist?.thumbnail?.takeIf(String::isNotBlank)
+                                                    ?: headerPlaylist?.artworkThumbnails?.firstOrNull()
+                                                    ?: previewThumbnail,
                                             cover = cover,
-                                            previewThumbnail = previewThumbnail,
-                                            isWide = false,
-                                            songCountLabel = songCountLabel,
-                                            onAuthorClick = onArtistClick,
-                                            fallbackIcon = fallbackIcon,
-                                            isMedium = isMedium,
-                                            mediumArtworkSize = mediumArtworkSize,
-                                            actions =
-                                                if (showPlayback || onAddToLibrary != null) {
+                                            isAdded = isFavorite,
+                                            addDescription = stringResource(Res.string.add_to_library),
+                                            removeDescription = stringResource(Res.string.remove_from_library),
+                                            onShuffle = onShuffle.takeIf { showPlayback },
+                                            onPlay = onPlayAll.takeIf { showPlayback },
+                                            onToggleAdd = onAddToLibrary,
+                                            subtitle = headerPlaylist?.author?.takeIf(String::isNotBlank)?.let(::AnnotatedString),
+                                            metadata = songCountLabel,
+                                            description = headerPlaylist?.description,
+                                            fallbackIcon =
+                                                fallbackIcon?.let { icon ->
                                                     {
-                                                        PlaylistHeaderActions(
-                                                            onPlayAll = onPlayAll,
-                                                            onShuffle = onShuffle,
-                                                            playLabel = text.play,
-                                                            shuffleLabel = text.shuffle,
-                                                            showPlayback = showPlayback,
-                                                            isFavorite = isFavorite,
-                                                            onFavorite = onAddToLibrary,
-                                                            buttonHeight = 40.dp,
+                                                        Icon(
+                                                            icon,
+                                                            null,
+                                                            Modifier.size(96.dp),
+                                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         )
                                                     }
-                                                } else {
-                                                    null
+                                                },
+                                            additionalPrimaryActions =
+                                                onEdit?.let { edit ->
+                                                    { color ->
+                                                        FilledTonalIconButton(
+                                                            onClick = edit,
+                                                            shape = CircleShape,
+                                                            colors =
+                                                                IconButtonDefaults.filledTonalIconButtonColors(
+                                                                    containerColor = color.copy(alpha = 0.16f),
+                                                                    contentColor = color,
+                                                                ),
+                                                            modifier = Modifier.size(52.dp),
+                                                        ) {
+                                                            Icon(
+                                                                MetrolistIcons.Default.Edit,
+                                                                stringResource(Res.string.edit_playlist),
+                                                                Modifier.size(22.dp),
+                                                            )
+                                                        }
+                                                    }
                                                 },
                                         )
                                     }
