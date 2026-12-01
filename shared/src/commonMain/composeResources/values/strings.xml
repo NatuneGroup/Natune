@@ -3155,6 +3155,7 @@
     <!-- Translators: Imperative action label for disable load more when repeat all in the settings. -->
     <!-- Translators: Supporting text beneath the disable load more when repeat all option in the settings. -->
     <!-- Translators: Imperative action label for pause music when media is muted. -->
+    <string name="force_high_refresh_rate">Force high refresh rate</string>
     <string name="display_codec_on_player">Display Codec on Player</string>
     <string name="swipe_up_to_open_queue">Swipe up to open queue</string>
     <string name="swipe_up_to_open_queue_desc">When off, only the queue button opens it, so seeking or tapping never opens it by accident</string>

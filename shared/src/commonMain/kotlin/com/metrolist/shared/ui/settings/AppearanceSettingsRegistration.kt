@@ -244,6 +244,11 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     description = stringResource(Res.string.follow_system_animations_description),
                     checked = settings.followSystemAnimations,
                 ) { settings.followSystemAnimations = it }
+                switch(
+                    id = "forceHighRefreshRate",
+                    title = stringResource(Res.string.force_high_refresh_rate),
+                    checked = settings.forceHighRefreshRate,
+                ) { settings.forceHighRefreshRate = it }
             }
         }
         if (host.platform == SettingsPlatform.DESKTOP) {
