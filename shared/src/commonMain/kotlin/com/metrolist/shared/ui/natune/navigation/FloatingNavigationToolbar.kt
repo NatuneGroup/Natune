@@ -231,7 +231,8 @@ fun <T> FloatingNavigationToolbar(
                 ShortNavigationBarItemDefaults.colors(
                     selectedIndicatorColor = Color.Transparent,
                     selectedIconColor = glassContentColor,
-                    selectedTextColor = glassContentColor,
+                    selectedTextColorTopIconPosition = glassContentColor,
+                    selectedTextColorStartIconPosition = glassContentColor,
                     unselectedIconColor = glassUnselectedContentColor,
                     unselectedTextColor = glassUnselectedContentColor,
                 )
@@ -241,7 +242,8 @@ fun <T> FloatingNavigationToolbar(
                 ShortNavigationBarItemDefaults.colors(
                     selectedIndicatorColor = Color.Transparent,
                     selectedIconColor = MaterialTheme.colorScheme.primary,
-                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColorTopIconPosition = MaterialTheme.colorScheme.primary,
+                    selectedTextColorStartIconPosition = MaterialTheme.colorScheme.primary,
                     unselectedIconColor =
                         if (pureBlack) Color.White.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurfaceVariant,
                     unselectedTextColor =
@@ -255,7 +257,8 @@ fun <T> FloatingNavigationToolbar(
                     // indicator stays transparent and the glyph is knocked out of the accent.
                     selectedIndicatorColor = Color.Transparent,
                     selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColorTopIconPosition = MaterialTheme.colorScheme.primary,
+                    selectedTextColorStartIconPosition = MaterialTheme.colorScheme.primary,
                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -266,7 +269,8 @@ fun <T> FloatingNavigationToolbar(
                 ShortNavigationBarItemDefaults.colors(
                     selectedIndicatorColor = Color.Transparent,
                     selectedIconColor = tintedContent,
-                    selectedTextColor = tintedContent,
+                    selectedTextColorTopIconPosition = tintedContent,
+                    selectedTextColorStartIconPosition = tintedContent,
                     unselectedIconColor = tintedContent.copy(alpha = 0.7f),
                     unselectedTextColor = tintedContent.copy(alpha = 0.7f),
                 )
@@ -276,7 +280,8 @@ fun <T> FloatingNavigationToolbar(
                 ShortNavigationBarItemDefaults.colors(
                     selectedIndicatorColor = Color.Transparent,
                     selectedIconColor = Color.White,
-                    selectedTextColor = Color.White,
+                    selectedTextColorTopIconPosition = Color.White,
+                    selectedTextColorStartIconPosition = Color.White,
                     unselectedIconColor = Color.White.copy(alpha = 0.6f),
                     unselectedTextColor = Color.White.copy(alpha = 0.6f),
                 )
@@ -293,7 +298,8 @@ fun <T> FloatingNavigationToolbar(
         ShortNavigationBarItemDefaults.colors(
             selectedIndicatorColor = Color.Transparent,
             selectedIconColor = Color.Transparent,
-            selectedTextColor = Color.Transparent,
+            selectedTextColorTopIconPosition = Color.Transparent,
+            selectedTextColorStartIconPosition = Color.Transparent,
             unselectedIconColor = Color.Transparent,
             unselectedTextColor = Color.Transparent,
         )
