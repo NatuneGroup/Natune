@@ -57,6 +57,8 @@ class NatunePlayerHostActions(
     val moveQueueEntry: (from: Long, to: Long) -> Unit,
     val addToPlaylist: () -> Unit,
     val navigateToListenTogether: () -> Unit,
+    /** Opens an app section from the player; null where the host has no section navigation. */
+    val navigateToSection: ((NatuneSection) -> Unit)?,
 )
 
 /** One frame of the shared player, as a Natune style reads it. */
@@ -81,6 +83,8 @@ class NatunePlayerScope(
     val supportsCasting: Boolean,
     val dominantColor: Color,
     val gradientColors: List<Color>,
+    /** The app section showing behind the player, where the host tracks one. */
+    val currentSection: NatuneSection?,
     val actions: NatunePlayerHostActions,
 ) {
     val title: String get() = song.title
