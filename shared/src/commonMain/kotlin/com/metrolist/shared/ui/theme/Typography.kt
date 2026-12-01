@@ -79,13 +79,21 @@ expect fun localeAwareSystemFontFamily(languageTag: String): FontFamily
 fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typography {
     val font =
         when (Settings.shared.natuneAppFont) {
-            NatuneAppFontPreference.INTER -> mochyInterFontFamily()
+            NatuneAppFontPreference.INTER -> {
+                mochyInterFontFamily()
+            }
 
-            NatuneAppFontPreference.DEFAULT -> natunePoppinsFontFamily()
+            NatuneAppFontPreference.DEFAULT -> {
+                natunePoppinsFontFamily()
+            }
 
-            NatuneAppFontPreference.SYSTEM,
-            NatuneAppFontPreference.CUSTOM,
-            -> localeAwareSystemFontFamily(localeList[0].toLanguageTag())
+            NatuneAppFontPreference.CUSTOM -> {
+                rememberNatuneCustomFontFamily() ?: localeAwareSystemFontFamily(localeList[0].toLanguageTag())
+            }
+
+            NatuneAppFontPreference.SYSTEM -> {
+                localeAwareSystemFontFamily(localeList[0].toLanguageTag())
+            }
         }
 
     return Typography(
