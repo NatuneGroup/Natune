@@ -89,7 +89,9 @@ import com.metrolist.shared.backup.defaultBackupFilename
 import com.metrolist.shared.backup.foreignImportMessage
 import com.metrolist.shared.backup.importForeignBackup
 import com.metrolist.shared.db.MusicDatabase
+import com.metrolist.shared.db.entities.Playlist
 import com.metrolist.shared.db.entities.PlaylistEntity
+import com.metrolist.shared.db.entities.toSongItem
 import com.metrolist.shared.deezerimport.DeezerImportManager
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_backup
@@ -114,6 +116,8 @@ import com.metrolist.shared.generated.resources.backup_restore_export_desc
 import com.metrolist.shared.generated.resources.backup_restore_import_desc
 import com.metrolist.shared.generated.resources.backup_restore_title
 import com.metrolist.shared.generated.resources.close
+import com.metrolist.shared.generated.resources.export_playlist
+import com.metrolist.shared.generated.resources.export_playlist_picker_description
 import com.metrolist.shared.generated.resources.foreign_import_desc
 import com.metrolist.shared.generated.resources.foreign_import_title
 import com.metrolist.shared.generated.resources.import_action_start
@@ -224,6 +228,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -323,6 +328,8 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
     var automaticBackupToRestore by remember { mutableStateOf<File?>(null) }
     var restoreError by remember { mutableStateOf<String?>(null) }
     var showBackupOptions by remember { mutableStateOf(false) }
+    var showPlaylistExportPicker by remember { mutableStateOf(false) }
+    var playlistToExport by remember { mutableStateOf<Playlist?>(null) }
 
     var showInputDialog by remember { mutableStateOf(false) }
     var inputDialogTitle by remember { mutableStateOf<String?>(null) }
@@ -847,6 +854,32 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                 }
             },
             onDismiss = { restoreRequest = null },
+        )
+    }
+
+    if (showPlaylistExportPicker) {
+        PlaylistExportPicker(
+            database = database,
+            onSelected = { playlist ->
+                showPlaylistExportPicker = false
+                playlistToExport = playlist
+            },
+            onDismiss = { showPlaylistExportPicker = false },
+        )
+    }
+
+    playlistToExport?.let { playlist ->
+        CollectionExportDialog(
+            title = playlist.title,
+            onDismiss = { playlistToExport = null },
+            loadSongs = {
+                database
+                    .dao()
+                    .playlistSongs(playlist.id)
+                    .first()
+                    .map { it.toSongItem() }
+                    .also { check(it.isNotEmpty()) { "Playlist has no saved songs" } }
+            },
         )
     }
 
@@ -2029,6 +2062,12 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                         onClick = {
                             openPlaylistFile()
                         },
+                    ),
+                    SettingsSubScreenItem(
+                        title = stringResource(Res.string.export_playlist),
+                        description = stringResource(Res.string.export_playlist_picker_description),
+                        enabled = controlsEnabled,
+                        onClick = { showPlaylistExportPicker = true },
                     ),
                 ),
         )
