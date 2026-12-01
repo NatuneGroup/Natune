@@ -23,59 +23,63 @@ import kotlinx.serialization.json.putJsonArray
 
 const val NATUNE_SETTINGS_XML_ENTRY = "settings.xml"
 
-fun Settings.readNatuneSettingsXml(text: String): PortableSettings {
+fun Settings.readNatuneSettingsXml(text: String): PortableSettings =
+    portableSettingsFromLegacy(natuneXmlValues(text) - secureSettingsKeys)
+        .copy(includesAccountData = false)
+        .also(::validatePortableSettings)
+
+/** The names and values in Natune's older XML settings. */
+internal fun natuneXmlValues(text: String): Map<String, Any> {
     val root = parseXml(text)
     require(root.tagName == "ArchiveTuneBackup")
     val entries = root.children.single { it.tagName == "Settings" }.children
     require(entries.size <= 10_000)
-    val values =
-        buildMap<String, Any> {
-            for (row in entries) {
-                // Like Natune, leave out a damaged or repeated setting and restore the rest.
-                val name = row.attributes["name"] ?: continue
-                if (name.length !in 1..1024 || containsKey(name) || name in secureSettingsKeys) continue
-                val raw = row.attributes["value"]
-                val value: Any =
-                    when (row.tagName) {
-                        "boolean" -> {
-                            raw?.toBooleanStrictOrNull()
-                        }
+    return buildMap {
+        for (row in entries) {
+            // Like Natune, leave out a damaged or repeated setting and restore the rest.
+            val name = row.attributes["name"] ?: continue
+            if (name.length !in 1..1024 || containsKey(name)) continue
+            val raw = row.attributes["value"]
+            val value: Any =
+                when (row.tagName) {
+                    "boolean" -> {
+                        raw?.toBooleanStrictOrNull()
+                    }
 
-                        "int" -> {
-                            raw?.toIntOrNull()
-                        }
+                    "int" -> {
+                        raw?.toIntOrNull()
+                    }
 
-                        "long" -> {
-                            raw?.toLongOrNull()
-                        }
+                    "long" -> {
+                        raw?.toLongOrNull()
+                    }
 
-                        "float" -> {
-                            raw?.toFloatOrNull()?.takeIf(Float::isFinite)
-                        }
+                    "float" -> {
+                        raw?.toFloatOrNull()?.takeIf(Float::isFinite)
+                    }
 
-                        "double" -> {
-                            raw?.toDoubleOrNull()?.takeIf(Double::isFinite)
-                        }
+                    "double" -> {
+                        raw?.toDoubleOrNull()?.takeIf(Double::isFinite)
+                    }
 
-                        "string" -> {
-                            raw
-                        }
+                    "string" -> {
+                        raw
+                    }
 
-                        "string-set" -> {
-                            row.children
-                                .filter { it.tagName == "item" }
-                                .map { it.textContent }
-                                .toSet()
-                        }
+                    "string-set" -> {
+                        row.children
+                            .filter { it.tagName == "item" }
+                            .map { it.textContent }
+                            .toSet()
+                    }
 
-                        else -> {
-                            null
-                        }
-                    } ?: continue
-                put(name, value)
-            }
+                    else -> {
+                        null
+                    }
+                } ?: continue
+            put(name, value)
         }
-    return portableSettingsFromLegacy(values).copy(includesAccountData = false).also(::validatePortableSettings)
+    }
 }
 
 fun Settings.readBackupSettings(
