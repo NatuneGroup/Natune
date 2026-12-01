@@ -152,7 +152,8 @@ fun SharedSettingsScreen(
                     SettingsPageId.NATUNE_PLAYER_DESIGN +
                     SettingsPageId.NATUNE_LYRICS +
                     SettingsPageId.NATUNE_LIQUID_GLASS +
-                    SettingsPageId.NATUNE_HOME_DESIGN,
+                    SettingsPageId.NATUNE_HOME_DESIGN +
+                    SettingsPageId.NATUNE_SOURCES,
             pageContent = { page, onBack, onNavigate ->
                 when (page) {
                     SettingsPageId.EQUALIZER -> {
@@ -176,6 +177,10 @@ fun SharedSettingsScreen(
 
                     SettingsPageId.NATUNE_HOME_DESIGN -> {
                         NatuneHomeDesignSettingsScreen()
+                    }
+
+                    SettingsPageId.NATUNE_SOURCES -> {
+                        NatuneSourcesSettingsScreen()
                     }
 
                     SettingsPageId.LYRICS_AI_SETUP -> {

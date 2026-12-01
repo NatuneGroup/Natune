@@ -2680,6 +2680,21 @@
     <string name="quality_badge_aac">AAC 256 kbps</string>
     <string name="quality_badge_lossless">Lossless</string>
     <string name="quality_badge_saavn">AAC 320 kbps</string>
+    <string name="source_settings">Sources</string>
+    <string name="source_settings_subtitle">Streaming sources, priority and quality</string>
+    <string name="playback_sources">Sources</string>
+    <string name="preferred_sources">Preferred sources</string>
+    <string name="set_source_priority">Drag to set source priority</string>
+    <string name="audio_source_disabled">Disabled — enable it in its section below</string>
+    <string name="jiosaavn_specific">JioSaavn</string>
+    <string name="jiosaavn_enable">Enable JioSaavn source</string>
+    <string name="jiosaavn_enable_description">Use JioSaavn for playback (up to 320 kbps)</string>
+    <string name="jiosaavn_audio_quality">Audio quality</string>
+    <string name="jiosaavn_credit">JioSaavn (via vivimusic)</string>
+    <string name="jiosaavn_credit_description">Streaming powered by Vivi Music. Ported under GPL-3.0 from github.com/vivizzz007/vivi-music.</string>
+    <string name="saavn_quality_320">320 kbps</string>
+    <string name="saavn_quality_160">160 kbps</string>
+    <string name="saavn_quality_96">96 kbps</string>
     <!-- Translators: Empty-state prompt for searching the YouTube Music catalog, not the local library. -->
     <string name="start_typing_to_search_music">Start typing to search YouTube Music</string>
     <!-- Translators: Label for activity in the listening statistics. -->
