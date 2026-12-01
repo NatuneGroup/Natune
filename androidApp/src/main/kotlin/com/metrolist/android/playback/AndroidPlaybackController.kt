@@ -200,6 +200,10 @@ class AndroidPlaybackController(
         connection.setVideoMode(wantVideo)
     }
 
+    override fun reloadCurrentSource() {
+        connection.reloadCurrentSource()
+    }
+
     override fun startCastDiscovery() {
         connection.startCastDiscovery()
     }
