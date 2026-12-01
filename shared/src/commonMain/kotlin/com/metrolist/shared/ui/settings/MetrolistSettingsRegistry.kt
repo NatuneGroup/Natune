@@ -16,6 +16,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.generated.resources.source_settings
+import com.metrolist.shared.generated.resources.source_settings_subtitle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import org.jetbrains.compose.resources.stringResource
@@ -272,6 +274,13 @@ fun rememberMetrolistSettingsRegistry(
         SettingsTone.PURPLE,
     )
     customPage(
+        SettingsPageId.NATUNE_SOURCES,
+        stringResource(Res.string.source_settings),
+        stringResource(Res.string.source_settings_subtitle),
+        MetrolistIcons.Outlined.Tune,
+        SettingsTone.BLUE,
+    )
+    customPage(
         SettingsPageId.NATUNE_HOME_DESIGN,
         stringResource(Res.string.natune_home_design_title),
         stringResource(Res.string.natune_home_design_overview),
@@ -295,8 +304,9 @@ fun rememberMetrolistSettingsRegistry(
     )
     builder.rootGroup(
         stringResource(Res.string.settings_playback),
-        SettingsPageId.PLAYER,
-        SettingsPageId.LYRICS,
+        *listOf(SettingsPageId.PLAYER, SettingsPageId.NATUNE_SOURCES, SettingsPageId.LYRICS)
+            .filter { it != SettingsPageId.NATUNE_SOURCES || it in host.availablePages }
+            .toTypedArray(),
     )
     builder.rootGroup(stringResource(Res.string.settings_privacy_security), SettingsPageId.PRIVACY)
     builder.rootGroup(

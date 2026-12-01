@@ -157,3 +157,10 @@ object SongSourceTrackId {
         return map.entries.joinToString(";") { "${it.key}=${it.value}" }
     }
 }
+
+/** JioSaavn's quality choice, stored by name as Natune does. The web player serves 96 and 320; 160 plays at 96. */
+enum class SaavnAudioQuality {
+    QUALITY_320,
+    QUALITY_160,
+    QUALITY_96,
+}
