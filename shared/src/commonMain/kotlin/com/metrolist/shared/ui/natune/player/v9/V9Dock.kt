@@ -19,13 +19,14 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
@@ -52,6 +53,7 @@ import com.metrolist.shared.ui.natune.kit.REPEAT_MODE_ALL
 import com.metrolist.shared.ui.natune.kit.REPEAT_MODE_OFF
 import com.metrolist.shared.ui.natune.kit.REPEAT_MODE_ONE
 import com.metrolist.shared.ui.natune.kit.playerControlMotion
+import com.metrolist.shared.ui.natune.player.natuneSleepTimeLeft
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -97,15 +99,22 @@ internal fun V9Dock(
                 onClick = scope.actions.showSleepTimer,
                 shape = RoundedCornerShape(18.dp),
                 color = buttonColor,
-                modifier = Modifier.padding(bottom = TimerBottomSpace).height(TimerHeight).width(48.dp),
+                modifier = Modifier.padding(bottom = TimerBottomSpace).height(TimerHeight),
             ) {
-                Box(contentAlignment = Alignment.Center) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     Icon(
                         painter = painterResource(Res.drawable.natune_bedtime),
                         contentDescription = stringResource(Res.string.sleep_timer),
                         tint = contentColor,
                         modifier = Modifier.size(18.dp),
                     )
+                    natuneSleepTimeLeft(scope)?.let {
+                        Text(it, style = MaterialTheme.typography.labelMedium, color = contentColor, maxLines = 1)
+                    }
                 }
             }
         }
