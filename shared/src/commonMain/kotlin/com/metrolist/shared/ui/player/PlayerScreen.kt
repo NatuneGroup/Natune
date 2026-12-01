@@ -857,6 +857,7 @@ fun PlayerScreen(
     SideEffect { onLyricsVisibleChange(uiState.isLyricsVisible) }
 
     val platform = LocalPlayerPlatform.current
+    val addToPlaylist = platform.rememberPlaylistAdder()
     val playerConnection = LocalPlayerSession.current
     val isReconnecting by playerConnection?.isReconnecting?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
         ?: remember { mutableStateOf(false) }
@@ -3162,6 +3163,15 @@ fun PlayerScreen(
                                     onNext = { viewModel.next() },
                                 ),
                             artworkOverlay = artworkOverlay,
+                            viewModel = viewModel,
+                            uiState = uiState,
+                            song = currentSong,
+                            artworkSwipeEnabled = artworkSwipeEnabled,
+                            onShowSongDetails = { showSongDetails = true },
+                            onShowLyricsMenu = { showLyricsMenu = true },
+                            onNavigateToArtist = onNavigateToArtist,
+                            onNavigateToAlbum = onNavigateToAlbum,
+                            onAddToPlaylist = { currentSong?.let { addToPlaylist(listOf(it.toSongItem())) } },
                         )
                     }
 
