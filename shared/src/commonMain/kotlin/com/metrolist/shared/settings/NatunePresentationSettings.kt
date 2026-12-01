@@ -55,13 +55,24 @@ enum class NatuneInterfaceStyle {
     CUSTOM,
 }
 
-/** All 5 Natune bottom navigation bar styles. */
+/** Stored by position, so new styles go last. METROLIST keeps Metrolist's own slim and floating bars. */
 enum class NatuneNavigationBarStyle {
     DEFAULT,
     FLOATING,
     YUMA_PLAYER,
     APPLE_MUSIC,
     SUKISU,
+    METROLIST,
+}
+
+object NatuneNavigationBarDefaults {
+    const val WIDTH = 0.8f
+    const val HEIGHT = 1f
+    const val OPACITY = 1f
+    const val TRANSPARENCY = 0f
+    const val LABEL_SPACING = 4f
+    const val CORNER_RADIUS = 28f
+    const val GLOW_INTENSITY = 1f
 }
 
 enum class NatuneNavigationBarCompactBehavior {
@@ -302,6 +313,50 @@ fun Settings.applyNatuneInterfaceStyle(style: NatuneInterfaceStyle) {
                 if (restored == NatuneNavigationBarStyle.APPLE_MUSIC) NatuneNavigationBarStyle.DEFAULT else restored
         }
     }
+}
+
+/**
+ * The chosen compact behaviour. Until one is picked, "Hide while scrolling" decides between folding the bar and always
+ * showing it. Apple Music is the one-row layout by definition.
+ */
+fun Settings.navigationBarCompactBehavior(): NatuneNavigationBarCompactBehavior =
+    if (natuneNavigationBarStyle == NatuneNavigationBarStyle.APPLE_MUSIC) {
+        NatuneNavigationBarCompactBehavior.ALWAYS_COMPACT
+    } else {
+        NatuneNavigationBarCompactBehavior.entries.firstOrNull { it.name == natuneNavigationBarCompactBehavior }
+            ?: if (natuneNavigationBarHideOnScroll) {
+                NatuneNavigationBarCompactBehavior.ADAPTIVE
+            } else {
+                NatuneNavigationBarCompactBehavior.ALWAYS_EXPANDED
+            }
+    }
+
+fun Settings.navigationBarDimensionsAreDefault(): Boolean =
+    natuneNavigationBarWidth == NatuneNavigationBarDefaults.WIDTH &&
+        natuneNavigationBarHeight == NatuneNavigationBarDefaults.HEIGHT &&
+        natuneNavigationBarOpacity == NatuneNavigationBarDefaults.OPACITY &&
+        natuneNavigationBarTransparency == NatuneNavigationBarDefaults.TRANSPARENCY &&
+        natuneNavigationBarLabelSpacing == NatuneNavigationBarDefaults.LABEL_SPACING &&
+        natuneNavigationBarCornerRadius == NatuneNavigationBarDefaults.CORNER_RADIUS
+
+fun Settings.resetNavigationBarDimensions() {
+    natuneNavigationBarWidth = NatuneNavigationBarDefaults.WIDTH
+    natuneNavigationBarHeight = NatuneNavigationBarDefaults.HEIGHT
+    natuneNavigationBarOpacity = NatuneNavigationBarDefaults.OPACITY
+    natuneNavigationBarTransparency = NatuneNavigationBarDefaults.TRANSPARENCY
+    natuneNavigationBarLabelSpacing = NatuneNavigationBarDefaults.LABEL_SPACING
+    natuneNavigationBarCornerRadius = NatuneNavigationBarDefaults.CORNER_RADIUS
+}
+
+/** The frosted, tinted and Liquid Glass bars replace one another, so choosing one turns the others off. */
+fun Settings.setNavigationBarTreatment(
+    frosted: Boolean = false,
+    tinted: Boolean = false,
+    liquidGlass: Boolean = false,
+) {
+    natuneNavigationBarFrostedBlur = frosted
+    natuneNavigationBarTintFrostedBlur = tinted
+    natuneLiquidGlassNavBarEnabled = liquidGlass
 }
 
 fun Settings.setNatunePlayerMenuStyle(style: NatunePlayerMenuStyle) {

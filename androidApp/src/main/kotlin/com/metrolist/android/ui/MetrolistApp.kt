@@ -245,6 +245,7 @@ import com.metrolist.shared.auth.AuthManager
 import com.metrolist.shared.auth.YouTubeSessionState
 import com.metrolist.shared.constants.MiniPlayerHeight
 import com.metrolist.shared.constants.ModernMiniPlayerBottomSpacing
+import com.metrolist.shared.constants.ModernMiniPlayerHorizontalPadding
 import com.metrolist.shared.constants.WideNavigationRailCollapsedWidth
 import com.metrolist.shared.constants.modernMiniPlayerHeight
 import com.metrolist.shared.db.MusicDatabase
@@ -332,6 +333,9 @@ import com.metrolist.shared.ui.menu.settingsPage
 import com.metrolist.shared.ui.mobile.rememberSongsPlaylistAdder
 import com.metrolist.shared.ui.natune.home.HomeSourceToggleButton
 import com.metrolist.shared.ui.natune.kit.NatuneSection
+import com.metrolist.shared.ui.natune.navigation.LocalCompactBottomBar
+import com.metrolist.shared.ui.natune.navigation.compactMiniPlayerInset
+import com.metrolist.shared.ui.natune.navigation.rememberNatuneBottomBarState
 import com.metrolist.shared.ui.navigation.AdaptiveFormFactor
 import com.metrolist.shared.ui.navigation.AdaptiveHeightBreakpoint
 import com.metrolist.shared.ui.navigation.AlbumSeed
@@ -814,8 +818,17 @@ fun MetrolistApp(
         val navigationSuiteType = adaptiveLayout.navigationSuiteType
         val useNavigationRail = !navigationSuiteType.isNavigationBar
         // Hiding navigation must not move the retained lookahead tree between scaffolds.
+        val currentScreen = currentRoute as? Screen
+        val natuneBottomBar =
+            rememberNatuneBottomBarState(
+                enabled = !useDesktopUi && !usesDirectionalNavigation && navigationSuiteType.isNavigationBar,
+                tabsVisible = shouldShowNavigationBar,
+                compactAllowed = currentScreen?.allowsCompactBar == true,
+                hasEndButton = currentScreen?.compactEnd != null,
+                pageKey = currentRoute,
+            )
         val useFloatingNavBar =
-            Settings.shared.floatingNavBar && !useDesktopUi && !usesDirectionalNavigation &&
+            natuneBottomBar == null && Settings.shared.floatingNavBar && !useDesktopUi && !usesDirectionalNavigation &&
                 navigationSuiteType.isNavigationBar
         val isImeVisible = WindowInsets.ime.asPaddingValues().calculateBottomPadding() > 0.dp
         val shouldHideMiniPlayerForIme = adaptiveLayout.heightBreakpoint == AdaptiveHeightBreakpoint.COMPACT && isImeVisible
@@ -887,7 +900,7 @@ fun MetrolistApp(
                 useFloatingNavBar -> floatingNavBarHeight
                 else -> navigationBarContentInset
             }
-        val navigationConsumesSpace = hasBottomNavigation && !useFloatingNavBar
+        val navigationConsumesSpace = hasBottomNavigation && !useFloatingNavBar && natuneBottomBar == null
         val miniPlayerHeight =
             if (useDesktopMiniPlayer) {
                 DesktopMiniPlayerHeight
@@ -906,11 +919,14 @@ fun MetrolistApp(
                 playerHeight = if (shouldRenderMiniPlayer) miniPlayerHeight else 0.dp,
                 playerBottomSpacing = if (shouldRenderMiniPlayer) miniPlayerBottomSpacing else 0.dp,
             )
+        val miniPlayerBottomOffset =
+            natuneBottomBar?.let { it.playerInset(miniPlayerHeight, miniPlayerBottomSpacing) + miniPlayerBottomSpacing }
+                ?: miniPlayerInsets.bottomOffset
         val miniPlayerCollapsedBound =
             if (!shouldRenderMiniPlayer) {
                 0.dp
             } else {
-                miniPlayerHeight + miniPlayerInsets.bottomOffset
+                miniPlayerHeight + miniPlayerBottomOffset
             }
 
         val hiddenMiniPlayerContentInset =
@@ -923,17 +939,24 @@ fun MetrolistApp(
         val visibleMiniPlayerContentInset =
             (if (shouldRenderMiniPlayer) miniPlayerHeight + miniPlayerBottomSpacing else 0.dp) + floatingContentInset
         val miniPlayerContentInset = {
-            val animatedInset =
-                if (hasBottomNavigation) {
-                    hiddenMiniPlayerContentInset +
-                        (visibleMiniPlayerContentInset - hiddenMiniPlayerContentInset) * navigationVisibilityProgress.value
-                } else {
-                    hiddenMiniPlayerContentInset
-                }
-            maxOf(animatedInset, miniPlayerInsets.contentBottomInset)
+            if (natuneBottomBar != null) {
+                natuneBottomBar.pageInset(miniPlayerHeight, miniPlayerBottomSpacing, shouldRenderMiniPlayer)
+            } else {
+                val animatedInset =
+                    if (hasBottomNavigation) {
+                        hiddenMiniPlayerContentInset +
+                            (visibleMiniPlayerContentInset - hiddenMiniPlayerContentInset) * navigationVisibilityProgress.value
+                    } else {
+                        hiddenMiniPlayerContentInset
+                    }
+                maxOf(animatedInset, miniPlayerInsets.contentBottomInset)
+            }
         }
         val floatingActionsMinInset =
-            maxOf(navigationBottomInset, hiddenMiniPlayerBottomOffset) -
+            maxOf(
+                natuneBottomBar?.pageInset(miniPlayerHeight, miniPlayerBottomSpacing, hasPlayer = false) ?: navigationBottomInset,
+                hiddenMiniPlayerBottomOffset,
+            ) -
                 if (navigationConsumesSpace) navigationBottomInset else 0.dp
         val miniPlayerRailPadding = {
             if (
@@ -954,6 +977,7 @@ fun MetrolistApp(
         var tvAppHasFocus by remember { mutableStateOf(false) }
         NavigationContentProvider(
             miniPlayerContentInset,
+            LocalCompactBottomBar provides natuneBottomBar,
             LocalTvAppHasFocus provides { tvAppHasFocus },
             LocalTvNavigationFocusFallback provides {
                 shouldShowNavigationBar && useNavigationRail &&
@@ -1421,7 +1445,7 @@ fun MetrolistApp(
                             }
                         CompositionLocalProvider(
                             LocalContentObscured provides (isInPipMode || contentObscured),
-                            LocalFloatingNavBar provides useFloatingNavBar,
+                            LocalFloatingNavBar provides (useFloatingNavBar || natuneBottomBar != null),
                             LocalPlayerExpanded provides isPlayerExpanded,
                             LocalPlayerExpandedOrExpanding provides isPlayerExpandedOrExpanding,
                             LocalImmersiveContent provides immersiveContent,
@@ -1435,6 +1459,11 @@ fun MetrolistApp(
                                 containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
                                 onSearchLongClick = { navigator.navigate(Screen.Recognition) },
                                 floatingNavigation = useFloatingNavBar,
+                                bottomBar = natuneBottomBar,
+                                compactStart = currentScreen?.compactStart,
+                                compactEnd = currentScreen?.compactEnd,
+                                compactPlayerHeight = miniPlayerHeight,
+                                compactPlayerSpacing = miniPlayerBottomSpacing,
                                 onFloatingNavigationOccupiedHeightChanged = {
                                     floatingNavBarHeight = it
                                 },
@@ -1481,7 +1510,7 @@ fun MetrolistApp(
                                     Modifier
                                         .fillMaxSize()
                                         .onSizeChanged { size ->
-                                            if (hasBottomNavigation && !useFloatingNavBar) {
+                                            if (navigationConsumesSpace) {
                                                 navigationBarContentInset =
                                                     calculateNavigationContentInset(maxHeight, with(density) { size.height.toDp() })
                                             }
@@ -1919,7 +1948,10 @@ fun MetrolistApp(
                                         modifier =
                                             Modifier
                                                 .windowInsetsPadding(horizontalSystemBars.only(WindowInsetsSides.Horizontal))
-                                                .semantics {
+                                                .compactMiniPlayerInset(
+                                                    state = natuneBottomBar,
+                                                    inset = if (isModernMiniPlayer) ModernMiniPlayerHorizontalPadding else 0.dp,
+                                                ).semantics {
                                                     customActions =
                                                         listOf(
                                                             CustomAccessibilityAction(stopPlaybackLabel) {

@@ -176,9 +176,12 @@ import com.metrolist.shared.constants.NatuneAppleMusicSearchBarKey
 import com.metrolist.shared.constants.NatuneAppleMusicSeekGrowKey
 import com.metrolist.shared.constants.NatuneAppleMusicTitleMarqueeKey
 import com.metrolist.shared.constants.NatuneArtistSeparatorsKey
+import com.metrolist.shared.constants.NatuneCompactBottomPillsKey
+import com.metrolist.shared.constants.NatuneCompactControlsStockColorKey
 import com.metrolist.shared.constants.NatuneCustomFontDataKey
 import com.metrolist.shared.constants.NatuneDarkThemeBrightnessKey
 import com.metrolist.shared.constants.NatuneFlamingoBackgroundEffectKey
+import com.metrolist.shared.constants.NatuneHideNavigationBarLabelsKey
 import com.metrolist.shared.constants.NatuneHomeScreenStyleKey
 import com.metrolist.shared.constants.NatuneLibraryStyleKey
 import com.metrolist.shared.constants.NatuneLiquidGlassAdaptiveLuminanceKey
@@ -188,6 +191,7 @@ import com.metrolist.shared.constants.NatuneLiquidGlassChromaticAberrationKey
 import com.metrolist.shared.constants.NatuneLiquidGlassDepth3DKey
 import com.metrolist.shared.constants.NatuneLiquidGlassEnabledKey
 import com.metrolist.shared.constants.NatuneLiquidGlassIntensityKey
+import com.metrolist.shared.constants.NatuneLiquidGlassNavBarEnabledKey
 import com.metrolist.shared.constants.NatuneLiquidGlassRefractionAmountKey
 import com.metrolist.shared.constants.NatuneLiquidGlassRefractionHeightKey
 import com.metrolist.shared.constants.NatuneLiquidGlassShadowDepthKey
@@ -213,10 +217,16 @@ import com.metrolist.shared.constants.NatuneMiniPlayerShowSwipeHintKey
 import com.metrolist.shared.constants.NatuneNavStyleBeforeAppleMusicKey
 import com.metrolist.shared.constants.NatuneNavigationBarCompactBehaviorKey
 import com.metrolist.shared.constants.NatuneNavigationBarCornerRadiusKey
+import com.metrolist.shared.constants.NatuneNavigationBarFrostedBlurKey
+import com.metrolist.shared.constants.NatuneNavigationBarGlassGlowIntensityKey
+import com.metrolist.shared.constants.NatuneNavigationBarGlassGlowKey
 import com.metrolist.shared.constants.NatuneNavigationBarHeightKey
-import com.metrolist.shared.constants.NatuneNavigationBarIconSizeKey
-import com.metrolist.shared.constants.NatuneNavigationBarShowLabelsKey
+import com.metrolist.shared.constants.NatuneNavigationBarHideOnScrollKey
+import com.metrolist.shared.constants.NatuneNavigationBarLabelSpacingKey
+import com.metrolist.shared.constants.NatuneNavigationBarOpacityKey
 import com.metrolist.shared.constants.NatuneNavigationBarStyleKey
+import com.metrolist.shared.constants.NatuneNavigationBarTintFrostedBlurKey
+import com.metrolist.shared.constants.NatuneNavigationBarTransparencyKey
 import com.metrolist.shared.constants.NatuneNavigationBarWidthKey
 import com.metrolist.shared.constants.NatunePaletteStyleKey
 import com.metrolist.shared.constants.NatunePlayerAodBrightnessKey
@@ -1121,16 +1131,37 @@ class Settings(
     var natuneAppleMusicPalette by preference(NatuneAppleMusicPaletteKey, false)
     var natuneStyleBeforeAppleMusic by preference(NatuneStyleBeforeAppleMusicKey, NatunePlayerDesignStyle.Default.name)
     var natuneNavStyleBeforeAppleMusic by preference(NatuneNavStyleBeforeAppleMusicKey, NatuneNavigationBarStyle.DEFAULT.name)
-    var natuneNavigationBarStyle by preference(NatuneNavigationBarStyleKey, NatuneNavigationBarStyle.FLOATING)
-    var natuneNavigationBarCompactBehavior by preference(
-        NatuneNavigationBarCompactBehaviorKey,
-        NatuneNavigationBarCompactBehavior.ADAPTIVE,
+    var natuneNavigationBarStyle by preference(NatuneNavigationBarStyleKey, NatuneNavigationBarStyle.DEFAULT)
+
+    // Blank until one is picked; see navigationBarCompactBehavior().
+    var natuneNavigationBarCompactBehavior by preference(NatuneNavigationBarCompactBehaviorKey, "")
+    var natuneCompactBottomPills by preference(NatuneCompactBottomPillsKey, false)
+    var natuneCompactControlsStockColor by preference(NatuneCompactControlsStockColorKey, false)
+    var natuneHideNavigationBarLabels by preference(NatuneHideNavigationBarLabelsKey, false)
+    var natuneNavigationBarHideOnScroll by preference(NatuneNavigationBarHideOnScrollKey, false)
+    var natuneNavigationBarFrostedBlur by preference(NatuneNavigationBarFrostedBlurKey, false)
+    var natuneNavigationBarTintFrostedBlur by preference(NatuneNavigationBarTintFrostedBlurKey, false)
+    var natuneLiquidGlassNavBarEnabled by preference(NatuneLiquidGlassNavBarEnabledKey, false)
+    var natuneNavigationBarGlassGlow by preference(NatuneNavigationBarGlassGlowKey, true)
+    var natuneNavigationBarGlassGlowIntensity by preference(
+        NatuneNavigationBarGlassGlowIntensityKey,
+        NatuneNavigationBarDefaults.GLOW_INTENSITY,
     )
-    var natuneNavigationBarHeight by preference(NatuneNavigationBarHeightKey, 64f)
-    var natuneNavigationBarWidth by preference(NatuneNavigationBarWidthKey, 1.0f)
-    var natuneNavigationBarCornerRadius by preference(NatuneNavigationBarCornerRadiusKey, 32f)
-    var natuneNavigationBarIconSize by preference(NatuneNavigationBarIconSizeKey, 24f)
-    var natuneNavigationBarShowLabels by preference(NatuneNavigationBarShowLabelsKey, true)
+    var natuneNavigationBarWidth by preference(NatuneNavigationBarWidthKey, NatuneNavigationBarDefaults.WIDTH)
+    var natuneNavigationBarHeight by preference(NatuneNavigationBarHeightKey, NatuneNavigationBarDefaults.HEIGHT)
+    var natuneNavigationBarOpacity by preference(NatuneNavigationBarOpacityKey, NatuneNavigationBarDefaults.OPACITY)
+    var natuneNavigationBarTransparency by preference(
+        NatuneNavigationBarTransparencyKey,
+        NatuneNavigationBarDefaults.TRANSPARENCY,
+    )
+    var natuneNavigationBarLabelSpacing by preference(
+        NatuneNavigationBarLabelSpacingKey,
+        NatuneNavigationBarDefaults.LABEL_SPACING,
+    )
+    var natuneNavigationBarCornerRadius by preference(
+        NatuneNavigationBarCornerRadiusKey,
+        NatuneNavigationBarDefaults.CORNER_RADIUS,
+    )
     var natuneSearchBarPosition by preference(NatuneSearchBarPositionKey, NatuneSearchBarPosition.TOP)
     var natuneLibraryStyle by preference(NatuneLibraryStyleKey, NatuneLibraryStyle.DEFAULT)
     var natuneAppFont by preference(NatuneAppFontKey, NatuneAppFontPreference.DEFAULT)

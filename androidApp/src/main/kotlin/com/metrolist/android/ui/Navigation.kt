@@ -49,6 +49,8 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.natune.navigation.NatuneBottomBarState
+import com.metrolist.shared.ui.natune.navigation.NatuneTab
 import com.metrolist.shared.ui.navigation.AdaptiveLayout
 import com.metrolist.shared.ui.navigation.AdaptiveNavigationItem
 import com.metrolist.shared.ui.navigation.AdaptiveNavigationScaffold
@@ -118,6 +120,11 @@ fun MetrolistNavigationScaffold(
     modifier: Modifier = Modifier,
     floatingNavigation: Boolean = false,
     onFloatingNavigationOccupiedHeightChanged: (Dp) -> Unit = {},
+    bottomBar: NatuneBottomBarState? = null,
+    compactStart: Screen? = null,
+    compactEnd: Screen? = null,
+    compactPlayerHeight: Dp = 0.dp,
+    compactPlayerSpacing: Dp = 0.dp,
     selectedItemFocusRequester: FocusRequester = FocusRequester.Default,
     bottomExitFocusRequester: FocusRequester = FocusRequester.Default,
     contentFocusRequester: FocusRequester = FocusRequester.Default,
@@ -148,6 +155,13 @@ fun MetrolistNavigationScaffold(
                 label = label,
                 icon = icon,
                 selectedIcon = screen.iconFilled ?: icon,
+                natuneTab =
+                    when (screen) {
+                        Screen.Home -> NatuneTab.HOME
+                        Screen.Search -> NatuneTab.SEARCH
+                        Screen.Library -> NatuneTab.LIBRARY
+                        else -> null
+                    },
             )
         }
     val hapticManager = rememberMetrolistHaptics()
@@ -207,6 +221,11 @@ fun MetrolistNavigationScaffold(
         floatingNavigation = useFloatingNavigation,
         onFloatingNavigationOccupiedHeightChanged = onFloatingNavigationOccupiedHeightChanged,
         floatingSeparateKey = Screen.Search.takeIf { it in screens },
+        bottomBar = bottomBar,
+        compactStartKey = compactStart,
+        compactEndKey = compactEnd,
+        compactPlayerHeight = compactPlayerHeight,
+        compactPlayerSpacing = compactPlayerSpacing,
         navigationSuiteType = navigationSuiteType,
         navigationSuiteColors =
             NavigationSuiteDefaults.colors(
@@ -249,6 +268,33 @@ fun MetrolistNavigationScaffold(
         content = { content() },
     )
 }
+
+/** Pages that keep Natune's compact row. Settings, sign-in and the full-screen recap never show it. */
+internal val Screen.allowsCompactBar: Boolean
+    get() =
+        when (this) {
+            Screen.Settings, is Screen.SettingsPage, Screen.Integrations, Screen.Discord, Screen.LastFm,
+            Screen.ListenBrainz, Screen.ListenTogetherSettings, Screen.ListenTogetherServer,
+            Screen.ListenTogetherBlockedUsers, Screen.ListenTogetherLogs, Screen.AndroidAuto, Screen.Storage,
+            Screen.BackupRestore, Screen.PlaylistImport, Screen.Updates, Screen.UpdateDetails, Screen.About,
+            Screen.Devtools, Screen.PlaybackBenchmark, Screen.Login, Screen.TokenLogin, Screen.SwitchChannel,
+            Screen.Wrapped,
+            -> false
+
+            else -> true
+        }
+
+/** The compact row's left button: Library from Home and from collections, Home from everywhere else. */
+internal val Screen.compactStart: Screen
+    get() =
+        when (this) {
+            Screen.Home, Screen.History, is Screen.Playlist, is Screen.AutoPlaylist -> Screen.Library
+            else -> Screen.Home
+        }
+
+/** The compact row's Search button, which collections and artist pages leave out. */
+internal val Screen.compactEnd: Screen?
+    get() = Screen.Search.takeIf { this !is Screen.Artist && (this == Screen.Home || compactStart == Screen.Home) }
 
 private fun floatingNavigationItems(): List<Screen> =
     buildList {

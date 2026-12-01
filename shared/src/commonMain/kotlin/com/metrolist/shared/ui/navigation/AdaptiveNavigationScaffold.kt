@@ -105,7 +105,13 @@ import com.metrolist.shared.ui.natune.glass.LocalLiquidGlassBackdrop
 import com.metrolist.shared.ui.natune.glass.layerBackdrop
 import com.metrolist.shared.ui.natune.glass.rememberBackdrop
 import com.metrolist.shared.ui.natune.glass.rememberLiquidGlassEnabled
-import com.metrolist.shared.ui.natune.navigation.NatuneFloatingNavigationBar
+import com.metrolist.shared.ui.natune.navigation.LocalNavigationBarBackdrop
+import com.metrolist.shared.ui.natune.navigation.NatuneBottomBar
+import com.metrolist.shared.ui.natune.navigation.NatuneBottomBarState
+import com.metrolist.shared.ui.natune.navigation.NatuneCompactControls
+import com.metrolist.shared.ui.natune.navigation.NatuneTab
+import com.metrolist.shared.ui.natune.navigation.recordNavigationBarBackdrop
+import com.metrolist.shared.ui.natune.navigation.rememberNavigationBarBackdrop
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableItem
@@ -117,6 +123,7 @@ class AdaptiveNavigationItem<T>(
     val icon: ImageVector,
     val selectedIcon: ImageVector = icon,
     val visible: Boolean = true,
+    val natuneTab: NatuneTab? = null,
 )
 
 enum class AdaptiveFormFactor {
@@ -308,6 +315,11 @@ fun <T> AdaptiveNavigationScaffold(
     navigationVisible: Boolean = true,
     floatingNavigation: Boolean = false,
     floatingSeparateKey: T? = null,
+    bottomBar: NatuneBottomBarState? = null,
+    compactStartKey: T? = null,
+    compactEndKey: T? = null,
+    compactPlayerHeight: Dp = 0.dp,
+    compactPlayerSpacing: Dp = 0.dp,
     onFloatingNavigationHeightChanged: (Dp) -> Unit = {},
     onFloatingNavigationOccupiedHeightChanged: (Dp) -> Unit = {},
     navigationSuiteType: NavigationSuiteType = layout.navigationSuiteType,
@@ -370,19 +382,25 @@ fun <T> AdaptiveNavigationScaffold(
                 navigationSuiteType == NavigationSuiteType.WideNavigationRailExpanded ||
                     navigationSuiteType == NavigationSuiteType.WideNavigationRailCollapsed
             )
-    val natuneNavStyle = Settings.shared.natuneNavigationBarStyle
-    val useNatuneFloatingBar =
-        navigationSuiteType.isNavigationBar &&
-            (floatingNavigation || natuneNavStyle != NatuneNavigationBarStyle.DEFAULT)
-    val floatingBar = useNatuneFloatingBar
-    val slimBar = !floatingBar && navigationSuiteType.isShortNavigationBar
-    val customNavigation = desktopRail || floatingBar || slimBar
+    val natuneBar = bottomBar?.takeIf { navigationSuiteType.isNavigationBar }
+    val floatingBar = natuneBar == null && floatingNavigation
+    val slimBar = natuneBar == null && !floatingBar && navigationSuiteType.isShortNavigationBar
+    val customNavigation = desktopRail || natuneBar != null || floatingBar || slimBar
     val density = LocalDensity.current
     val glassEnabled = rememberLiquidGlassEnabled()
     val appBackdrop = rememberBackdrop(MaterialTheme.colorScheme.background)
+    val frostedBackdrop =
+        rememberNavigationBarBackdrop(
+            active =
+                natuneBar != null && natuneBar.style != NatuneNavigationBarStyle.SUKISU &&
+                    (Settings.shared.natuneNavigationBarFrostedBlur || Settings.shared.natuneNavigationBarTintFrostedBlur),
+        )
 
     // Keep the screen under one lookahead parent when navigation preferences or window size change.
-    CompositionLocalProvider(LocalLiquidGlassBackdrop provides if (glassEnabled) appBackdrop else null) {
+    CompositionLocalProvider(
+        LocalLiquidGlassBackdrop provides if (glassEnabled) appBackdrop else null,
+        LocalNavigationBarBackdrop provides frostedBackdrop,
+    ) {
         NavigationSuiteScaffold(
             navigationItems = navigationItems,
             modifier = modifier,
@@ -420,13 +438,32 @@ fun <T> AdaptiveNavigationScaffold(
                         Box(
                             Modifier
                                 .fillMaxSize()
+                                .recordNavigationBarBackdrop(frostedBackdrop)
                                 .then(if (glassEnabled) Modifier.layerBackdrop(appBackdrop) else Modifier)
-                                .then(if (floatingBar || slimBar) Modifier.clipToBounds() else Modifier),
+                                .then(natuneBar?.scrollModifier ?: Modifier)
+                                .then(if (natuneBar != null || floatingBar || slimBar) Modifier.clipToBounds() else Modifier),
                         ) {
                             // Custom navigation layouts use the same content color as a Material surface.
                             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface, content = content)
                         }
                         GlassPipelinePrewarm(backdrop = appBackdrop, active = glassEnabled)
+                        if (natuneBar != null) {
+                            NatuneBottomBar(
+                                state = natuneBar,
+                                items = visibleItems,
+                                selectedKey = selectedKey,
+                                onSelect = onSelect,
+                                itemModifier = itemModifier,
+                            )
+                            NatuneCompactControls(
+                                state = natuneBar,
+                                start = items.firstOrNull { it.key == compactStartKey },
+                                end = items.firstOrNull { it.key == compactEndKey },
+                                onSelect = onSelect,
+                                playerHeight = compactPlayerHeight,
+                                playerSpacing = compactPlayerSpacing,
+                            )
+                        }
                         if (floatingBar) {
                             // Keep reporting zero height after the exit removes the animated bar.
                             Box(
@@ -435,13 +472,7 @@ fun <T> AdaptiveNavigationScaffold(
                                         onFloatingNavigationOccupiedHeightChanged(with(density) { size.height.toDp() })
                                     },
                             ) {
-                                NatuneFloatingNavigationBar(
-                                    style =
-                                        if (natuneNavStyle == NatuneNavigationBarStyle.DEFAULT && floatingNavigation) {
-                                            NatuneNavigationBarStyle.FLOATING
-                                        } else {
-                                            natuneNavStyle
-                                        },
+                                FloatingNavigation(
                                     items = visibleItems,
                                     selectedKey = selectedKey,
                                     onSelect = onSelect,

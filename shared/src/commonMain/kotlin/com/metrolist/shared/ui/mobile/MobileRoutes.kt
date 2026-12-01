@@ -367,3 +367,26 @@ internal val MobileRoute.motionScreen: Screen
             is MobileRoute.LocalShelf -> Screen.HomeSection(key, section.title, section)
             is MobileRoute.SongCollection -> Screen.AutoPlaylist(type)
         }
+
+/** Pages that keep Natune's compact row. Settings, sign-in and the full-screen recap never show it. */
+internal val MobileRoute.allowsCompactBar: Boolean
+    get() =
+        when (this) {
+            is MobileRoute.Settings, MobileRoute.Integrations, MobileRoute.About, is MobileRoute.Login,
+            MobileRoute.TokenLogin, MobileRoute.Wrapped,
+            -> false
+
+            else -> true
+        }
+
+/** The compact row's left button: Library from Home and from collections, Home from everywhere else. */
+internal val MobileRoute.compactStart: MobileRoute
+    get() =
+        when (this) {
+            MobileRoute.Home, MobileRoute.History, is MobileRoute.Playlist, is MobileRoute.SongCollection -> MobileRoute.Library
+            else -> MobileRoute.Home
+        }
+
+/** The compact row's Search button, which collections and artist pages leave out. */
+internal val MobileRoute.compactEnd: MobileRoute?
+    get() = MobileRoute.Search.takeIf { this !is MobileRoute.Artist && (this == MobileRoute.Home || compactStart == MobileRoute.Home) }

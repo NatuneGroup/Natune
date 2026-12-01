@@ -24,12 +24,7 @@ import com.metrolist.shared.constants.NatuneLyricsLineSpacingKey
 import com.metrolist.shared.constants.NatuneLyricsRendererStyleKey
 import com.metrolist.shared.constants.NatuneMiniPlayerBackgroundStyleKey
 import com.metrolist.shared.constants.NatuneNavStyleBeforeAppleMusicKey
-import com.metrolist.shared.constants.NatuneNavigationBarCompactBehaviorKey
-import com.metrolist.shared.constants.NatuneNavigationBarCornerRadiusKey
-import com.metrolist.shared.constants.NatuneNavigationBarHeightKey
-import com.metrolist.shared.constants.NatuneNavigationBarShowLabelsKey
 import com.metrolist.shared.constants.NatuneNavigationBarStyleKey
-import com.metrolist.shared.constants.NatuneNavigationBarWidthKey
 import com.metrolist.shared.constants.NatunePlayerArtworkCornerRadiusKey
 import com.metrolist.shared.constants.NatunePlayerBackgroundStyleKey
 import com.metrolist.shared.constants.NatunePlayerDesignStyleKey
@@ -78,7 +73,6 @@ internal fun mappedNatunePreferences(read: (String) -> Any?): Map<String, Any> =
         )
         choice("player_menu_style", NatunePlayerMenuStyleKey, NatunePlayerMenuStyle.entries)
         choice("navigationBarStyle", NatuneNavigationBarStyleKey, NatuneNavigationBarStyle.entries)
-        choice("navigationBarCompactBehavior", NatuneNavigationBarCompactBehaviorKey, NatuneNavigationBarCompactBehavior.entries)
         choice("searchBarPosition", NatuneSearchBarPositionKey, NatuneSearchBarPosition.entries)
         choice("libraryStyle", NatuneLibraryStyleKey, NatuneLibraryStyle.entries)
         choice("playerBackgroundStyle", NatunePlayerBackgroundStyleKey, NatunePlayerBackgroundStyle.entries)
@@ -99,10 +93,6 @@ internal fun mappedNatunePreferences(read: (String) -> Any?): Map<String, Any> =
         }
         add("style_before_apple_music", NatuneStyleBeforeAppleMusicKey) { it as? String }
         add("navigation_style_before_apple_music", NatuneNavStyleBeforeAppleMusicKey) { it as? String }
-        number("navigationBarWidth", NatuneNavigationBarWidthKey)
-        number("navigationBarHeight", NatuneNavigationBarHeightKey)
-        number("navigationBarCornerRadius", NatuneNavigationBarCornerRadiusKey)
-        add("hideNavigationBarLabels", NatuneNavigationBarShowLabelsKey) { (it as? Boolean)?.not() }
         number("thumbnailCornerRadius", NatunePlayerArtworkCornerRadiusKey)
         number("lyricsTextSize", NatuneLyricsFontSizeKey)
         number("lyricsLineSpacing", NatuneLyricsLineSpacingKey)
