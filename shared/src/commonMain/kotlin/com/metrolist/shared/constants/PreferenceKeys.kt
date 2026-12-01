@@ -261,11 +261,8 @@ val AndroidLastTrackedPlaylistSyncKey = "androidLastTrackedPlaylistSync"
 val PlaybackClientStatsJsonKey = "playbackClientStatsJson"
 val PlaybackClientStatsLaunchesKey = "playbackClientStatsLaunches"
 
-// Mochy Modules & Settings UI
-val MochyModulesStateJsonKey = "mochyModulesStateJson"
-val MochyModulesCatalogUrlKey = "mochyModulesCatalogUrl"
+// Settings UI
 val HideSettingsDescriptionsKey = "hideSettingsDescriptions"
-val MochyProfilePhotoUriKey = "mochyProfilePhotoUri"
 
 // Natune Presentation, Interface & Theme
 val NatunePlayerDesignStyleKey = "natunePlayerDesignStyle"

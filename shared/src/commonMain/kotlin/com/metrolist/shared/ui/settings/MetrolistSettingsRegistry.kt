@@ -187,13 +187,6 @@ fun rememberMetrolistSettingsRegistry(
         SettingsTone.PURPLE,
     )
     customPage(
-        SettingsPageId.MOCHY_MODULES,
-        stringResource(Res.string.mochy_modules_title),
-        stringResource(Res.string.mochy_modules_overview),
-        MetrolistIcons.Outlined.Extension,
-        SettingsTone.BLUE,
-    )
-    customPage(
         SettingsPageId.ANDROID_AUTO,
         stringResource(Res.string.android_auto_title),
         stringResource(Res.string.settings_android_auto_overview),
@@ -316,7 +309,6 @@ fun rememberMetrolistSettingsRegistry(
     builder.rootGroup(
         stringResource(Res.string.settings_application_about),
         *listOf(
-            SettingsPageId.MOCHY_MODULES,
             SettingsPageId.UPDATES,
             SettingsPageId.ANDROID_AUTO,
             SettingsPageId.SUPPORTED_LINKS,

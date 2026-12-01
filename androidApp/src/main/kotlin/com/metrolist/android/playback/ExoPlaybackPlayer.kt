@@ -2,7 +2,6 @@ package com.metrolist.android.playback
 
 import android.app.AppOpsManager
 import android.content.Context
-import android.content.Intent
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.Uri
@@ -4051,7 +4050,7 @@ private fun buildDirectDataSourceFactory(
             DefaultHttpDataSource.Factory().setDefaultRequestProperties(resource.headers),
             onResponseStatus,
         )
-    return if (resource.moduleStream != null) httpFactory else DefaultDataSource.Factory(context, httpFactory)
+    return DefaultDataSource.Factory(context, httpFactory)
 }
 
 internal fun buildMediaSource(

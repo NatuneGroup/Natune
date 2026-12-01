@@ -96,6 +96,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.drag_to_reorder_x
 import com.metrolist.shared.generated.resources.expand_sidebar
 import com.metrolist.shared.settings.NatuneNavigationBarStyle
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
@@ -105,7 +106,6 @@ import com.metrolist.shared.ui.natune.glass.layerBackdrop
 import com.metrolist.shared.ui.natune.glass.rememberBackdrop
 import com.metrolist.shared.ui.natune.glass.rememberLiquidGlassEnabled
 import com.metrolist.shared.ui.natune.navigation.NatuneFloatingNavigationBar
-import com.metrolist.shared.ui.theme.rememberMochyLook
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableItem
@@ -370,7 +370,7 @@ fun <T> AdaptiveNavigationScaffold(
                 navigationSuiteType == NavigationSuiteType.WideNavigationRailExpanded ||
                     navigationSuiteType == NavigationSuiteType.WideNavigationRailCollapsed
             )
-    val natuneNavStyle = rememberMochyLook().natuneNavigationBarStyle
+    val natuneNavStyle = Settings.shared.natuneNavigationBarStyle
     val useNatuneFloatingBar =
         navigationSuiteType.isNavigationBar &&
             (floatingNavigation || natuneNavStyle != NatuneNavigationBarStyle.DEFAULT)

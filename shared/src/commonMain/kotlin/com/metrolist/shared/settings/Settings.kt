@@ -157,9 +157,6 @@ import com.metrolist.shared.constants.LyricsShowOriginalLyricsKey
 import com.metrolist.shared.constants.LyricsYoutubeCaptionsEnabledKey
 import com.metrolist.shared.constants.MatugenThemeKey
 import com.metrolist.shared.constants.MinimumSongDurationSecondsKey
-import com.metrolist.shared.constants.MochyModulesCatalogUrlKey
-import com.metrolist.shared.constants.MochyModulesStateJsonKey
-import com.metrolist.shared.constants.MochyProfilePhotoUriKey
 import com.metrolist.shared.constants.MusicVideoCacheJsonKey
 import com.metrolist.shared.constants.MusicVideoPlaybackEnabledKey
 import com.metrolist.shared.constants.MusicVideoQualityKey
@@ -1099,11 +1096,8 @@ class Settings(
     var savedWidth by preference(1080)
     var savedHeight by preference(720)
 
-    // Mochy Modules & Settings UI
-    var mochyModulesStateJson by preference(MochyModulesStateJsonKey, "")
-    var mochyModulesCatalogUrl by preference(MochyModulesCatalogUrlKey, "")
+    // Settings UI
     var hideSettingsDescriptions by preference(HideSettingsDescriptionsKey, false)
-    var mochyProfilePhotoUri by preference(MochyProfilePhotoUriKey, "")
 
     // Natune Presentation, Interface & Theme
     var natunePlayerDesignStyle by preference(NatunePlayerDesignStyleKey, NatunePlayerDesignStyle.Default)
@@ -1620,7 +1614,6 @@ class Settings(
                     "spotifySession",
                     LyricsOpenRouterOAuthSessionKey,
                     DiscordPendingAuthSessionKey,
-                    MochyModulesStateJsonKey,
                 )
         private val nonPortableKeys =
             secureSettingsKeys +

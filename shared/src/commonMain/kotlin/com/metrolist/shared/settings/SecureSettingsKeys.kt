@@ -3,12 +3,10 @@ package com.metrolist.shared.settings
 import com.metrolist.shared.constants.DiscordPendingAuthSessionKey
 import com.metrolist.shared.constants.LyricsOpenRouterOAuthKey
 import com.metrolist.shared.constants.LyricsOpenRouterOAuthSessionKey
-import com.metrolist.shared.constants.MochyModulesStateJsonKey
 
 internal val secureSettingsKeys =
     setOf(
         DiscordPendingAuthSessionKey,
-        MochyModulesStateJsonKey,
         "innerTubeCookie",
         "visitorData",
         "dataSyncId",
