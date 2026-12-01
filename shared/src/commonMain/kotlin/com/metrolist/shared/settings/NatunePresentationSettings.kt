@@ -130,6 +130,14 @@ enum class NatuneSliderStyle {
     LOOPER,
 }
 
+/** Backdrop of the Natune lyrics page. */
+enum class NatuneLyricsBackgroundStyle {
+    DEFAULT,
+    MOVING_BLUR,
+    FOLLOW_THEME,
+    COLORING,
+}
+
 /** Natune lyrics renderer styles wired to Metrolist's LyricsRepository. */
 enum class NatuneLyricsRendererStyle {
     ENHANCED,

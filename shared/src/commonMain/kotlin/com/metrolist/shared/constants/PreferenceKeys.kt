@@ -336,6 +336,7 @@ val NatuneMiniPlayerShowSwipeHintKey = "natuneMiniPlayerShowSwipeHint"
 
 // Natune Lyrics Visuals & AI/Romanization Controls
 val NatuneLyricsRendererStyleKey = "natuneLyricsRendererStyle"
+val NatuneLyricsBackgroundStyleKey = "natuneLyricsBackgroundStyle"
 val NatuneLyricsWordByWordEnabledKey = "natuneLyricsWordByWordEnabled"
 val NatuneLyricsBlurInactiveKey = "natuneLyricsBlurInactive"
 val NatuneLyricsGlowActiveKey = "natuneLyricsGlowActive"

@@ -193,6 +193,7 @@ import com.metrolist.shared.constants.NatuneLyricsCenterAlignedKey
 import com.metrolist.shared.constants.NatuneLyricsFontSizeKey
 import com.metrolist.shared.constants.NatuneLyricsGlowActiveKey
 import com.metrolist.shared.constants.NatuneLyricsLineSpacingKey
+import com.metrolist.shared.constants.NatuneLyricsBackgroundStyleKey
 import com.metrolist.shared.constants.NatuneLyricsRendererStyleKey
 import com.metrolist.shared.constants.NatuneLyricsShareCardDarkKey
 import com.metrolist.shared.constants.NatuneLyricsShowRomanizationKey
@@ -1192,6 +1193,7 @@ class Settings(
 
     // Natune Lyrics Visuals & AI/Romanization Controls
     var natuneLyricsRendererStyle by preference(NatuneLyricsRendererStyleKey, NatuneLyricsRendererStyle.ENHANCED)
+    var natuneLyricsBackgroundStyle by preference(NatuneLyricsBackgroundStyleKey, NatuneLyricsBackgroundStyle.DEFAULT)
     var natuneLyricsWordByWordEnabled by preference(NatuneLyricsWordByWordEnabledKey, true)
     var natuneLyricsBlurInactive by preference(NatuneLyricsBlurInactiveKey, true)
     var natuneLyricsGlowActive by preference(NatuneLyricsGlowActiveKey, true)
