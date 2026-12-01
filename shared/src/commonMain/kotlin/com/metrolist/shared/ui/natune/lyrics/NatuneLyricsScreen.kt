@@ -79,6 +79,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.close
@@ -168,7 +169,7 @@ fun NatuneLyricsScreen(
         delay(CONTROLS_AUTO_HIDE_MS)
         controlsVisible = false
     }
-    val onInteraction = {
+    val onInteraction: () -> Unit = {
         controlsVisible = true
         interactionEpoch++
     }
@@ -205,6 +206,7 @@ fun NatuneLyricsScreen(
         // Swallows touches so nothing underneath the sheet reacts to them.
         Box(Modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {})
 
+        val wideArrangement = PlayerWindowLayout.usesWideArrangement(maxWidth.value, maxHeight.value)
         val compactHeight = PlayerWindowLayout.isCompact(maxHeight.value)
         val showVolumeSetting = LocalPlayerPresentation.current.showVolume
         Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
@@ -215,7 +217,7 @@ fun NatuneLyricsScreen(
                 compact = compactHeight,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = LyricsSheetSidePadding),
             )
-            if (PlayerWindowLayout.usesWideArrangement(maxWidth.value, maxHeight.value)) {
+            if (wideArrangement) {
                 val controlsFraction by animateFloatAsState(
                     if (controlsVisible) 1f else 0f,
                     tween(180),

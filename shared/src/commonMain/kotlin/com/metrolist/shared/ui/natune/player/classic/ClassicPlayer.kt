@@ -146,10 +146,12 @@ fun ClassicPlayerContent(
 ) {
     val colors = rememberClassicColors(scope.backgroundStyle)
     BoxWithConstraints(modifier = modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-        if (maxWidth > maxHeight) {
+        val landscape = maxWidth > maxHeight
+        val landscapeArtworkSize = minOf(maxWidth, maxHeight) * 0.4f
+        if (landscape) {
             Row(modifier = Modifier.fillMaxSize().padding(bottom = 48.dp)) {
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    ClassicArtworkPager(scope, Modifier.size(minOf(maxWidth, maxHeight) * 0.4f))
+                    ClassicArtworkPager(scope, Modifier.size(landscapeArtworkSize))
                 }
                 Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Spacer(Modifier.weight(1f))

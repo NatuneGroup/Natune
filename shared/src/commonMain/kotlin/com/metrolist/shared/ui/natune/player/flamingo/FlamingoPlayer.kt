@@ -73,7 +73,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -157,6 +156,7 @@ import com.metrolist.shared.ui.natune.kit.LocalAnimationsDisabled
 import com.metrolist.shared.ui.natune.kit.LocalPlayerPresentation
 import com.metrolist.shared.ui.natune.kit.MarqueeText
 import com.metrolist.shared.ui.natune.kit.NatuneCanvasArtwork
+import com.metrolist.shared.ui.natune.kit.NatuneCustomSlider
 import com.metrolist.shared.ui.natune.kit.NatunePlayerScope
 import com.metrolist.shared.ui.natune.kit.PlayerControlKind
 import com.metrolist.shared.ui.natune.kit.PlayerWindowLayout
@@ -1215,7 +1215,7 @@ private fun FlamingoPlayerControl(
             animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
             label = "flamingoSeekEngage",
         )
-        Slider(
+        NatuneCustomSlider(
             value = sliderPosition.floatValue,
             onValueChange = { newValue ->
                 isSliding.value = true
@@ -1441,7 +1441,7 @@ private fun FlamingoVolumeSlider(
             animationSpec = if (animationsDisabled) snap() else tween(durationMillis = 180, easing = FastOutSlowInEasing),
             label = "flamingoVolumeEngage",
         )
-        Slider(
+        NatuneCustomSlider(
             value = volume,
             onValueChange = { newValue ->
                 onVolumeChange(newValue)

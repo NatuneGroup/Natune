@@ -9,6 +9,8 @@ import androidx.compose.ui.graphics.Paint
 import org.jetbrains.skia.FilterBlurMode
 import org.jetbrains.skia.MaskFilter
 
+// Compose still offers no non-deprecated way to reach the platform paint from common-typed Paint.
+@Suppress("DEPRECATION")
 internal actual fun setPaintBlurMask(
     paint: Paint,
     radiusPx: Float,

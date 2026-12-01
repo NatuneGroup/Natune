@@ -54,7 +54,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -135,6 +134,7 @@ import com.metrolist.shared.ui.natune.kit.InlineLyricTimedWord
 import com.metrolist.shared.ui.natune.kit.LocalPlayerPresentation
 import com.metrolist.shared.ui.natune.kit.LosslessOrStats
 import com.metrolist.shared.ui.natune.kit.MarqueeText
+import com.metrolist.shared.ui.natune.kit.NatuneCustomSlider
 import com.metrolist.shared.ui.natune.kit.NatuneLyricsPane
 import com.metrolist.shared.ui.natune.kit.NatunePlayerScope
 import com.metrolist.shared.ui.natune.kit.PlayerControlKind
@@ -607,8 +607,9 @@ internal fun SimpMusicProgressRow(
     val shown = (scope.sliderPosition ?: scope.positionProvider()).coerceIn(0L, safeDuration)
     val trackColor = Color.White
     Column(modifier = modifier) {
-        Slider(
+        NatuneCustomSlider(
             value = shown.toFloat() / safeDuration.toFloat(),
+            valueRange = 0f..1f,
             onValueChange = { scope.actions.seek((it * safeDuration).toLong()) },
             onValueChangeFinished = scope.actions.seekFinished,
             track = { sliderState ->

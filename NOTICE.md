@@ -7,6 +7,7 @@ Natune (Multiplatform) builds on [Metrolist](https://github.com/MetrolistGroup/M
 - **Natune / ArchiveTune** by Rukamori (https://github.com/rukamori/ArchiveTune) and vossgraves (https://github.com/NatuneGroup/Natune) — Player styles, lyrics renderers, Liquid Glass surfaces, navigation bars, home feeds, Discord Social SDK bridge, and legacy migration/backup support.
 - **BitChord** by kushagrasinghx (https://github.com/kushagrasinghx/BitChord) — Player and home feed design adaptations.
 - **YumaPlayer** by MuwMx (https://github.com/MuwMx/YumaPlayer) — Spotify Home catalog integration adaptation.
+- **Accompanist Lyrics** (Core 0.5.0 and UI 2.0.0-rc.2) by Simon Scholz (https://github.com/6xingyv) and contributors (https://mocharealm.com/open-source) — karaoke lyrics model, parsers and renderer, vendored under `shared/src/commonMain/kotlin/com/mocharealm/accompanist/` and used under the Apache License, Version 2.0.
 
 Source code in this repository is licensed under the [GNU General Public License, version 3](LICENSE). Original copyright notices and contributor attributions remain in the source files.
 
