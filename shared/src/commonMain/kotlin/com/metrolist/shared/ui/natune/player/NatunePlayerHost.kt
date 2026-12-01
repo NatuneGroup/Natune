@@ -71,6 +71,21 @@ private val SelfBackdropStyles =
         NatunePlayerDesignStyle.V10,
     )
 
+/** Ported styles without a queue of their own, which open the shared Natune queue sheet. */
+private val ClassicQueueStyles =
+    setOf(
+        NatunePlayerDesignStyle.V1,
+        NatunePlayerDesignStyle.V2,
+        NatunePlayerDesignStyle.V3,
+        NatunePlayerDesignStyle.V4,
+        NatunePlayerDesignStyle.V5,
+        NatunePlayerDesignStyle.V6,
+        NatunePlayerDesignStyle.V7,
+        NatunePlayerDesignStyle.V8,
+        NatunePlayerDesignStyle.V9,
+        NatunePlayerDesignStyle.V10,
+    )
+
 /** Ported styles that show the lyrics inside their own pages instead of the host's lyrics overlay. */
 private val OwnLyricsStyles =
     setOf(
@@ -178,6 +193,7 @@ fun NatunePlayerHost(
     var sliderPosition by remember { mutableStateOf<Long?>(null) }
     val volume = session?.volume?.collectAsState()?.value ?: 1f
     val quality = rememberCurrentStreamQuality()
+    var showClassicQueue by remember { mutableStateOf(false) }
     val portedScope =
         if (viewModel != null && uiState != null && song != null && session != null && style in NatunePortedStyles) {
             NatunePlayerScope(
@@ -217,7 +233,7 @@ fun NatunePlayerHost(
                         toggleShuffle = onToggleShuffle,
                         cycleRepeat = onToggleRepeat,
                         toggleLyrics = onToggleLyrics,
-                        openQueue = onOpenQueue,
+                        openQueue = if (style in ClassicQueueStyles) ({ showClassicQueue = true }) else onOpenQueue,
                         showMenu = onShowMenu,
                         showSongDetails = onShowSongDetails,
                         showLyricsMenu = onShowLyricsMenu,
@@ -264,6 +280,13 @@ fun NatunePlayerHost(
                 }
                 if (portedScope != null) {
                     NatunePortedStyleContent(style, portedScope)
+                    AnimatedVisibility(
+                        visible = showClassicQueue && style in ClassicQueueStyles,
+                        enter = fadeIn(tween(250)),
+                        exit = fadeOut(tween(200)),
+                    ) {
+                        NatuneClassicQueueOverlay(portedScope, onClose = { showClassicQueue = false })
+                    }
                     if (style !in OwnLyricsStyles) {
                         // Metrolist's own lyrics transition: the page fades in a beat after the player starts to fade out.
                         AnimatedVisibility(
