@@ -5,6 +5,7 @@
 
 package com.metrolist.shared.ui.theme
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
@@ -18,6 +19,8 @@ import com.metrolist.shared.generated.resources.mochy_inter_bold
 import com.metrolist.shared.generated.resources.mochy_inter_medium
 import com.metrolist.shared.generated.resources.mochy_inter_regular
 import com.metrolist.shared.generated.resources.mochy_inter_semibold
+import com.metrolist.shared.generated.resources.natune_poppins
+import com.metrolist.shared.generated.resources.natune_sfpro_display_bold
 import com.metrolist.shared.settings.NatuneAppFontPreference
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.resolveAppLanguageTag
@@ -32,6 +35,22 @@ fun mochyInterFontFamily(): FontFamily =
         Font(Res.font.mochy_inter_semibold, FontWeight.SemiBold),
         Font(Res.font.mochy_inter_bold, FontWeight.Bold),
     )
+
+/** Natune's default app font: Poppins. */
+@Composable
+fun natunePoppinsFontFamily(): FontFamily = FontFamily(Font(Res.font.natune_poppins, FontWeight.Normal))
+
+/**
+ * The font lyrics are drawn in: SF Pro Display Bold while the app font is the Natune default, otherwise
+ * the font the reader chose for the app.
+ */
+@Composable
+fun natuneLyricsFontFamily(): FontFamily =
+    if (Settings.shared.natuneAppFont == NatuneAppFontPreference.DEFAULT) {
+        FontFamily(Font(Res.font.natune_sfpro_display_bold, FontWeight.Normal))
+    } else {
+        MaterialTheme.typography.bodyLarge.fontFamily ?: FontFamily.Default
+    }
 
 @Composable
 fun currentAppLocaleList(): LocaleList = resolveAppLocaleList(Settings.shared.appLanguage, systemLocaleList())
@@ -62,7 +81,8 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         when (Settings.shared.natuneAppFont) {
             NatuneAppFontPreference.INTER -> mochyInterFontFamily()
 
-            NatuneAppFontPreference.DEFAULT,
+            NatuneAppFontPreference.DEFAULT -> natunePoppinsFontFamily()
+
             NatuneAppFontPreference.SYSTEM,
             NatuneAppFontPreference.CUSTOM,
             -> localeAwareSystemFontFamily(localeList[0].toLanguageTag())
