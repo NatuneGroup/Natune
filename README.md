@@ -117,8 +117,8 @@ scoop install metrolist/metrolist
 <h3>macOS</h3>
 <p><sub>macOS 15+ · unsigned, so you need to trust it on first launch</sub></p>
 <p>
-  <a href="https://github.com/MetrolistGroup/Metrolist/releases/latest"><img alt="Download the macOS DMG for Apple silicon" src="assets/badges/platform/macos-apple-silicon.svg"></a>
-  <a href="https://github.com/MetrolistGroup/Metrolist/releases/latest"><img alt="Download the macOS DMG for Intel" src="assets/badges/platform/macos-intel.svg"></a>
+  <a href="https://github.com/NatuneGroup/Natune/releases/latest"><img alt="Download the macOS DMG for Apple silicon" src="assets/badges/platform/macos-apple-silicon.svg"></a>
+  <a href="https://github.com/NatuneGroup/Natune/releases/latest"><img alt="Download the macOS DMG for Intel" src="assets/badges/platform/macos-intel.svg"></a>
 </p>
 <p><b>Homebrew</b></p>
 
