@@ -5955,6 +5955,7 @@
     <string name="natune_lyrics_v2_fill_width">V2 sweep edge width</string>
     <string name="natune_lyrics_v2_line_bounce">V2 line bounce for line-timed lyrics</string>
     <string name="natune_lyrics_v2_soft_reveal">V2 soft word reveal</string>
+    <string name="natune_custom_font_pick">Choose font file</string>
     <string name="natune_lyrics_background">Lyrics background</string>
     <string name="natune_lyrics_background_description">How the lyrics page is painted behind the text.</string>
     <string name="tiktok_feed_fullscreen">Full screen</string>

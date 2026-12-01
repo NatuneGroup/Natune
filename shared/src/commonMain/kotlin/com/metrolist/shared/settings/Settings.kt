@@ -174,6 +174,7 @@ import com.metrolist.shared.constants.NatuneAppleMusicSearchBarKey
 import com.metrolist.shared.constants.NatuneAppleMusicSeekGrowKey
 import com.metrolist.shared.constants.NatuneAppleMusicTitleMarqueeKey
 import com.metrolist.shared.constants.NatuneArtistSeparatorsKey
+import com.metrolist.shared.constants.NatuneCustomFontDataKey
 import com.metrolist.shared.constants.NatuneDarkThemeBrightnessKey
 import com.metrolist.shared.constants.NatuneFlamingoBackgroundEffectKey
 import com.metrolist.shared.constants.NatuneHomeGreetingTextKey
@@ -1132,6 +1133,7 @@ class Settings(
     var natuneSearchBarPosition by preference(NatuneSearchBarPositionKey, NatuneSearchBarPosition.TOP)
     var natuneLibraryStyle by preference(NatuneLibraryStyleKey, NatuneLibraryStyle.DEFAULT)
     var natuneAppFont by preference(NatuneAppFontKey, NatuneAppFontPreference.DEFAULT)
+    var natuneCustomFontData by preference(NatuneCustomFontDataKey, "")
     var natuneHomeScreenStyle by preference(NatuneHomeScreenStyleKey, NatuneHomeScreenStyle.EXPRESSIVE)
 
     // Keep the Android Natune names and wire values so existing installs and backups retain the selection.
