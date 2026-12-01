@@ -286,3 +286,6 @@ private fun DrawScope.drawEnhancedInterludeDots(
         )
     }
 }
+
+/** The shortest a syllable can last and still count as timed. */
+internal const val ALTERNATE_MIN_KARAOKE_SYLLABLE_DURATION_MS = 1
