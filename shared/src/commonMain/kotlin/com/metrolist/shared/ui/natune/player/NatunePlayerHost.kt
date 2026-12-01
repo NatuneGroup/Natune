@@ -40,6 +40,7 @@ import com.metrolist.shared.ui.natune.kit.ProvideNatuneAnimationPolicy
 import com.metrolist.shared.ui.natune.kit.rememberCurrentStreamQuality
 import com.metrolist.shared.ui.natune.player.applemusic.AppleMusicPlayerContent
 import com.metrolist.shared.ui.natune.player.bitchord.BitChordPlayerContent
+import com.metrolist.shared.ui.natune.player.editorial.EditorialPlayerContent
 import com.metrolist.shared.ui.natune.player.flamingo.FlamingoPlayerContent
 import com.metrolist.shared.ui.natune.player.immersive.ImmersivePlayerContent
 import com.metrolist.shared.ui.natune.player.looper.LooperPlayerContent
@@ -332,6 +333,7 @@ internal val NatunePortedStyles: Set<NatunePlayerDesignStyle> =
         NatunePlayerDesignStyle.APPLE_MUSIC,
         NatunePlayerDesignStyle.TIKTOK,
         NatunePlayerDesignStyle.V7,
+        NatunePlayerDesignStyle.V10,
     )
 
 @Composable
@@ -375,6 +377,10 @@ private fun NatunePortedStyleContent(
 
         NatunePlayerDesignStyle.V7 -> {
             ImmersivePlayerContent(scope = scope)
+        }
+
+        NatunePlayerDesignStyle.V10 -> {
+            EditorialPlayerContent(scope = scope)
         }
 
         else -> {
