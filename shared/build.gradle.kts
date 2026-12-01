@@ -421,6 +421,7 @@ kotlin {
                 implementation(libs.ktor.server.cio)
                 implementation(libs.ktor.server.websockets)
                 implementation(libs.timber)
+                implementation(libs.activity)
 
                 implementation(libs.media3.exoplayer)
                 implementation(libs.media3.common)
