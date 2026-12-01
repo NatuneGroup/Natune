@@ -2,6 +2,7 @@ package com.metrolist.shared.ui.settings
 
 import androidx.compose.runtime.Composable
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.appearance_style
 import com.metrolist.shared.generated.resources.queue
 import com.metrolist.shared.generated.resources.settings_home_library
 import com.metrolist.shared.generated.resources.settings_home_library_description
@@ -9,6 +10,7 @@ import com.metrolist.shared.generated.resources.settings_more_options
 import com.metrolist.shared.generated.resources.settings_navigation_gestures
 import com.metrolist.shared.generated.resources.settings_navigation_gestures_description
 import com.metrolist.shared.generated.resources.settings_queue_description
+import com.metrolist.shared.generated.resources.settings_section_player_content
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -36,7 +38,55 @@ internal fun organizeSettingsRegistry(registry: SettingsUiRegistry): SettingsUiR
             stringResource(Res.string.settings_home_library_description),
             moreSettings,
             groupIds = setOf("homeSections", "autoPlaylists"),
+        ).withPageLinks(
+            SettingsPageId.PLAYER,
+            stringResource(Res.string.settings_section_player_content),
+            SettingsPageId.NATUNE_SOURCES,
+            SettingsPageId.LYRICS,
+        ).withPageLinks(
+            SettingsPageId.APPEARANCE,
+            stringResource(Res.string.appearance_style),
+            SettingsPageId.NATUNE_PLAYER_DESIGN,
+            SettingsPageId.NATUNE_NAVIGATION_BAR,
+            SettingsPageId.NATUNE_HOME_DESIGN,
+            SettingsPageId.NATUNE_LYRICS,
+            SettingsPageId.NATUNE_LIQUID_GLASS,
+        ).withPageLinks(
+            SettingsPageId.PRIVACY,
+            moreSettings,
+            SettingsPageId.SUPPORTED_LINKS,
+            first = false,
         )
+}
+
+/**
+ * Adds rows that open pages Natune keeps off the settings home. Back finds a page's parent through the
+ * row that opens it, so a page outside the root groups needs one.
+ */
+internal fun SettingsUiRegistry.withPageLinks(
+    parentId: SettingsPageId,
+    title: String,
+    vararg targets: SettingsPageId,
+    first: Boolean = true,
+): SettingsUiRegistry {
+    val links =
+        targets.mapNotNull { get(it) }.map { page ->
+            SettingsItemRegistration(
+                id = "link:${page.id}",
+                title = page.title,
+                description = page.subtitle,
+                control = SettingsControl.NAVIGATION,
+                destination = page.id,
+            )
+        }
+    if (links.isEmpty()) return this
+    val group = listOf(SettingsGroupRegistration(id = "pageLinks", title = title, items = links))
+    return copy(
+        pages =
+            pages.map { page ->
+                if (page.id == parentId) page.copy(groups = if (first) group + page.groups else page.groups + group) else page
+            },
+    )
 }
 
 internal fun SettingsUiRegistry.withSubpage(

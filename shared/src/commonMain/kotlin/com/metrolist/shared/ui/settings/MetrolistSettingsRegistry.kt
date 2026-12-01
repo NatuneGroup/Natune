@@ -295,45 +295,26 @@ fun rememberMetrolistSettingsRegistry(
         SettingsTone.BLUE,
     )
 
+    fun rootGroup(
+        title: String,
+        vararg ids: SettingsPageId,
+    ) = builder.rootGroup(title, *ids.filter { it in host.availablePages }.toTypedArray())
+
+    // Natune's order. Pages it keeps off the home are linked from their parent in organizeSettingsRegistry.
     builder.rootGroup(
-        stringResource(Res.string.settings_natune),
-        *listOf(
-            SettingsPageId.NATUNE_PLAYER_DESIGN,
-            SettingsPageId.NATUNE_LYRICS,
-            SettingsPageId.NATUNE_LIQUID_GLASS,
-            SettingsPageId.NATUNE_HOME_DESIGN,
-            SettingsPageId.NATUNE_NAVIGATION_BAR,
-        ).filter { it in host.availablePages }.toTypedArray(),
-    )
-    builder.rootGroup(
-        stringResource(Res.string.settings_interface),
+        stringResource(Res.string.settings_section_player_content),
         SettingsPageId.APPEARANCE,
+        SettingsPageId.PLAYER,
         SettingsPageId.CONTENT,
+        SettingsPageId.PRIVACY,
     )
-    builder.rootGroup(
-        stringResource(Res.string.settings_playback),
-        *listOf(SettingsPageId.PLAYER, SettingsPageId.NATUNE_SOURCES, SettingsPageId.LYRICS)
-            .filter { it != SettingsPageId.NATUNE_SOURCES || it in host.availablePages }
-            .toTypedArray(),
-    )
-    builder.rootGroup(stringResource(Res.string.settings_privacy_security), SettingsPageId.PRIVACY)
-    builder.rootGroup(
-        stringResource(Res.string.settings_storage_data),
-        *listOf(SettingsPageId.STORAGE, SettingsPageId.BACKUP_RESTORE)
-            .filter {
-                it in host.availablePages
-            }.toTypedArray(),
-    )
-    builder.rootGroup(
-        stringResource(Res.string.settings_application_about),
-        *listOf(
-            SettingsPageId.UPDATES,
-            SettingsPageId.ANDROID_AUTO,
-            SettingsPageId.SUPPORTED_LINKS,
-            SettingsPageId.ABOUT,
-            SettingsPageId.DEVTOOLS,
-        ).filter { it in host.availablePages }
-            .toTypedArray(),
+    rootGroup(stringResource(Res.string.integration), SettingsPageId.ANDROID_AUTO)
+    rootGroup(stringResource(Res.string.storage), SettingsPageId.STORAGE, SettingsPageId.BACKUP_RESTORE)
+    rootGroup(
+        stringResource(Res.string.about),
+        SettingsPageId.DEVTOOLS,
+        SettingsPageId.UPDATES,
+        SettingsPageId.ABOUT,
     )
     return organizeSettingsRegistry(builder.build())
 }
