@@ -5,10 +5,17 @@
 
 package com.metrolist.shared.ui.natune.kit
 
-import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.drawscope.DrawScope
 
-/** Gives [paint] a Gaussian mask blur of [radiusPx], as Natune's soft drop shadows draw with. */
-internal expect fun setPaintBlurMask(
-    paint: Paint,
-    radiusPx: Float,
+/**
+ * Draws [outline] in [color] with a Gaussian mask blur of [blurRadiusPx], as Natune's soft drop shadows
+ * do. [overlay] blends it with the Overlay blend mode.
+ */
+internal expect fun DrawScope.drawBlurredOutline(
+    outline: Outline,
+    color: Color,
+    blurRadiusPx: Float,
+    overlay: Boolean,
 )

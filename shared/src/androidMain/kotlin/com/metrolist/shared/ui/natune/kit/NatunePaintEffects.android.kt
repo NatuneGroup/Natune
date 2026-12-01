@@ -6,13 +6,30 @@
 package com.metrolist.shared.ui.natune.kit
 
 import android.graphics.BlurMaskFilter
-import androidx.compose.ui.graphics.Paint
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 
-// Compose still offers no non-deprecated way to reach the platform paint from common-typed Paint.
-@Suppress("DEPRECATION")
-internal actual fun setPaintBlurMask(
-    paint: Paint,
-    radiusPx: Float,
+internal actual fun DrawScope.drawBlurredOutline(
+    outline: Outline,
+    color: Color,
+    blurRadiusPx: Float,
+    overlay: Boolean,
 ) {
-    paint.asFrameworkPaint().maskFilter = if (radiusPx > 0f) BlurMaskFilter(radiusPx, BlurMaskFilter.Blur.NORMAL) else null
+    val path = Path().apply { addOutline(outline) }.asAndroidPath()
+    val paint =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color.toArgb()
+            if (overlay) xfermode = PorterDuffXfermode(PorterDuff.Mode.OVERLAY)
+            if (blurRadiusPx > 0f) maskFilter = BlurMaskFilter(blurRadiusPx, BlurMaskFilter.Blur.NORMAL)
+        }
+    drawIntoCanvas { canvas -> canvas.nativeCanvas.drawPath(path, paint) }
 }
