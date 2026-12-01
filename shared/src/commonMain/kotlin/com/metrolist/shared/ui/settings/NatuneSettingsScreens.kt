@@ -9,6 +9,7 @@
 package com.metrolist.shared.ui.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,18 +17,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,6 +39,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.close
@@ -146,6 +151,9 @@ import com.metrolist.shared.settings.currentNatuneInterfaceStyle
 import com.metrolist.shared.settings.resetLiquidGlassTuning
 import com.metrolist.shared.settings.setNatunePlayerMenuStyle
 import com.metrolist.shared.spotifyimport.spotifyHomeCatalog
+import com.metrolist.shared.ui.components.ExpressiveSwitch
+import com.metrolist.shared.ui.components.focusOutline
+import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.natune.home.spotifyHomeEnabled
 import com.metrolist.shared.ui.theme.rememberNatuneFontFilePicker
 import com.metrolist.shared.ui.theme.saveNatuneCustomFont
@@ -163,13 +171,61 @@ private fun NatuneSettingsPage(
             modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(NatuneRowGap),
     ) {
-        Text(text = title, style = MaterialTheme.typography.headlineSmall)
-        Spacer(Modifier.height(12.dp))
+        if (!LocalSettingsPageHasTopBar.current) {
+            Text(text = title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(bottom = 12.dp))
+        }
         content()
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(24.dp + LocalSettingsPageBottomPadding.current))
+    }
+}
+
+@Composable
+private fun NatuneRowText(
+    title: String,
+    description: String?,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        if (!description.isNullOrBlank() && !Settings.shared.hideSettingsDescriptions) {
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** A pressable glass row. [interaction] makes it clickable or toggleable. */
+@Composable
+private fun NatuneGlassRow(
+    title: String,
+    description: String?,
+    first: Boolean,
+    last: Boolean,
+    interaction: @Composable (MutableInteractionSource) -> Modifier,
+    trailing: @Composable () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .natunePressScale(interactionSource)
+                .natuneGlass(first, last, MaterialTheme.colorScheme)
+                .focusOutline(natuneRowShape(first, last))
+                .then(interaction(interactionSource))
+                .heightIn(min = NatuneRowMinHeight)
+                .padding(NatuneRowPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        NatuneRowText(title, description, Modifier.weight(1f))
+        Spacer(Modifier.width(12.dp))
+        trailing()
     }
 }
 
@@ -178,24 +234,30 @@ private fun NatuneSwitchRow(
     title: String,
     description: String? = null,
     checked: Boolean,
+    first: Boolean = false,
+    last: Boolean = false,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val haptics = rememberMetrolistHaptics()
+    NatuneGlassRow(
+        title = title,
+        description = description,
+        first = first,
+        last = last,
+        interaction = { source ->
+            Modifier.toggleable(
+                value = checked,
+                interactionSource = source,
+                indication = natuneRowIndication(),
+                role = Role.Switch,
+                onValueChange = {
+                    haptics.toggle(it)
+                    onCheckedChange(it)
+                },
+            )
+        },
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge)
-            if (!description.isNullOrBlank()) {
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        ExpressiveSwitch(checked = checked, onCheckedChange = null)
     }
 }
 
@@ -206,52 +268,66 @@ private fun NatuneSliderRow(
     valueRange: ClosedFloatingPointRange<Float>,
     steps: Int = 0,
     description: String? = null,
+    first: Boolean = false,
+    last: Boolean = false,
     onChange: (Float) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .natuneGlass(first, last, MaterialTheme.colorScheme)
+            .padding(NatuneRowPadding),
+    ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Text(text = value.roundToInt().toString(), style = MaterialTheme.typography.labelLarge)
-        }
-        if (!description.isNullOrBlank()) {
+            NatuneRowText(title, description, Modifier.weight(1f))
+            Spacer(Modifier.width(12.dp))
             Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = natuneSliderValue(value, valueRange),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
             )
         }
         Slider(value = value, onValueChange = onChange, valueRange = valueRange, steps = steps)
     }
 }
 
+/** Short ranges such as 0 to 1 need decimals, or every position reads as 0 or 1. */
+private fun natuneSliderValue(
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+): String =
+    if (range.endInclusive - range.start > 4f) {
+        value.roundToInt().toString()
+    } else {
+        ((value * 100).roundToInt() / 100.0).toString()
+    }
+
 @Composable
-internal inline fun <reified E : Enum<E>> NatuneEnumChoice(
+private inline fun <reified E : Enum<E>> NatuneEnumChoice(
     title: String,
     description: String?,
     current: E,
     labels: Map<E, String>,
+    first: Boolean = false,
+    last: Boolean = false,
     crossinline onSelect: (E) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    Row(
-        modifier = Modifier.fillMaxWidth().clickable { open = true }.padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    NatuneGlassRow(
+        title = title,
+        description = description,
+        first = first,
+        last = last,
+        interaction = { source ->
+            Modifier.clickable(interactionSource = source, indication = natuneRowIndication(), onClick = { open = true })
+        },
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge)
-            if (!description.isNullOrBlank()) {
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Spacer(Modifier.width(12.dp))
         Text(
             text = labels[current] ?: natuneReadableName(current.name),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.End,
+            modifier = Modifier.widthIn(max = 128.dp),
         )
     }
     if (open) {
@@ -317,14 +393,17 @@ fun NatuneDesignSettingsScreen(modifier: Modifier = Modifier) {
     val settings = Settings.shared
     NatuneSettingsPage(title = stringResource(Res.string.natune_player_design_title), modifier = modifier) {
         NatuneEnumChoice(
+            first = true,
+            last = true,
             title = stringResource(Res.string.natune_interface_style),
             description = stringResource(Res.string.natune_interface_style_description),
             current = settings.currentNatuneInterfaceStyle(),
             labels = enumValues<NatuneInterfaceStyle>().associateWith { natuneInterfaceStyleLabel(it) },
             onSelect = { settings.applyNatuneInterfaceStyle(it) },
         )
-        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
         NatuneEnumChoice(
+            first = true,
             title = stringResource(Res.string.natune_player_design_style),
             description = stringResource(Res.string.natune_player_design_style_description),
             current = settings.natunePlayerDesignStyle,
@@ -353,14 +432,16 @@ fun NatuneDesignSettingsScreen(modifier: Modifier = Modifier) {
             onSelect = { settings.setNatunePlayerMenuStyle(it) },
         )
         NatuneEnumChoice(
+            last = true,
             title = stringResource(Res.string.natune_mini_player_background),
             description = stringResource(Res.string.natune_mini_player_background_description),
             current = settings.natuneMiniPlayerBackgroundStyle,
             labels = emptyMap(),
             onSelect = { settings.natuneMiniPlayerBackgroundStyle = it },
         )
-        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
         NatuneSliderRow(
+            first = true,
             title = stringResource(Res.string.natune_artwork_corner_radius),
             value = settings.natunePlayerArtworkCornerRadius,
             valueRange = 0f..48f,
@@ -382,24 +463,29 @@ fun NatuneDesignSettingsScreen(modifier: Modifier = Modifier) {
             onCheckedChange = { settings.natunePlayerVinylSpin = it },
         )
         NatuneSwitchRow(
+            last = true,
             title = stringResource(Res.string.natune_player_audio_quality_badge),
             checked = settings.natunePlayerShowAudioQualityBadge,
             onCheckedChange = { settings.natunePlayerShowAudioQualityBadge = it },
         )
-        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
         NatuneSwitchRow(
+            first = true,
             title = stringResource(Res.string.natune_aod_enabled),
             checked = settings.natunePlayerAodEnabled,
             onCheckedChange = { settings.natunePlayerAodEnabled = it },
         )
         NatuneSliderRow(
+            last = true,
             title = stringResource(Res.string.natune_aod_brightness),
             value = settings.natunePlayerAodBrightness,
             valueRange = 0.1f..1f,
             onChange = { settings.natunePlayerAodBrightness = it },
         )
-        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
         NatuneSwitchRow(
+            first = true,
+            last = true,
             title = stringResource(Res.string.mochy_hide_settings_descriptions),
             description = stringResource(Res.string.mochy_hide_settings_descriptions_description),
             checked = settings.hideSettingsDescriptions,
@@ -421,22 +507,27 @@ fun NatuneLyricsSettingsScreen(modifier: Modifier = Modifier) {
     val settings = Settings.shared
     NatuneSettingsPage(title = stringResource(Res.string.natune_lyrics_title), modifier = modifier) {
         NatuneEnumChoice(
+            first = true,
+            last = true,
             title = stringResource(Res.string.natune_lyrics_renderer),
             description = stringResource(Res.string.natune_lyrics_renderer_description),
             current = settings.natuneLyricsRendererStyle,
             labels = emptyMap(),
             onSelect = { settings.natuneLyricsRendererStyle = it },
         )
-        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
         NatuneEnumChoice(
+            first = true,
+            last = true,
             title = stringResource(Res.string.natune_lyrics_background),
             description = stringResource(Res.string.natune_lyrics_background_description),
             current = settings.natuneLyricsBackgroundStyle,
             labels = emptyMap(),
             onSelect = { settings.natuneLyricsBackgroundStyle = it },
         )
-        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
         NatuneSwitchRow(
+            first = true,
             title = stringResource(Res.string.natune_lyrics_word_by_word),
             checked = settings.natuneLyricsWordByWordEnabled,
             onCheckedChange = { settings.natuneLyricsWordByWordEnabled = it },
@@ -467,25 +558,29 @@ fun NatuneLyricsSettingsScreen(modifier: Modifier = Modifier) {
             onCheckedChange = { settings.natuneLyricsShowTranslation = it },
         )
         NatuneSwitchRow(
+            last = true,
             title = stringResource(Res.string.natune_lyrics_share_dark),
             checked = settings.natuneLyricsShareCardDark,
             onCheckedChange = { settings.natuneLyricsShareCardDark = it },
         )
-        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
         NatuneSliderRow(
+            first = true,
             title = stringResource(Res.string.natune_lyrics_font_size),
             value = settings.natuneLyricsFontSize,
             valueRange = 16f..40f,
             onChange = { settings.natuneLyricsFontSize = it },
         )
         NatuneSliderRow(
+            last = true,
             title = stringResource(Res.string.natune_lyrics_line_spacing),
             value = settings.natuneLyricsLineSpacing,
             valueRange = 1f..2.2f,
             onChange = { settings.natuneLyricsLineSpacing = it },
         )
-        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
         NatuneSliderRow(
+            first = true,
             title = stringResource(Res.string.natune_lyrics_v2_bounce),
             value = settings.natuneLyricsV2BounceFactor,
             valueRange = 0f..2f,
@@ -509,6 +604,7 @@ fun NatuneLyricsSettingsScreen(modifier: Modifier = Modifier) {
             onCheckedChange = { settings.natuneLyricsV2LrcBounce = it },
         )
         NatuneSwitchRow(
+            last = true,
             title = stringResource(Res.string.natune_lyrics_v2_soft_reveal),
             checked = settings.natuneLyricsV2SoftWordReveal,
             onCheckedChange = { settings.natuneLyricsV2SoftWordReveal = it },
@@ -521,19 +617,22 @@ fun NatuneLiquidGlassSettingsScreen(modifier: Modifier = Modifier) {
     val settings = Settings.shared
     NatuneSettingsPage(title = stringResource(Res.string.natune_liquid_glass_title), modifier = modifier) {
         NatuneSwitchRow(
+            first = true,
             title = stringResource(Res.string.natune_liquid_glass_enabled),
             checked = settings.natuneLiquidGlassEnabled,
             onCheckedChange = { settings.natuneLiquidGlassEnabled = it },
         )
         NatuneEnumChoice(
+            last = true,
             title = stringResource(Res.string.natune_liquid_glass_intensity),
             description = null,
             current = settings.currentLiquidGlassTuning().intensity,
             labels = emptyMap(),
             onSelect = { settings.natuneLiquidGlassIntensity = it.name },
         )
-        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
         NatuneSliderRow(
+            first = true,
             title = stringResource(Res.string.natune_liquid_glass_refraction_height),
             value = settings.natuneLiquidGlassRefractionHeight,
             valueRange = 0f..1f,
@@ -558,13 +657,15 @@ fun NatuneLiquidGlassSettingsScreen(modifier: Modifier = Modifier) {
             onChange = { settings.natuneLiquidGlassTintOpacity = it },
         )
         NatuneSliderRow(
+            last = true,
             title = stringResource(Res.string.natune_liquid_glass_shadow),
             value = settings.natuneLiquidGlassShadowDepth,
             valueRange = 0f..1f,
             onChange = { settings.natuneLiquidGlassShadowDepth = it },
         )
-        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
         NatuneSwitchRow(
+            first = true,
             title = stringResource(Res.string.natune_liquid_glass_depth),
             checked = settings.natuneLiquidGlassDepth3D,
             onCheckedChange = { settings.natuneLiquidGlassDepth3D = it },
@@ -580,6 +681,7 @@ fun NatuneLiquidGlassSettingsScreen(modifier: Modifier = Modifier) {
             onCheckedChange = { settings.natuneLiquidGlassBackdropVibrancy = it },
         )
         NatuneSwitchRow(
+            last = true,
             title = stringResource(Res.string.natune_liquid_glass_adaptive),
             checked = settings.natuneLiquidGlassAdaptiveLuminance,
             onCheckedChange = { settings.natuneLiquidGlassAdaptiveLuminance = it },
@@ -599,12 +701,14 @@ fun NatuneHomeDesignSettingsScreen(modifier: Modifier = Modifier) {
     NatuneSettingsPage(title = stringResource(Res.string.natune_home_design_title), modifier = modifier) {
         if (spotifyHomeCatalog != null) {
             NatuneSwitchRow(
+                first = true,
                 title = stringResource(Res.string.spotify_home_enable),
                 checked = settings.spotifyHomeEnabled,
                 onCheckedChange = { settings.spotifyHomeEnabled = it },
             )
         }
         NatuneEnumChoice(
+            first = spotifyHomeCatalog == null,
             title = stringResource(Res.string.natune_home_style),
             description = null,
             current = settings.natuneHomeScreenStyle,
@@ -644,6 +748,7 @@ fun NatuneHomeDesignSettingsScreen(modifier: Modifier = Modifier) {
             onSelect = { settings.natuneLibraryStyle = it },
         )
         NatuneEnumChoice(
+            last = true,
             title = stringResource(Res.string.natune_app_font),
             description = null,
             current = settings.natuneAppFont,
@@ -656,7 +761,9 @@ fun NatuneHomeDesignSettingsScreen(modifier: Modifier = Modifier) {
                 Text(stringResource(Res.string.natune_custom_font_pick))
             }
         }
+        Spacer(Modifier.height(12.dp))
         NatuneEnumChoice(
+            first = true,
             title = stringResource(Res.string.natune_palette_style),
             description = null,
             current = settings.natunePaletteStyle,
@@ -664,12 +771,14 @@ fun NatuneHomeDesignSettingsScreen(modifier: Modifier = Modifier) {
             onSelect = { settings.natunePaletteStyle = it },
         )
         NatuneSwitchRow(
+            last = true,
             title = stringResource(Res.string.natune_nav_bar_labels),
             checked = settings.natuneNavigationBarShowLabels,
             onCheckedChange = { settings.natuneNavigationBarShowLabels = it },
         )
-        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
         NatuneSliderRow(
+            first = true,
             title = stringResource(Res.string.natune_nav_bar_height),
             value = settings.natuneNavigationBarHeight,
             valueRange = 48f..88f,
@@ -694,6 +803,7 @@ fun NatuneHomeDesignSettingsScreen(modifier: Modifier = Modifier) {
             onChange = { settings.natuneNavigationBarIconSize = it },
         )
         NatuneSliderRow(
+            last = true,
             title = stringResource(Res.string.natune_dark_theme_brightness),
             value = settings.natuneDarkThemeBrightness,
             valueRange = 0f..1f,
