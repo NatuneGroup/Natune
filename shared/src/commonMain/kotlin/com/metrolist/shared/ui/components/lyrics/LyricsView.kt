@@ -132,7 +132,7 @@ import com.metrolist.shared.ui.components.lyrics.words.LocalLyricsAnimationVisib
 import com.metrolist.shared.ui.components.lyrics.words.LyricsAnimationStyle
 import com.metrolist.shared.ui.components.lyrics.words.withLyricsMotion
 import com.metrolist.shared.ui.icons.MetrolistIcons
-import com.metrolist.shared.ui.natune.lyrics.NatuneLyricsSurface
+import com.metrolist.shared.ui.natune.lyrics.NatuneLyricsRenderer
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.theme.dimmed
 import com.metrolist.shared.ui.utils.DragScrollableColumn
@@ -307,7 +307,7 @@ fun LyricsView(
     val compactLines = LocalCompactPlayerLyrics.current
     val textColor = resolveLyricsTextColor(textColor)
     if (Settings.shared.natuneLyricsRendererStyle != NatuneLyricsRendererStyle.METROLIST) {
-        NatuneLyricsSurface(
+        NatuneLyricsRenderer(
             lyrics = lyrics,
             noLyricsText = noLyricsText,
             isLoading = isLoading,
@@ -315,6 +315,7 @@ fun LyricsView(
             currentPosition = currentPosition,
             currentPositionFlow = currentPositionFlow,
             positionReader = positionReader,
+            playbackSpeed = playbackSpeed,
             timingOffsetMs = timingOffsetMs,
             textColor = textColor,
             onSeek = onSeek,
