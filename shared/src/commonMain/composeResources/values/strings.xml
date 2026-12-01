@@ -6264,4 +6264,8 @@
     <string name="scheduled_backup_overwrite_description">Keep one current backup instead of creating a dated history.</string>
     <string name="scheduled_backup_directory_saved">Backup directory saved</string>
     <string name="scheduled_backup_update_failed">Scheduled backup settings could not be saved</string>
+    <string name="export_playlist_picker_description">Choose a playlist and save its songs as a CSV or M3U file</string>
+    <string name="export_playlist_picker_title">Choose a playlist</string>
+    <string name="export_playlist_loading">Loading playlists</string>
+    <string name="export_playlist_empty">No non-empty playlists are available</string>
 </resources>
