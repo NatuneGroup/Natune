@@ -115,8 +115,9 @@ fun NatuneLyricsRenderer(
 
         NatuneLyricsRendererStyle.SPOTIFY -> NatuneSpotifyLyrics(input, modifier)
 
+        NatuneLyricsRendererStyle.V2 -> NatuneV2Lyrics(input, modifier)
+
         NatuneLyricsRendererStyle.ENHANCED,
-        NatuneLyricsRendererStyle.V2,
         NatuneLyricsRendererStyle.METROLIST,
         -> NatuneEnhancedLyrics(input, modifier)
     }
