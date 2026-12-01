@@ -160,9 +160,14 @@ fun V9PlayerContent(
         modifier = modifier.fillMaxSize().then(if (sharedBackground) Modifier else Modifier.background(palette.background)),
     ) {
         val landscape = maxWidth > maxHeight
-        Box(modifier = Modifier.fillMaxSize().padding(bottom = contentBottomPadding)) {
+        Box(modifier = Modifier.fillMaxSize().padding(bottom = contentBottomPadding + v9DockHeight(scope))) {
             if (landscape) V9Landscape(scope, palette) else V9Portrait(scope, palette)
         }
+        V9Dock(
+            scope = scope,
+            contentColor = palette.text,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = contentBottomPadding),
+        )
     }
 }
 
