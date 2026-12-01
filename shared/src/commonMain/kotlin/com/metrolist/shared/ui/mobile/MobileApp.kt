@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -111,6 +112,7 @@ import com.metrolist.shared.api.artwork.AnimatedArtworkService
 import com.metrolist.shared.auth.YouTubeSessionState
 import com.metrolist.shared.constants.MiniPlayerHeight
 import com.metrolist.shared.constants.ModernMiniPlayerBottomSpacing
+import com.metrolist.shared.constants.ModernMiniPlayerHorizontalPadding
 import com.metrolist.shared.constants.modernMiniPlayerHeight
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.isHistoryPlaylistId
@@ -227,6 +229,10 @@ import com.metrolist.shared.ui.menu.ContentUndoHintsSnackbar
 import com.metrolist.shared.ui.menu.HiddenHomeItemsSnackbar
 import com.metrolist.shared.ui.menu.settingsPage
 import com.metrolist.shared.ui.natune.kit.NatuneSection
+import com.metrolist.shared.ui.natune.navigation.LocalCompactBottomBar
+import com.metrolist.shared.ui.natune.navigation.NatuneTab
+import com.metrolist.shared.ui.natune.navigation.compactMiniPlayerInset
+import com.metrolist.shared.ui.natune.navigation.rememberNatuneBottomBarState
 import com.metrolist.shared.ui.navigation.AdaptiveFormFactor
 import com.metrolist.shared.ui.navigation.AdaptiveNavigationItem
 import com.metrolist.shared.ui.navigation.AdaptiveNavigationScaffold
@@ -770,18 +776,21 @@ fun MobileApp(
                 stringResource(Res.string.home),
                 MetrolistIcons.Outlined.Home,
                 MetrolistIcons.Filled.Home,
+                natuneTab = NatuneTab.HOME,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 MobileRoute.Search,
                 stringResource(Res.string.search),
                 MetrolistIcons.Outlined.Search,
                 MetrolistIcons.Filled.Search,
+                natuneTab = NatuneTab.SEARCH,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 MobileRoute.Library,
                 stringResource(Res.string.library),
                 MetrolistIcons.Outlined.LibraryMusic,
                 MetrolistIcons.Filled.LibraryMusic,
+                natuneTab = NatuneTab.LIBRARY,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 MobileRoute.EasterEgg,
@@ -793,8 +802,23 @@ fun MobileApp(
 
     var miniPlayerBounds by remember { mutableStateOf<Rect?>(null) }
     var floatingNavBarHeight by remember { mutableStateOf(0.dp) }
-    val useFloatingNavBar = Settings.shared.floatingNavBar && adaptiveLayout.navigationSuiteType.isNavigationBar
+    val natuneBottomBar =
+        rememberNatuneBottomBarState(
+            enabled = adaptiveLayout.navigationSuiteType.isNavigationBar,
+            tabsVisible = routeStack.isEmpty(),
+            compactAllowed = currentRoute.allowsCompactBar,
+            hasEndButton = currentRoute.compactEnd != null,
+            pageKey = currentRoute,
+        )
+    val useFloatingNavBar =
+        natuneBottomBar == null && Settings.shared.floatingNavBar && adaptiveLayout.navigationSuiteType.isNavigationBar
     val floatingContentInset = if (useFloatingNavBar && routeStack.isEmpty()) floatingNavBarHeight else 0.dp
+    val miniPlayerSpacing =
+        if (Settings.shared.miniPlayerType.let { it == MiniPlayerType.MODERN || it == MiniPlayerType.NATUNE }) {
+            ModernMiniPlayerBottomSpacing
+        } else {
+            0.dp
+        }
     val miniPlayerHeight =
         when (Settings.shared.miniPlayerType) {
             MiniPlayerType.MODERN, MiniPlayerType.NATUNE -> modernMiniPlayerHeight(LocalDensity.current)
@@ -824,6 +848,7 @@ fun MobileApp(
         NavigationContentProvider(
             LocalNavigationContainerState provides containers,
             LocalPlaybackController provides playbackController,
+            LocalCompactBottomBar provides natuneBottomBar,
             LocalContentObscured provides
                 (playerState.currentSong != null && playerSheetSettled),
         ) {
@@ -843,6 +868,11 @@ fun MobileApp(
                 floatingNavigation = useFloatingNavBar,
                 floatingSeparateKey = MobileRoute.Search.takeIf { it in visibleTabRoutes },
                 onFloatingNavigationHeightChanged = { floatingNavBarHeight = it },
+                bottomBar = natuneBottomBar,
+                compactStartKey = currentRoute.compactStart,
+                compactEndKey = currentRoute.compactEnd,
+                compactPlayerHeight = miniPlayerHeight,
+                compactPlayerSpacing = miniPlayerSpacing,
                 navigationSuiteType = adaptiveLayout.navigationSuiteType,
                 navigationItemVerticalArrangement = Arrangement.Center,
                 containerColor = MaterialTheme.colorScheme.surface,
@@ -983,7 +1013,32 @@ fun MobileApp(
                     },
                     bottomBar = {
                         // The floating bar's height sits under the mini player slot; lists scroll behind both.
-                        if (playbackState.currentSong == null || currentRoute == MobileRoute.Wrapped) {
+                        if (natuneBottomBar != null) {
+                            val showsPlayer = playbackState.currentSong != null && currentRoute != MobileRoute.Wrapped
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(natuneBottomBar.pageInset(miniPlayerHeight, miniPlayerSpacing, showsPlayer)),
+                                contentAlignment = Alignment.BottomCenter,
+                            ) {
+                                if (showsPlayer) {
+                                    Box(
+                                        Modifier
+                                            .padding(
+                                                bottom =
+                                                    natuneBottomBar.playerInset(miniPlayerHeight, miniPlayerSpacing) +
+                                                        miniPlayerSpacing,
+                                            ).compactMiniPlayerInset(
+                                                state = natuneBottomBar,
+                                                inset = if (miniPlayerSpacing > 0.dp) ModernMiniPlayerHorizontalPadding else 0.dp,
+                                            ).fillMaxWidth()
+                                            .onGloballyPositioned { miniPlayerBounds = it.boundsInRoot() }
+                                            .requiredHeight(miniPlayerHeight),
+                                    )
+                                }
+                            }
+                        } else if (playbackState.currentSong == null || currentRoute == MobileRoute.Wrapped) {
                             Spacer(Modifier.fillMaxWidth().height(floatingContentInset))
                         } else {
                             val isModernMiniPlayer =
@@ -1012,7 +1067,9 @@ fun MobileApp(
                     },
                 ) { padding ->
                     val playerContentPadding =
-                        if (Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE && playbackState.currentSong != null) {
+                        if (natuneBottomBar != null) {
+                            padding.calculateBottomPadding()
+                        } else if (Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE && playbackState.currentSong != null) {
                             minOf(miniPlayerHeight + floatingContentInset, padding.calculateBottomPadding())
                         } else {
                             minOf(floatingContentInset, padding.calculateBottomPadding())
@@ -1182,7 +1239,8 @@ fun MobileApp(
                                                     .padding(
                                                         end = 16.dp,
                                                         bottom =
-                                                            padding.calculateBottomPadding() + playerContentPadding + 16.dp,
+                                                            padding.calculateBottomPadding() +
+                                                                (if (natuneBottomBar == null) playerContentPadding else 0.dp) + 16.dp,
                                                     ),
                                         ) {
                                             FloatingActionButton(

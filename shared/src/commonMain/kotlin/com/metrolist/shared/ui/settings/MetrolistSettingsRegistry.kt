@@ -287,6 +287,13 @@ fun rememberMetrolistSettingsRegistry(
         MetrolistIcons.Outlined.Home,
         SettingsTone.GOLD,
     )
+    customPage(
+        SettingsPageId.NATUNE_NAVIGATION_BAR,
+        stringResource(Res.string.natune_nav_title),
+        stringResource(Res.string.natune_nav_overview),
+        MetrolistIcons.Outlined.Tune,
+        SettingsTone.BLUE,
+    )
 
     builder.rootGroup(
         stringResource(Res.string.settings_natune),
@@ -295,6 +302,7 @@ fun rememberMetrolistSettingsRegistry(
             SettingsPageId.NATUNE_LYRICS,
             SettingsPageId.NATUNE_LIQUID_GLASS,
             SettingsPageId.NATUNE_HOME_DESIGN,
+            SettingsPageId.NATUNE_NAVIGATION_BAR,
         ).filter { it in host.availablePages }.toTypedArray(),
     )
     builder.rootGroup(

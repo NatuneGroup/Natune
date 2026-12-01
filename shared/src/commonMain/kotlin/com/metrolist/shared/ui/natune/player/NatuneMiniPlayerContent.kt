@@ -54,6 +54,7 @@ import com.metrolist.shared.ui.natune.kit.MarqueeText
 import com.metrolist.shared.ui.natune.kit.PlayerControlKind
 import com.metrolist.shared.ui.natune.kit.playerPressFeedback
 import com.metrolist.shared.ui.natune.kit.rememberPlayerControlMotion
+import com.metrolist.shared.ui.natune.navigation.LocalCompactBottomBar
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -127,11 +128,18 @@ fun NatuneMiniPlayerContent(
     onNext: () -> Unit,
     colors: NatuneMiniPlayerColors,
     modifier: Modifier = Modifier,
-    compact: Boolean = false,
-    showSkipButtons: Boolean = true,
+    compact: Boolean = LocalCompactBottomBar.current?.compact == true,
+    showSkipButtons: Boolean = !compact || LocalCompactBottomBar.current?.hasEndButton != true,
 ) {
     Row(
-        modifier = modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp),
+        modifier =
+            modifier.fillMaxSize().then(
+                if (compact) {
+                    Modifier.padding(start = 8.dp, end = 4.dp, top = 10.dp, bottom = 10.dp)
+                } else {
+                    Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                },
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MiniArtwork(artworkUrl, progress, isLoading, colors, compact)

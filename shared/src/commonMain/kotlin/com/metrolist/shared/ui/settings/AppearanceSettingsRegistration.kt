@@ -24,6 +24,7 @@ import com.metrolist.shared.settings.DensityScale
 import com.metrolist.shared.settings.LibraryGridColumnsRange
 import com.metrolist.shared.settings.MiniPlayerType
 import com.metrolist.shared.settings.MusicVideoQuality
+import com.metrolist.shared.settings.NatuneNavigationBarStyle
 import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.PlayerThumbnailStyle
 import com.metrolist.shared.settings.PlayerType
@@ -477,13 +478,14 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     title = stringResource(Res.string.appearance_slim_bottom_nav),
                     description = stringResource(Res.string.appearance_slim_bottom_nav_description),
                     checked = settings.slimNavBar,
-                    enabled = !settings.floatingNavBar,
+                    enabled = settings.natuneNavigationBarStyle == NatuneNavigationBarStyle.METROLIST && !settings.floatingNavBar,
                 ) { settings.slimNavBar = it }
                 switch(
                     id = "floatingNavigation",
                     title = stringResource(Res.string.appearance_floating_bottom_nav),
                     description = stringResource(Res.string.appearance_floating_bottom_nav_description),
                     checked = settings.floatingNavBar,
+                    enabled = settings.natuneNavigationBarStyle == NatuneNavigationBarStyle.METROLIST,
                 ) { settings.floatingNavBar = it }
                 if (host.platform == SettingsPlatform.ANDROID) {
                     switch(
