@@ -136,6 +136,7 @@ import com.metrolist.shared.settings.MusicVideoQuality
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.settings.getAutomotivePinnedPlaylists
+import com.metrolist.shared.source.PlaybackSources
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.PodcastLibrary
 import com.metrolist.shared.state.PodcastPlaybackProgress
@@ -2233,6 +2234,16 @@ class MusicService :
                     if (!canCommitSelection()) return@withQueueLoading false
 
                     val currentFailure = prepareFailure ?: IllegalStateException("Prepared stream could not start")
+                    val failedSource = resource.sourceStream
+                    if (failedSource != null) {
+                        // Another source's stream would not start: skip that source for this song and try the next.
+                        PlaybackSources.reject(playbackSong.id, failedSource.source)
+                        val next = fetchPlaybackResource(playbackSong, wantVideo = false)
+                        playbackFailure = next.failure ?: currentFailure
+                        errorReason = next.errorReason
+                        resource = next.resource ?: break
+                        continue
+                    }
                     val fallback = fallbackToOriginalAudioSelection(sourceSong, playbackSong, targetPosition, cachedAudio)
                     if (fallback != null) {
                         playbackSong = fallback.song
@@ -3134,6 +3145,7 @@ class MusicService :
     private suspend fun fetchPlaybackResource(
         song: SongItem,
         wantVideo: Boolean = song.isVideoSong,
+        allowExternalSources: Boolean = true,
     ): PlaybackFetchResult =
         withContext(Dispatchers.IO) {
             val connected = PlaybackNetworkStateStore.current.connected
@@ -3143,6 +3155,12 @@ class MusicService :
                 ?.let { return@withContext PlaybackFetchResult(resource = it) }
             if (!connected && !song.isLocal && !song.id.startsWith("local_")) return@withContext PlaybackFetchResult()
             val hints = song.toAndroidContentHints(wantVideo = wantVideo)
+            if (allowExternalSources && !wantVideo && hints.playbackClientOverrideId == null &&
+                !castManager.state.value.isConnected && !AndroidDeviceConnect.manager.remote.isActive &&
+                AndroidListenTogetherManager.currentManager?.hasActiveOrPendingRoom != true
+            ) {
+                PlaybackSources.resolve(song, supportsDash = false)?.let { return@withContext PlaybackFetchResult(resource = it) }
+            }
             Timber.tag(MUSIC_VIDEO_TAG).d(
                 "resource resolve start videoId=%s wantVideo=%s songIsVideo=%s quality=%s maxVideoHeight=%s",
                 song.id,

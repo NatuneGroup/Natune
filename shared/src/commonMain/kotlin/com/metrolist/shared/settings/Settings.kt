@@ -38,8 +38,10 @@ import com.metrolist.shared.constants.AppleMusicArtistCacheJsonKey
 import com.metrolist.shared.constants.AppleMusicArtistImagesKey
 import com.metrolist.shared.constants.AppleMusicArtistVideoResolutionKey
 import com.metrolist.shared.constants.AppleMusicArtistVideosKey
+import com.metrolist.shared.constants.AppleMusicSourceEnabledKey
 import com.metrolist.shared.constants.ArtistNameAliasesJsonKey
 import com.metrolist.shared.constants.AudioBoostDbKey
+import com.metrolist.shared.constants.AudioSourceOrderKey
 import com.metrolist.shared.constants.AudioTrackPlaybackParamsKey
 import com.metrolist.shared.constants.AutoBackupEnabledKey
 import com.metrolist.shared.constants.AutoBackupFrequencyKey
@@ -70,6 +72,7 @@ import com.metrolist.shared.constants.CastVolumeStepKey
 import com.metrolist.shared.constants.ClassicRecommendationsKey
 import com.metrolist.shared.constants.CollectionCoversKey
 import com.metrolist.shared.constants.DatabaseLikesRecoveryVersionKey
+import com.metrolist.shared.constants.DeezerEnabledKey
 import com.metrolist.shared.constants.DefaultOpenTabKey
 import com.metrolist.shared.constants.DeletedPlaylistIdsJsonKey
 import com.metrolist.shared.constants.DensityScaleKey
@@ -90,6 +93,7 @@ import com.metrolist.shared.constants.DownloadedCollectionSortDirectionKey
 import com.metrolist.shared.constants.DownloadedCollectionSortKey
 import com.metrolist.shared.constants.EnableHapticFeedbackKey
 import com.metrolist.shared.constants.EnableLandscapeScalingKey
+import com.metrolist.shared.constants.EnableSaavnStreamingKey
 import com.metrolist.shared.constants.EqualizerActiveProfileIdKey
 import com.metrolist.shared.constants.EqualizerCurrentProfileJsonKey
 import com.metrolist.shared.constants.EqualizerEnabledKey
@@ -258,9 +262,12 @@ import com.metrolist.shared.constants.SentryEnabledKey
 import com.metrolist.shared.constants.ShowBottomNavHomeKey
 import com.metrolist.shared.constants.ShowBottomNavLibraryKey
 import com.metrolist.shared.constants.ShowBottomNavSearchKey
+import com.metrolist.shared.constants.QobuzEnabledKey
+import com.metrolist.shared.constants.QqMusicEnabledKey
 import com.metrolist.shared.constants.ShowExpressiveMiniPlayerLikeButtonKey
 import com.metrolist.shared.constants.ShowExpressiveMiniPlayerNextButtonKey
 import com.metrolist.shared.constants.ShowExpressiveMiniPlayerPlayPauseButtonKey
+import com.metrolist.shared.constants.SaavnAudioQualityKey
 import com.metrolist.shared.constants.ShowExpressiveMiniPlayerPlaylistButtonKey
 import com.metrolist.shared.constants.ShowExpressiveMiniPlayerPreviousButtonKey
 import com.metrolist.shared.constants.ShowExpressiveMiniPlayerProgressKey
@@ -291,9 +298,12 @@ import com.metrolist.shared.constants.TokenLoginWarningDismissedKey
 import com.metrolist.shared.constants.UpdateInstallMethodKey
 import com.metrolist.shared.constants.UseLegacyShuffleKey
 import com.metrolist.shared.constants.VarispeedKey
+import com.metrolist.shared.constants.SongSourceOverrideKey
+import com.metrolist.shared.constants.SongSourceTrackIdKey
 import com.metrolist.shared.constants.VideoViewerVisibleKey
 import com.metrolist.shared.constants.VoiceSearchEnabledKey
 import com.metrolist.shared.constants.WrappedCardDismissedYearKey
+import com.metrolist.shared.constants.SpotifyLibrespotEnabledKey
 import com.metrolist.shared.constants.YouTubeCanvasModeKey
 import com.metrolist.shared.constants.YouTubeCanvasQualityKey
 import com.metrolist.shared.model.CollectionSort
@@ -301,6 +311,7 @@ import com.metrolist.shared.model.LyricsProvider
 import com.metrolist.shared.model.PlaylistPickerSort
 import com.metrolist.shared.model.PlaylistSongSort
 import com.metrolist.shared.model.SortDirection
+import com.metrolist.shared.constants.TidalEnabledKey
 import com.metrolist.shared.playback.SleepTimerDefaults
 import com.metrolist.shared.youtube.playback.PlaybackNetworkState
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
@@ -310,6 +321,7 @@ import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
+import com.metrolist.shared.constants.YouTubeSourceEnabledKey
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -1172,6 +1184,20 @@ class Settings(
     var natuneAppleMusicAnimatedArtwork by preference(NatuneAppleMusicAnimatedArtworkKey, true)
     var natuneAppleMusicBackdropWander by preference(NatuneAppleMusicBackdropWanderKey, true)
     var natuneAppleMusicPauseScale by preference(NatuneAppleMusicPauseScaleKey, true)
+    // Playback sources
+    var audioSourceOrder by preference(AudioSourceOrderKey, "")
+    var songSourceOverride by preference(SongSourceOverrideKey, "")
+    var songSourceTrackId by preference(SongSourceTrackIdKey, "")
+    var youtubeSourceEnabled by preference(YouTubeSourceEnabledKey, true)
+    var tidalEnabled by preference(TidalEnabledKey, true)
+    var qobuzEnabled by preference(QobuzEnabledKey, false)
+    var deezerEnabled by preference(DeezerEnabledKey, false)
+    var appleMusicSourceEnabled by preference(AppleMusicSourceEnabledKey, false)
+    var qqMusicEnabled by preference(QqMusicEnabledKey, false)
+    var enableSaavnStreaming by preference(EnableSaavnStreamingKey, false)
+    var saavnAudioQuality by preference(SaavnAudioQualityKey, "QUALITY_320")
+    var spotifyLibrespotEnabled by preference(SpotifyLibrespotEnabledKey, false)
+
     var natuneAppleMusicTitleMarquee by preference(NatuneAppleMusicTitleMarqueeKey, true)
     var natuneAppleMusicSeekGrow by preference(NatuneAppleMusicSeekGrowKey, true)
     var natuneTikTokMainLyrics by preference(NatuneTikTokMainLyricsKey, false)
