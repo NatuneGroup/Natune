@@ -504,6 +504,7 @@ enum class LyricsProvider {
     LRCLIB,
     KUGOU,
     PAXSENIX,
+    YOULYPLUS,
     YOUTUBESUBTITLE,
     YOUTUBE,
     ;
@@ -512,7 +513,7 @@ enum class LyricsProvider {
         val alwaysLastFallbacks: List<LyricsProvider> = listOf(YOUTUBESUBTITLE, YOUTUBE)
 
         val userConfigurable: List<LyricsProvider> =
-            listOf(BETTERLYRICS, LRCRED, UNISON, LRCLIB, KUGOU, PAXSENIX)
+            listOf(BETTERLYRICS, LRCRED, UNISON, LRCLIB, KUGOU, PAXSENIX, YOULYPLUS)
 
         private val legacyDefaultUserOrders =
             listOf(
@@ -534,6 +535,7 @@ enum class LyricsProvider {
                 "LrcLib" -> LRCLIB
                 "KuGou" -> KUGOU
                 "Paxsenix" -> PAXSENIX
+                "YouLyPlus" -> YOULYPLUS
                 "SimpMusic" -> SIMPMUSIC
                 "YouTubeSubtitle", "YouTube Subtitle" -> YOUTUBESUBTITLE
                 "YouTube Music", "YouTube" -> YOUTUBE

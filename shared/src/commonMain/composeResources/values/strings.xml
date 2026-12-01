@@ -1200,6 +1200,8 @@
     <!-- Translators: Supporting text beneath the provider Paxsenix option in the lyrics. -->
     <string name="lyrics_provider_paxsenix_description">Paxsenix searches Apple Music and retrieves word-synced lyrics, background vocals and transliterations</string>
     <!-- Translators: Supporting text beneath the provider unknown option in the lyrics. -->
+    <!-- Translators: Supporting text beneath the provider YouLyPlus option in the lyrics. -->
+    <string name="lyrics_provider_youlyplus_description">YouLyPlus returns word-synced lyrics with the sung words timed to the syllable</string>
     <string name="lyrics_provider_unknown_description">Additional lyric source</string>
     <!-- Translators: Label for text position left in the lyrics. -->
     <string name="lyrics_text_position_left">Left</string>
@@ -2014,6 +2016,8 @@
     <string name="brand_kugou" translatable="false">KuGou</string>
     <!-- Translators: Option or section label for Paxsenix in the settings. -->
     <string name="brand_paxsenix" translatable="false">Paxsenix</string>
+    <!-- Translators: Option or section label for YouLyPlus in the settings. -->
+    <string name="brand_youlyplus" translatable="false">YouLyPlus</string>
     <!-- Translators: Option or section label for runtime in the AI lyrics translation settings. -->
     <string name="ai_runtime">Runtime</string>
     <!-- Translators: Option or section label for same provider default in the AI lyrics translation settings. -->
