@@ -33,7 +33,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -335,12 +334,10 @@ class MainActivity : ComponentActivity() {
             val navigationBars = WindowInsets.navigationBars
             val displayCutout = WindowInsets.displayCutout
             val direction = LocalLayoutDirection.current
-            val horizontalInsets =
-                derivedInset(navigationBars, displayCutout, direction) {
-                    val safeInsets = navigationBars.union(displayCutout)
-                    safeInsets.getLeft(this, direction) + safeInsets.getRight(this, direction)
-                }
-            val contentWidth = windowSize.width.value - horizontalInsets / systemDensity.density
+            val contentWidth =
+                windowSize.width.value -
+                    (safeInsets.getLeft(systemDensity, direction) + safeInsets.getRight(systemDensity, direction)) / systemDensity.density
+            LaunchedEffect(Settings.shared.forceHighRefreshRate) { preferHighestRefreshRate() }
             val density =
                 appearanceDensity(
                     systemDensity = systemDensity,
@@ -472,7 +469,7 @@ class MainActivity : ComponentActivity() {
         }
 
     private fun preferHighestRefreshRate() {
-        applyHighestRefreshRate(this)
+        applyHighestRefreshRate(this, enabled = Settings.shared.forceHighRefreshRate)
     }
 
     private fun consumeDiscordCallback(callback: Intent) {
