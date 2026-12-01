@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListItemInfo
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -202,7 +203,7 @@ internal fun edgeScrollSpeed(
 }
 
 @Composable
-private fun rememberQueueDragState(
+internal fun rememberQueueDragState(
     listState: LazyListState,
     lazyRange: IntRange,
     lazyOffset: Int,
@@ -237,7 +238,7 @@ private fun rememberQueueDragState(
 }
 
 /** Where a held row is being held, what it may do from there, and the moves it has sent. */
-private class QueueDragState(
+internal class QueueDragState(
     private val listState: LazyListState,
 ) {
     var lazyRange: IntRange = IntRange.EMPTY
@@ -333,7 +334,7 @@ private class QueueDragState(
                 top = top,
                 bottom = top + dragged.size,
                 viewportStart = info.viewportStartOffset,
-                viewportEnd = info.viewportEndOffset,
+                viewportEnd = info.visibleEnd,
                 zone = edgeZone,
                 speed = edgeSpeed,
             )
@@ -361,9 +362,13 @@ private class QueueDragState(
     ): Float {
         val info = listState.layoutInfo
         val minTop = info.viewportStartOffset.toFloat()
-        val maxTop = (info.viewportEndOffset - size).toFloat().coerceAtLeast(minTop)
+        val maxTop = (info.visibleEnd - size).toFloat().coerceAtLeast(minTop)
         return top.coerceIn(minTop, maxTop)
     }
+
+    /** The list's bottom padding keeps rows clear of whatever covers it, so a held row stops there. */
+    private val LazyListLayoutInfo.visibleEnd: Int
+        get() = viewportEndOffset - afterContentPadding
 
     private fun setAutoScroll(speed: Float) {
         autoScrollSpeed = speed
