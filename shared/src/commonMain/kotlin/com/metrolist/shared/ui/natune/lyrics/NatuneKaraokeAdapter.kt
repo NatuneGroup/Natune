@@ -43,7 +43,7 @@ private fun splitVoices(words: List<WordTimestamp>?): VoiceSplit {
     return VoiceSplit(lead = all.filter { !it.isBackground }, background = all.filter { it.isBackground })
 }
 
-private fun alignmentOf(entry: LyricsEntry): KaraokeAlignment =
+internal fun alignmentOf(entry: LyricsEntry): KaraokeAlignment =
     if (entry.agent?.lowercase() == SECOND_VOICE_AGENT) KaraokeAlignment.End else KaraokeAlignment.Start
 
 private fun hasTrueWordSync(entry: LyricsEntry): Boolean {

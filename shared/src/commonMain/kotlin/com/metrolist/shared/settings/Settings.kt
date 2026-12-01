@@ -100,6 +100,7 @@ import com.metrolist.shared.constants.ExpressiveMiniPlayerCookieArtworkKey
 import com.metrolist.shared.constants.ExpressiveMiniPlayerShapeMotionKey
 import com.metrolist.shared.constants.FloatingNavBarKey
 import com.metrolist.shared.constants.FloatingTopBarKey
+import com.metrolist.shared.constants.FollowSystemAnimationsKey
 import com.metrolist.shared.constants.ForceBottomNavBarKey
 import com.metrolist.shared.constants.GitHubNTransformConfigUrlKey
 import com.metrolist.shared.constants.GitHubNTransformEnabledKey
@@ -1180,6 +1181,7 @@ class Settings(
     var natuneAppleMusicTitleMarquee by preference(NatuneAppleMusicTitleMarqueeKey, true)
     var natuneAppleMusicSeekGrow by preference(NatuneAppleMusicSeekGrowKey, true)
     var natuneTikTokMainLyrics by preference(NatuneTikTokMainLyricsKey, false)
+    var followSystemAnimations by preference(FollowSystemAnimationsKey, false)
     var natuneMiniPlayerBackgroundStyle by preference(
         NatuneMiniPlayerBackgroundStyleKey,
         NatuneMiniPlayerBackgroundStyle.LIQUID_GLASS,

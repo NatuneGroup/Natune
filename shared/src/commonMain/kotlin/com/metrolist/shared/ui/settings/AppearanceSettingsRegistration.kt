@@ -226,6 +226,16 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                 }
             }
         }
+        if (host.platform == SettingsPlatform.ANDROID) {
+            group("animations", stringResource(Res.string.appearance_animations)) {
+                switch(
+                    id = "followSystemAnimations",
+                    title = stringResource(Res.string.follow_system_animations),
+                    description = stringResource(Res.string.follow_system_animations_description),
+                    checked = settings.followSystemAnimations,
+                ) { settings.followSystemAnimations = it }
+            }
+        }
         if (host.platform == SettingsPlatform.DESKTOP) {
             group("tabs", stringResource(Res.string.appearance_navigation_tabs)) {
                 val tabChoices =

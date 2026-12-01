@@ -65,7 +65,7 @@ internal fun NatuneSpotifyLyrics(
         onLineClicked = { line ->
             if (line.start > 0) input.onSeek((line.start.toLong() - input.timingOffsetMs - leadMs).coerceAtLeast(0L), SEEK_SOURCE)
         },
-        onLinePressed = {},
+        onLinePressed = { line -> input.selectLineAt(line.start) },
         textColor = input.textColor,
         normalLineTextStyle = normal,
         accompanimentLineTextStyle = normal.copy(fontSize = (textSize * 0.6f).sp),

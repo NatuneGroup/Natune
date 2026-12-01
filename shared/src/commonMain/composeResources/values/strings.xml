@@ -5946,7 +5946,12 @@
     <string name="natune_lyrics_v2_line_bounce">V2 line bounce for line-timed lyrics</string>
     <string name="natune_lyrics_v2_soft_reveal">V2 soft word reveal</string>
     <string name="natune_home_style_natune">Natune</string>
+    <string name="share_selected">Share selected</string>
+    <string name="lyrics_now_singing">Now singing: %1$s</string>
     <string name="natune_custom_font_pick">Choose font file</string>
+    <string name="appearance_animations">Animations</string>
+    <string name="follow_system_animations">Follow system animations</string>
+    <string name="follow_system_animations_description">Use the animation speed set in Android developer options instead of 1x</string>
     <string name="natune_lyrics_background">Lyrics background</string>
     <string name="natune_lyrics_background_description">How the lyrics page is painted behind the text.</string>
     <string name="tiktok_feed_fullscreen">Full screen</string>
