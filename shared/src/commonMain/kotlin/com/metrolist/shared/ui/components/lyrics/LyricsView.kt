@@ -323,6 +323,7 @@ fun LyricsView(
             agents = agents,
             selection = selectionState ?: remember(songId, lyrics) { LyricsSelectionState() },
             onShareSelection = onShareSelection,
+            songwriters = songwriters,
         )
         return
     }

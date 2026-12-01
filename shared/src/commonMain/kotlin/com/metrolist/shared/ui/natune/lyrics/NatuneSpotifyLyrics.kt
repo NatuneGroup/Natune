@@ -72,6 +72,7 @@ internal fun NatuneSpotifyLyrics(
         phoneticTextStyle =
             normal.copy(fontSize = (textSize * 0.55f).sp, fontWeight = FontWeight.SemiBold, textMotion = TextMotion.Static),
         useBlurEffect = settings.natuneLyricsBlurInactive,
+        credits = input.credits,
         showTranslation = settings.natuneLyricsShowTranslation && remember(input.lyrics) { hasTranslations(input.lyrics) },
         showPhonetic = settings.natuneLyricsShowRomanization && remember(input.lyrics) { hasPhonetics(input.lyrics) },
         maxContentWidth = SpotifyContentWidth,
