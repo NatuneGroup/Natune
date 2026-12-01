@@ -166,6 +166,8 @@ import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.MetrolistHaptics
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.natune.player.NatuneMiniPlayerContent
+import com.metrolist.shared.ui.natune.player.rememberNatuneMiniPlayerColors
 import com.metrolist.shared.ui.player.shouldShowMusicVideoSurface
 import com.metrolist.shared.ui.settings.ShrinkToFitWidth
 import com.metrolist.shared.ui.settings.rememberMiniPlayerPreviewState
@@ -219,7 +221,7 @@ fun MiniPlayer(
     }
     val miniPlayerActive = !isSheetExpanded && lifecycleState == Lifecycle.State.RESUMED
     val isExpressiveMiniPlayer = Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE && !useDesktopLayout
-    val isModern = Settings.shared.miniPlayerType == MiniPlayerType.MODERN && !useDesktopLayout
+    val isModern = Settings.shared.miniPlayerType.let { it == MiniPlayerType.MODERN || it == MiniPlayerType.NATUNE } && !useDesktopLayout
     val expressiveProgressEnabled = isExpressiveMiniPlayer && Settings.shared.showExpressiveMiniPlayerProgress
     val progressActive = miniPlayerActive && (!isExpressiveMiniPlayer || expressiveProgressEnabled) && !useDesktopLayout && !isLive
     var progressWidthPx by remember { mutableIntStateOf(0) }
@@ -707,8 +709,8 @@ internal fun MiniPlayerCard(
     val isFocused by interactionSource.collectIsFocusedAsState()
     val isPressed by interactionSource.collectIsPressedAsState()
 
-    val miniPlayerType = settings.miniPlayerType
-    val isModern = miniPlayerType == MiniPlayerType.MODERN && !useDesktopLayout
+    val miniPlayerType = Settings.shared.miniPlayerType
+    val isModern = (miniPlayerType == MiniPlayerType.MODERN || miniPlayerType == MiniPlayerType.NATUNE) && !useDesktopLayout
 
     val animatedScale =
         animateFloatAsState(
@@ -843,6 +845,11 @@ internal fun MiniPlayerCard(
                 secondaryContentColor = secondaryContentColor,
                 buttonBorderColor = buttonBorderColor,
                 miniPlayerType = miniPlayerType,
+                onTogglePlayPause = onTogglePlayPause,
+                canSkipNext = canSkipNext,
+                onSkipNext = onSkipNext,
+                canSkipPrevious = canSkipPrevious,
+                onSkipPrevious = onSkipPrevious,
                 isListenTogetherGuest = isListenTogetherGuest,
                 isMuted = isMuted,
                 videoPlayer = videoPlayer,
@@ -898,6 +905,11 @@ private fun MiniPlayerContent(
     secondaryContentColor: Color,
     buttonBorderColor: Color,
     miniPlayerType: MiniPlayerType,
+    onTogglePlayPause: () -> Unit,
+    canSkipNext: Boolean,
+    onSkipNext: () -> Unit,
+    canSkipPrevious: Boolean,
+    onSkipPrevious: () -> Unit,
     isListenTogetherGuest: Boolean,
     isMuted: Boolean,
     videoPlayer: androidx.media3.common.Player?,
@@ -946,6 +958,22 @@ private fun MiniPlayerContent(
                     borderColor = buttonBorderColor,
                 )
             },
+        )
+    } else if (miniPlayerType == MiniPlayerType.NATUNE) {
+        NatuneMiniPlayerContent(
+            title = currentSong.title,
+            artists = currentSong.artists.joinToString { it.displayName },
+            artworkUrl = artworkUrl,
+            isPlaying = isPlaying,
+            isLoading = isPlaybackLoading && active,
+            progress = progress,
+            canSkipPrevious = canSkipPrevious && !isListenTogetherGuest,
+            canSkipNext = canSkipNext && !isListenTogetherGuest,
+            onPrevious = onSkipPrevious,
+            onPlayPause = onTogglePlayPause,
+            onNext = onSkipNext,
+            colors = rememberNatuneMiniPlayerColors(onArtwork = contentColor == Color.White),
+            modifier = modifier,
         )
     } else if (miniPlayerType == MiniPlayerType.MODERN) {
         ModernMiniPlayerContent(

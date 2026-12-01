@@ -93,10 +93,11 @@ import com.metrolist.shared.ui.design.expressive.components.ExpressiveMiniPlayer
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.natune.player.NatuneMiniPlayerBackground
-import com.metrolist.shared.ui.theme.getGradientColors
+import com.metrolist.shared.ui.natune.player.NatuneMiniPlayerContent
+import com.metrolist.shared.ui.natune.player.rememberNatuneMiniPlayerColors
+import com.metrolist.shared.ui.theme.dimmed
 import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
-import com.metrolist.shared.ui.utils.artworkBlur
-import com.metrolist.shared.ui.utils.supportsNativeBlur
+import com.metrolist.shared.ui.theme.spatialMotion
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -164,27 +165,23 @@ fun MiniPlayer(
         )
         return
     }
-    val isModern = settings.miniPlayerType == MiniPlayerType.MODERN
+    val isNatuneMiniPlayer = settings.miniPlayerType == MiniPlayerType.NATUNE
+    val isModern = settings.miniPlayerType == MiniPlayerType.MODERN || isNatuneMiniPlayer
     val isVideoSong = song.isVideoSong
     val cornerRadius = if (isModern) modernMiniPlayerHeight(LocalDensity.current) / 2 else 16.dp
 
-    val bgStyle = Settings.shared.miniPlayerBackgroundStyle
-    val useSolidBlack = bgStyle == "SOLID_BLACK"
-    val useBlur = bgStyle == "BLURRED_ARTWORK" && song.thumbnail != null
-    val useGradient = bgStyle == "GRADIENT"
-    val baseSeedColor = MaterialTheme.colorScheme.primary
-    val natuneMiniStyle = Settings.shared.natuneMiniPlayerBackgroundStyle
+    val background = settings.displayedMiniPlayerBackground(settings.miniPlayerType).forArtwork(song.previewThumbnailUrl)
+    val natuneMiniStyle = settings.natuneMiniPlayerBackgroundStyle.forAccessibility()
     val useNatuneBackground = natuneMiniStyle != NatuneMiniPlayerBackgroundStyle.THEME
     val natuneSeedColor =
-        if (useNatuneBackground && active) rememberArtworkSeedColor(song.thumbnail) ?: baseSeedColor else baseSeedColor
-    val artworkSeedColor = if (useGradient && active) rememberArtworkSeedColor(song.thumbnail) else null
-    val effectiveSeedColor = artworkSeedColor ?: baseSeedColor
-    val gradientColors = remember(effectiveSeedColor) { getGradientColors(effectiveSeedColor) }
-
-    val backgroundColor = if (useSolidBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
-    val contentColor =
-        if (useSolidBlack || useBlur || useGradient || useNatuneBackground) Color.White else MaterialTheme.colorScheme.onSurface
-    val secondaryContentColor = if (useBlur) contentColor else contentColor.copy(alpha = 0.7f)
+        if (useNatuneBackground && active) {
+            rememberArtworkSeedColor(song.previewThumbnailUrl) ?: MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.primary
+        }
+    val backgroundColor = miniPlayerContainerColor(background, MaterialTheme.colorScheme.surfaceContainer)
+    val contentColor = if (background.isDark || useNatuneBackground) Color.White else MaterialTheme.colorScheme.onSurface
+    val secondaryContentColor = if (background == MiniPlayerBackground.BLURRED_ARTWORK) contentColor else contentColor.dimmed(0.7f)
     val buttonBorderColor = contentColor.copy(alpha = 0.25f)
 
     val layoutDirection = LocalLayoutDirection.current
@@ -265,37 +262,35 @@ fun MiniPlayer(
                     seedColor = natuneSeedColor,
                     modifier = Modifier.fillMaxSize(),
                 )
-            }
-            if (useBlur) {
-                if (!supportsNativeBlur()) {
-                    BlurredArtworkBackground(
-                        url = song.previewThumbnailUrl,
-                        modifier = Modifier.fillMaxSize(),
-                        blurRadiusPx = with(LocalDensity.current) { 24.dp.toPx() },
-                        crossfade = true,
-                    )
-                } else {
-                    AsyncImage(
-                        url = song.previewThumbnailUrl,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize().artworkBlur(24.dp, backgroundColor),
-                        contentScale = ContentScale.Crop,
-                    )
-                }
-                Box(
-                    modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)),
-                )
-            } else if (useGradient) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .background(Brush.horizontalGradient(gradientColors))
-                            .background(Color.Black.copy(alpha = 0.2f)),
+            } else {
+                MiniPlayerBackgroundImage(
+                    background = background,
+                    artworkUrl = song.previewThumbnailUrl,
+                    active = active,
+                    containerColor = backgroundColor,
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
 
-            if (isModern) {
+            if (isNatuneMiniPlayer) {
+                NatuneMiniPlayerContent(
+                    title = song.title,
+                    artists = song.artists.displayNames(),
+                    artworkUrl = song.previewThumbnailUrl,
+                    isPlaying = isPlaying,
+                    isLoading = isLoading && active,
+                    progress = { if (durationMs > 0L) (positionMs().toFloat() / durationMs).coerceIn(0f, 1f) else 0f },
+                    canSkipPrevious = canSkipPrevious,
+                    canSkipNext = canSkipNext,
+                    onPrevious = onSkipPrevious,
+                    onPlayPause = {
+                        haptics.toggle(!isPlaying)
+                        onTogglePlay()
+                    },
+                    onNext = onSkipNext,
+                    colors = rememberNatuneMiniPlayerColors(onArtwork = background.isDark || useNatuneBackground),
+                )
+            } else if (isModern) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier =

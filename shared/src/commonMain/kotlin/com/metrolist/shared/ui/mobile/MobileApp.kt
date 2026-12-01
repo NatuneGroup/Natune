@@ -908,9 +908,9 @@ fun MobileApp(
     val floatingContentInset = if (useFloatingNavBar && routeStack.isEmpty()) floatingNavBarHeight else 0.dp
     val miniPlayerHeight =
         when (Settings.shared.miniPlayerType) {
-            MiniPlayerType.MODERN -> modernMiniPlayerHeight(LocalDensity.current)
-            MiniPlayerType.EXPRESSIVE -> expressiveMiniPlayerHeight()
-            else -> classicMiniPlayerHeight()
+            MiniPlayerType.MODERN, MiniPlayerType.NATUNE -> modernMiniPlayerHeight(LocalDensity.current)
+            MiniPlayerType.EXPRESSIVE -> ExpressiveMiniPlayerHeight
+            else -> MiniPlayerHeight
         }
     var playerSheetSettled by remember { mutableStateOf(false) }
     val playbackState = playerState
@@ -1105,9 +1105,11 @@ fun MobileApp(
                         if (playbackState.currentSong == null || currentRoute == MobileRoute.Wrapped) {
                             Spacer(Modifier.fillMaxWidth().height(floatingContentInset))
                         } else {
-                            val isFloatingMiniPlayer =
-                                Settings.shared.miniPlayerType == MiniPlayerType.MODERN ||
-                                    Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE
+                            val isModernMiniPlayer =
+                                Settings.shared.miniPlayerType.let {
+                                    it == MiniPlayerType.MODERN ||
+                                        it == MiniPlayerType.NATUNE
+                                }
                             Box(
                                 Modifier
                                     .fillMaxWidth()
