@@ -40,12 +40,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -55,6 +57,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.audio_source_disabled
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.close
+import com.metrolist.shared.generated.resources.general
 import com.metrolist.shared.generated.resources.jiosaavn_audio_quality
 import com.metrolist.shared.generated.resources.jiosaavn_credit
 import com.metrolist.shared.generated.resources.jiosaavn_credit_description
@@ -110,13 +113,56 @@ import com.metrolist.shared.generated.resources.natune_lyrics_v2_soft_reveal
 import com.metrolist.shared.generated.resources.natune_lyrics_word_by_word
 import com.metrolist.shared.generated.resources.natune_mini_player_background
 import com.metrolist.shared.generated.resources.natune_mini_player_background_description
-import com.metrolist.shared.generated.resources.natune_nav_bar_compact
-import com.metrolist.shared.generated.resources.natune_nav_bar_corner
-import com.metrolist.shared.generated.resources.natune_nav_bar_height
-import com.metrolist.shared.generated.resources.natune_nav_bar_icon_size
-import com.metrolist.shared.generated.resources.natune_nav_bar_labels
 import com.metrolist.shared.generated.resources.natune_nav_bar_style
-import com.metrolist.shared.generated.resources.natune_nav_bar_width
+import com.metrolist.shared.generated.resources.natune_nav_compact_adaptive
+import com.metrolist.shared.generated.resources.natune_nav_compact_always_compact
+import com.metrolist.shared.generated.resources.natune_nav_compact_always_expanded
+import com.metrolist.shared.generated.resources.natune_nav_compact_behavior
+import com.metrolist.shared.generated.resources.natune_nav_compact_behavior_desc
+import com.metrolist.shared.generated.resources.natune_nav_corner_radius
+import com.metrolist.shared.generated.resources.natune_nav_corner_radius_desc
+import com.metrolist.shared.generated.resources.natune_nav_dimensions
+import com.metrolist.shared.generated.resources.natune_nav_effects
+import com.metrolist.shared.generated.resources.natune_nav_frosted
+import com.metrolist.shared.generated.resources.natune_nav_frosted_desc
+import com.metrolist.shared.generated.resources.natune_nav_frosted_unsupported
+import com.metrolist.shared.generated.resources.natune_nav_glow
+import com.metrolist.shared.generated.resources.natune_nav_glow_desc
+import com.metrolist.shared.generated.resources.natune_nav_glow_intensity
+import com.metrolist.shared.generated.resources.natune_nav_glow_intensity_desc
+import com.metrolist.shared.generated.resources.natune_nav_height
+import com.metrolist.shared.generated.resources.natune_nav_height_desc
+import com.metrolist.shared.generated.resources.natune_nav_hide_labels
+import com.metrolist.shared.generated.resources.natune_nav_hide_labels_desc
+import com.metrolist.shared.generated.resources.natune_nav_hide_on_scroll
+import com.metrolist.shared.generated.resources.natune_nav_hide_on_scroll_desc
+import com.metrolist.shared.generated.resources.natune_nav_label_spacing
+import com.metrolist.shared.generated.resources.natune_nav_label_spacing_desc
+import com.metrolist.shared.generated.resources.natune_nav_layout
+import com.metrolist.shared.generated.resources.natune_nav_layout_desc
+import com.metrolist.shared.generated.resources.natune_nav_liquid
+import com.metrolist.shared.generated.resources.natune_nav_liquid_desc
+import com.metrolist.shared.generated.resources.natune_nav_liquid_disabled
+import com.metrolist.shared.generated.resources.natune_nav_liquid_unsupported
+import com.metrolist.shared.generated.resources.natune_nav_opacity
+import com.metrolist.shared.generated.resources.natune_nav_opacity_desc
+import com.metrolist.shared.generated.resources.natune_nav_reset_dimensions
+import com.metrolist.shared.generated.resources.natune_nav_stock_color
+import com.metrolist.shared.generated.resources.natune_nav_stock_color_desc
+import com.metrolist.shared.generated.resources.natune_nav_style_apple_music
+import com.metrolist.shared.generated.resources.natune_nav_style_default
+import com.metrolist.shared.generated.resources.natune_nav_style_floating
+import com.metrolist.shared.generated.resources.natune_nav_style_sukisu
+import com.metrolist.shared.generated.resources.natune_nav_style_yuma
+import com.metrolist.shared.generated.resources.natune_nav_tint_frosted
+import com.metrolist.shared.generated.resources.natune_nav_tint_frosted_desc
+import com.metrolist.shared.generated.resources.natune_nav_title
+import com.metrolist.shared.generated.resources.natune_nav_transparency
+import com.metrolist.shared.generated.resources.natune_nav_transparency_desc
+import com.metrolist.shared.generated.resources.natune_nav_value_dp
+import com.metrolist.shared.generated.resources.natune_nav_value_percent
+import com.metrolist.shared.generated.resources.natune_nav_width
+import com.metrolist.shared.generated.resources.natune_nav_width_desc
 import com.metrolist.shared.generated.resources.natune_palette_style
 import com.metrolist.shared.generated.resources.natune_player_audio_quality_badge
 import com.metrolist.shared.generated.resources.natune_player_background_style
@@ -154,13 +200,19 @@ import com.metrolist.shared.generated.resources.spotify_home_enable
 import com.metrolist.shared.settings.NatuneAppFontPreference
 import com.metrolist.shared.settings.NatuneHomeScreenStyle
 import com.metrolist.shared.settings.NatuneInterfaceStyle
+import com.metrolist.shared.settings.NatuneNavigationBarCompactBehavior
+import com.metrolist.shared.settings.NatuneNavigationBarStyle
 import com.metrolist.shared.settings.NatunePlayerDesignStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.applyNatuneInterfaceStyle
 import com.metrolist.shared.settings.currentLiquidGlassTuning
 import com.metrolist.shared.settings.currentNatuneInterfaceStyle
+import com.metrolist.shared.settings.navigationBarCompactBehavior
+import com.metrolist.shared.settings.navigationBarDimensionsAreDefault
 import com.metrolist.shared.settings.resetLiquidGlassTuning
+import com.metrolist.shared.settings.resetNavigationBarDimensions
 import com.metrolist.shared.settings.setNatunePlayerMenuStyle
+import com.metrolist.shared.settings.setNavigationBarTreatment
 import com.metrolist.shared.settings.toNatuneEnum
 import com.metrolist.shared.source.AudioSourceConfig
 import com.metrolist.shared.source.AudioSourceType
@@ -176,6 +228,7 @@ import com.metrolist.shared.ui.natune.menu.iconRes
 import com.metrolist.shared.ui.natune.menu.labelRes
 import com.metrolist.shared.ui.theme.rememberNatuneFontFilePicker
 import com.metrolist.shared.ui.theme.saveNatuneCustomFont
+import com.metrolist.shared.ui.utils.supportsNativeBlur
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableColumn
@@ -221,6 +274,8 @@ private fun NatuneRowText(
     }
 }
 
+private const val NATUNE_DISABLED_ROW_ALPHA = 0.38f
+
 /** A pressable glass row. [interaction] makes it clickable or toggleable. */
 @Composable
 private fun NatuneGlassRow(
@@ -228,6 +283,7 @@ private fun NatuneGlassRow(
     description: String?,
     first: Boolean,
     last: Boolean,
+    enabled: Boolean = true,
     interaction: @Composable (MutableInteractionSource) -> Modifier,
     trailing: @Composable () -> Unit,
 ) {
@@ -241,6 +297,7 @@ private fun NatuneGlassRow(
                 .focusOutline(natuneRowShape(first, last))
                 .then(interaction(interactionSource))
                 .heightIn(min = NatuneRowMinHeight)
+                .alpha(if (enabled) 1f else NATUNE_DISABLED_ROW_ALPHA)
                 .padding(NatuneRowPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -257,6 +314,7 @@ private fun NatuneSwitchRow(
     checked: Boolean,
     first: Boolean = false,
     last: Boolean = false,
+    enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val haptics = rememberMetrolistHaptics()
@@ -265,9 +323,11 @@ private fun NatuneSwitchRow(
         description = description,
         first = first,
         last = last,
+        enabled = enabled,
         interaction = { source ->
             Modifier.toggleable(
                 value = checked,
+                enabled = enabled,
                 interactionSource = source,
                 indication = natuneRowIndication(),
                 role = Role.Switch,
@@ -278,7 +338,7 @@ private fun NatuneSwitchRow(
             )
         },
     ) {
-        ExpressiveSwitch(checked = checked, onCheckedChange = null)
+        ExpressiveSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -331,6 +391,7 @@ private inline fun <reified E : Enum<E>> NatuneEnumChoice(
     labels: Map<E, String>,
     first: Boolean = false,
     last: Boolean = false,
+    enabled: Boolean = true,
     crossinline onSelect: (E) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -339,8 +400,14 @@ private inline fun <reified E : Enum<E>> NatuneEnumChoice(
         description = description,
         first = first,
         last = last,
+        enabled = enabled,
         interaction = { source ->
-            Modifier.clickable(interactionSource = source, indication = natuneRowIndication(), onClick = { open = true })
+            Modifier.clickable(
+                interactionSource = source,
+                indication = natuneRowIndication(),
+                enabled = enabled,
+                onClick = { open = true },
+            )
         },
     ) {
         Text(
@@ -733,20 +800,6 @@ fun NatuneHomeDesignSettingsScreen(modifier: Modifier = Modifier) {
             onSelect = { settings.natuneHomeScreenStyle = it },
         )
         NatuneEnumChoice(
-            title = stringResource(Res.string.natune_nav_bar_style),
-            description = null,
-            current = settings.natuneNavigationBarStyle,
-            labels = emptyMap(),
-            onSelect = { settings.natuneNavigationBarStyle = it },
-        )
-        NatuneEnumChoice(
-            title = stringResource(Res.string.natune_nav_bar_compact),
-            description = null,
-            current = settings.natuneNavigationBarCompactBehavior,
-            labels = emptyMap(),
-            onSelect = { settings.natuneNavigationBarCompactBehavior = it },
-        )
-        NatuneEnumChoice(
             title = stringResource(Res.string.natune_search_bar_position),
             description = null,
             current = settings.natuneSearchBarPosition,
@@ -783,44 +836,252 @@ fun NatuneHomeDesignSettingsScreen(modifier: Modifier = Modifier) {
             labels = emptyMap(),
             onSelect = { settings.natunePaletteStyle = it },
         )
-        NatuneSwitchRow(
-            last = true,
-            title = stringResource(Res.string.natune_nav_bar_labels),
-            checked = settings.natuneNavigationBarShowLabels,
-            onCheckedChange = { settings.natuneNavigationBarShowLabels = it },
-        )
-        Spacer(Modifier.height(12.dp))
-        NatuneSliderRow(
-            first = true,
-            title = stringResource(Res.string.natune_nav_bar_height),
-            value = settings.natuneNavigationBarHeight,
-            valueRange = 48f..88f,
-            onChange = { settings.natuneNavigationBarHeight = it },
-        )
-        NatuneSliderRow(
-            title = stringResource(Res.string.natune_nav_bar_width),
-            value = settings.natuneNavigationBarWidth,
-            valueRange = 0.6f..1f,
-            onChange = { settings.natuneNavigationBarWidth = it },
-        )
-        NatuneSliderRow(
-            title = stringResource(Res.string.natune_nav_bar_corner),
-            value = settings.natuneNavigationBarCornerRadius,
-            valueRange = 8f..40f,
-            onChange = { settings.natuneNavigationBarCornerRadius = it },
-        )
-        NatuneSliderRow(
-            title = stringResource(Res.string.natune_nav_bar_icon_size),
-            value = settings.natuneNavigationBarIconSize,
-            valueRange = 18f..30f,
-            onChange = { settings.natuneNavigationBarIconSize = it },
-        )
         NatuneSliderRow(
             last = true,
             title = stringResource(Res.string.natune_dark_theme_brightness),
             value = settings.natuneDarkThemeBrightness,
             valueRange = 0f..1f,
             onChange = { settings.natuneDarkThemeBrightness = it },
+        )
+    }
+}
+
+/** Natune's Navigation bar page (NavigationBarSettings). Metrolist's own bars keep their settings in Appearance. */
+@Composable
+fun NatuneNavigationBarSettingsScreen(modifier: Modifier = Modifier) {
+    val settings = Settings.shared
+    val style = settings.natuneNavigationBarStyle
+    val natuneBar = style != NatuneNavigationBarStyle.METROLIST
+    val blurSupported = supportsNativeBlur()
+    val fixedDimensions = settings.natuneLiquidGlassNavBarEnabled || style == NatuneNavigationBarStyle.SUKISU
+    val dimensionsEnabled = natuneBar && !fixedDimensions
+    val ownLayout = style == NatuneNavigationBarStyle.YUMA_PLAYER || style == NatuneNavigationBarStyle.APPLE_MUSIC
+    val percent: @Composable (Float) -> String = { stringResource(Res.string.natune_nav_value_percent, (it * 100).roundToInt()) }
+    val dp: @Composable (Float) -> String = { stringResource(Res.string.natune_nav_value_dp, it.roundToInt()) }
+
+    NatuneSettingsPage(title = stringResource(Res.string.natune_nav_title), modifier = modifier) {
+        NatuneSectionLabel(stringResource(Res.string.general))
+        NatuneEnumChoice(
+            first = true,
+            title = stringResource(Res.string.natune_nav_bar_style),
+            description = null,
+            current = style,
+            labels =
+                mapOf(
+                    NatuneNavigationBarStyle.DEFAULT to stringResource(Res.string.natune_nav_style_default),
+                    NatuneNavigationBarStyle.FLOATING to stringResource(Res.string.natune_nav_style_floating),
+                    NatuneNavigationBarStyle.YUMA_PLAYER to stringResource(Res.string.natune_nav_style_yuma),
+                    NatuneNavigationBarStyle.APPLE_MUSIC to stringResource(Res.string.natune_nav_style_apple_music),
+                    NatuneNavigationBarStyle.SUKISU to stringResource(Res.string.natune_nav_style_sukisu),
+                    NatuneNavigationBarStyle.METROLIST to stringResource(Res.string.natune_style_metrolist),
+                ),
+            onSelect = { settings.natuneNavigationBarStyle = it },
+        )
+        NatuneSwitchRow(
+            title = stringResource(Res.string.natune_nav_layout),
+            description = stringResource(Res.string.natune_nav_layout_desc),
+            checked = settings.natuneCompactBottomPills,
+            enabled = natuneBar && !ownLayout,
+            onCheckedChange = { settings.natuneCompactBottomPills = it },
+        )
+        NatuneEnumChoice(
+            title = stringResource(Res.string.natune_nav_compact_behavior),
+            description = stringResource(Res.string.natune_nav_compact_behavior_desc),
+            current = settings.navigationBarCompactBehavior(),
+            labels =
+                mapOf(
+                    NatuneNavigationBarCompactBehavior.ADAPTIVE to stringResource(Res.string.natune_nav_compact_adaptive),
+                    NatuneNavigationBarCompactBehavior.ALWAYS_EXPANDED to
+                        stringResource(Res.string.natune_nav_compact_always_expanded),
+                    NatuneNavigationBarCompactBehavior.ALWAYS_COMPACT to
+                        stringResource(Res.string.natune_nav_compact_always_compact),
+                ),
+            enabled = natuneBar && style != NatuneNavigationBarStyle.APPLE_MUSIC,
+            onSelect = { settings.natuneNavigationBarCompactBehavior = it.name },
+        )
+        NatuneSwitchRow(
+            title = stringResource(Res.string.natune_nav_hide_labels),
+            description = stringResource(Res.string.natune_nav_hide_labels_desc),
+            checked = settings.natuneHideNavigationBarLabels,
+            enabled = natuneBar,
+            onCheckedChange = { settings.natuneHideNavigationBarLabels = it },
+        )
+        NatuneSwitchRow(
+            last = true,
+            title = stringResource(Res.string.natune_nav_hide_on_scroll),
+            description = stringResource(Res.string.natune_nav_hide_on_scroll_desc),
+            checked = settings.natuneNavigationBarHideOnScroll,
+            enabled = natuneBar,
+            onCheckedChange = { settings.natuneNavigationBarHideOnScroll = it },
+        )
+        Spacer(Modifier.height(12.dp))
+
+        NatuneSectionLabel(stringResource(Res.string.natune_nav_effects))
+        NatuneSwitchRow(
+            first = true,
+            title = stringResource(Res.string.natune_nav_frosted),
+            description =
+                stringResource(
+                    if (blurSupported) Res.string.natune_nav_frosted_desc else Res.string.natune_nav_frosted_unsupported,
+                ),
+            checked = settings.natuneNavigationBarFrostedBlur,
+            enabled = natuneBar && blurSupported,
+            onCheckedChange = { settings.setNavigationBarTreatment(frosted = it) },
+        )
+        NatuneSwitchRow(
+            title = stringResource(Res.string.natune_nav_tint_frosted),
+            description =
+                stringResource(
+                    if (blurSupported) Res.string.natune_nav_tint_frosted_desc else Res.string.natune_nav_frosted_unsupported,
+                ),
+            checked = settings.natuneNavigationBarTintFrostedBlur,
+            enabled = natuneBar && blurSupported,
+            onCheckedChange = { settings.setNavigationBarTreatment(tinted = it) },
+        )
+        NatuneSwitchRow(
+            title = stringResource(Res.string.natune_nav_liquid),
+            description =
+                stringResource(
+                    when {
+                        !blurSupported -> Res.string.natune_nav_liquid_unsupported
+                        !settings.natuneLiquidGlassEnabled -> Res.string.natune_nav_liquid_disabled
+                        else -> Res.string.natune_nav_liquid_desc
+                    },
+                ),
+            checked = settings.natuneLiquidGlassNavBarEnabled,
+            enabled = natuneBar && blurSupported && settings.natuneLiquidGlassEnabled,
+            onCheckedChange = { settings.setNavigationBarTreatment(liquidGlass = it) },
+        )
+        NatuneSwitchRow(
+            title = stringResource(Res.string.natune_nav_stock_color),
+            description = stringResource(Res.string.natune_nav_stock_color_desc),
+            checked = settings.natuneCompactControlsStockColor,
+            enabled = natuneBar,
+            onCheckedChange = { settings.natuneCompactControlsStockColor = it },
+        )
+        NatuneSwitchRow(
+            title = stringResource(Res.string.natune_nav_glow),
+            description = stringResource(Res.string.natune_nav_glow_desc),
+            checked = settings.natuneNavigationBarGlassGlow,
+            enabled = natuneBar,
+            onCheckedChange = { settings.natuneNavigationBarGlassGlow = it },
+        )
+        NatuneSavedSliderRow(
+            last = true,
+            title = stringResource(Res.string.natune_nav_glow_intensity),
+            description = stringResource(Res.string.natune_nav_glow_intensity_desc),
+            value = settings.natuneNavigationBarGlassGlowIntensity,
+            valueRange = 0.2f..2f,
+            valueLabel = percent,
+            enabled = natuneBar && settings.natuneNavigationBarGlassGlow && !settings.natuneCompactControlsStockColor,
+            onSave = { settings.natuneNavigationBarGlassGlowIntensity = it },
+        )
+        Spacer(Modifier.height(12.dp))
+
+        NatuneSectionLabel(stringResource(Res.string.natune_nav_dimensions))
+        NatuneSavedSliderRow(
+            first = true,
+            title = stringResource(Res.string.natune_nav_width),
+            description = stringResource(Res.string.natune_nav_width_desc),
+            value = settings.natuneNavigationBarWidth,
+            valueRange = 0.5f..1f,
+            valueLabel = percent,
+            enabled = dimensionsEnabled,
+            onSave = { settings.natuneNavigationBarWidth = it },
+        )
+        NatuneSavedSliderRow(
+            title = stringResource(Res.string.natune_nav_height),
+            description = stringResource(Res.string.natune_nav_height_desc),
+            value = settings.natuneNavigationBarHeight,
+            valueRange = 0.8f..1.4f,
+            valueLabel = percent,
+            enabled = dimensionsEnabled,
+            onSave = { settings.natuneNavigationBarHeight = it },
+        )
+        NatuneSavedSliderRow(
+            title = stringResource(Res.string.natune_nav_opacity),
+            description = stringResource(Res.string.natune_nav_opacity_desc),
+            value = settings.natuneNavigationBarOpacity,
+            valueRange = 0.2f..1f,
+            valueLabel = percent,
+            enabled = dimensionsEnabled,
+            onSave = { settings.natuneNavigationBarOpacity = it },
+        )
+        NatuneSavedSliderRow(
+            title = stringResource(Res.string.natune_nav_transparency),
+            description = stringResource(Res.string.natune_nav_transparency_desc),
+            value = settings.natuneNavigationBarTransparency,
+            valueRange = 0f..0.95f,
+            valueLabel = percent,
+            enabled = dimensionsEnabled,
+            onSave = { settings.natuneNavigationBarTransparency = it },
+        )
+        NatuneSavedSliderRow(
+            title = stringResource(Res.string.natune_nav_label_spacing),
+            description = stringResource(Res.string.natune_nav_label_spacing_desc),
+            value = settings.natuneNavigationBarLabelSpacing,
+            valueRange = 0f..16f,
+            valueLabel = dp,
+            enabled = dimensionsEnabled,
+            onSave = { settings.natuneNavigationBarLabelSpacing = it },
+        )
+        NatuneSavedSliderRow(
+            title = stringResource(Res.string.natune_nav_corner_radius),
+            description = stringResource(Res.string.natune_nav_corner_radius_desc),
+            value = settings.natuneNavigationBarCornerRadius,
+            valueRange = 0f..48f,
+            valueLabel = dp,
+            enabled = dimensionsEnabled,
+            onSave = { settings.natuneNavigationBarCornerRadius = it },
+        )
+        val canReset = dimensionsEnabled && !settings.navigationBarDimensionsAreDefault()
+        NatuneGlassRow(
+            title = stringResource(Res.string.natune_nav_reset_dimensions),
+            description = null,
+            first = false,
+            last = true,
+            enabled = canReset,
+            interaction = { source ->
+                Modifier.clickable(
+                    interactionSource = source,
+                    indication = natuneRowIndication(),
+                    enabled = canReset,
+                    onClick = settings::resetNavigationBarDimensions,
+                )
+            },
+        ) {}
+    }
+}
+
+/** A slider that saves once the drag ends, not on every frame. */
+@Composable
+private fun NatuneSavedSliderRow(
+    title: String,
+    description: String,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    valueLabel: @Composable (Float) -> String,
+    enabled: Boolean,
+    first: Boolean = false,
+    last: Boolean = false,
+    onSave: (Float) -> Unit,
+) {
+    var sliderValue by remember(value) { mutableFloatStateOf(value.coerceIn(valueRange)) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .natuneGlass(first, last, MaterialTheme.colorScheme)
+            .alpha(if (enabled) 1f else NATUNE_DISABLED_ROW_ALPHA)
+            .padding(NatuneRowPadding),
+    ) {
+        NatuneRowText("$title · ${valueLabel(sliderValue)}", description)
+        Spacer(Modifier.height(10.dp))
+        Slider(
+            value = sliderValue,
+            onValueChange = { sliderValue = it },
+            onValueChangeFinished = { onSave(sliderValue) },
+            valueRange = valueRange,
+            enabled = enabled,
         )
     }
 }

@@ -161,6 +161,7 @@ fun SharedSettingsScreen(
                     SettingsPageId.NATUNE_LYRICS +
                     SettingsPageId.NATUNE_LIQUID_GLASS +
                     SettingsPageId.NATUNE_HOME_DESIGN +
+                    SettingsPageId.NATUNE_NAVIGATION_BAR +
                     SettingsPageId.NATUNE_SOURCES,
             pageContent = { page, onBack, onNavigate ->
                 when (page) {
@@ -185,6 +186,10 @@ fun SharedSettingsScreen(
 
                     SettingsPageId.NATUNE_HOME_DESIGN -> {
                         NatuneHomeDesignSettingsScreen()
+                    }
+
+                    SettingsPageId.NATUNE_NAVIGATION_BAR -> {
+                        NatuneNavigationBarSettingsScreen()
                     }
 
                     SettingsPageId.NATUNE_SOURCES -> {
