@@ -904,7 +904,9 @@ private fun FlamingoLandscape(
     ) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
             if (queueOpen) {
-                FlamingoPlayingList(scope = scope, bottomOverlayPx = { 0f }, onControlsPoke = {})
+                Column(Modifier.fillMaxSize()) {
+                    FlamingoPlayingList(scope = scope, bottomOverlayPx = { 0f }, onControlsPoke = {})
+                }
             } else if (videoShowing) {
                 LocalPlayerPlatform.current.MusicVideoSurface(
                     modifier =
