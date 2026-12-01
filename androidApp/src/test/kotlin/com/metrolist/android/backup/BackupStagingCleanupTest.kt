@@ -5,6 +5,7 @@ import android.net.Uri
 import com.metrolist.shared.backup.BACKUP_DATABASE_ENTRY
 import com.metrolist.shared.backup.BACKUP_MANIFEST_ENTRY
 import com.metrolist.shared.backup.BACKUP_SETTINGS_ENTRY
+import com.metrolist.shared.backup.BackupCategory
 import com.metrolist.shared.db.DATABASE_VERSION
 import com.metrolist.shared.db.entities.SongEntity
 import com.metrolist.shared.db.getDatabaseBuilder
@@ -51,7 +52,11 @@ class BackupStagingCleanupTest {
                         }
                     }
                 }
-                val error = BackupRestoreManager(context, database).restore(Uri.fromFile(archive)).exceptionOrNull()
+                val error =
+                    BackupRestoreManager(
+                        context,
+                        database,
+                    ).restore(Uri.fromFile(archive), BackupCategory.entries.toSet(), accountPassword = null).exceptionOrNull()
                 assertTrue(error is BackupRestoreManager.IncompatibleBackupException)
                 assertEquals(DATABASE_VERSION + 1, (error as BackupRestoreManager.IncompatibleBackupException).backupVersion)
                 for (suffix in listOf("", "-wal", "-shm")) {
@@ -92,7 +97,12 @@ class BackupStagingCleanupTest {
                         zip.closeEntry()
                     }
                 }
-                assertTrue(BackupRestoreManager(context, database).restore(Uri.fromFile(archive)).isFailure)
+                assertTrue(
+                    BackupRestoreManager(
+                        context,
+                        database,
+                    ).restore(Uri.fromFile(archive), BackupCategory.entries.toSet(), accountPassword = null).isFailure,
+                )
                 assertFalse(File(context.cacheDir, "restore-$BACKUP_DATABASE_ENTRY").exists())
                 assertFalse(File(context.cacheDir, "restore-$BACKUP_SETTINGS_ENTRY").exists())
                 assertFalse(BackupRestoreManager.hasPendingRestore(context))
