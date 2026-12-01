@@ -7,6 +7,7 @@ package com.metrolist.shared.ui.natune.kit
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 
 /**
@@ -19,3 +20,11 @@ internal expect fun DrawScope.drawBlurredOutline(
     blurRadiusPx: Float,
     overlay: Boolean,
 )
+
+/** The outline as a path, for platform canvases that draw paths rather than outlines. */
+internal fun Outline.toNatunePath(): Path =
+    when (this) {
+        is Outline.Rectangle -> Path().apply { addRect(rect) }
+        is Outline.Rounded -> Path().apply { addRoundRect(roundRect) }
+        is Outline.Generic -> path
+    }
