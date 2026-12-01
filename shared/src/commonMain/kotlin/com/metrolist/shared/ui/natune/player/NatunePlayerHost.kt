@@ -41,6 +41,7 @@ import com.metrolist.shared.ui.natune.kit.rememberCurrentStreamQuality
 import com.metrolist.shared.ui.natune.player.applemusic.AppleMusicPlayerContent
 import com.metrolist.shared.ui.natune.player.bitchord.BitChordPlayerContent
 import com.metrolist.shared.ui.natune.player.flamingo.FlamingoPlayerContent
+import com.metrolist.shared.ui.natune.player.immersive.ImmersivePlayerContent
 import com.metrolist.shared.ui.natune.player.looper.LooperPlayerContent
 import com.metrolist.shared.ui.natune.player.simpmusic.SimpMusicPlayerContent
 import com.metrolist.shared.ui.natune.player.spatialflow.SpatialFlowPlayerContent
@@ -330,6 +331,7 @@ internal val NatunePortedStyles: Set<NatunePlayerDesignStyle> =
         NatunePlayerDesignStyle.SIMPMUSIC,
         NatunePlayerDesignStyle.APPLE_MUSIC,
         NatunePlayerDesignStyle.TIKTOK,
+        NatunePlayerDesignStyle.V7,
     )
 
 @Composable
@@ -369,6 +371,10 @@ private fun NatunePortedStyleContent(
 
         NatunePlayerDesignStyle.TIKTOK -> {
             TikTokPlayerContent(scope = scope)
+        }
+
+        NatunePlayerDesignStyle.V7 -> {
+            ImmersivePlayerContent(scope = scope)
         }
 
         else -> {
