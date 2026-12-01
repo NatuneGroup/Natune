@@ -13,6 +13,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.MotionDurationScale
 import com.metrolist.shared.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.delay
@@ -76,12 +77,14 @@ fun <T> scaleAwareSpring(
 @Composable
 fun natuneMotionEnabled(): Boolean = !LocalAnimationsDisabled.current && LocalAnimationScale.current > 0f
 
-/** Provides the Natune animation locals from the platform reduced-motion setting. */
+/** Provides the Natune animation locals from the reduced-motion setting and the scale Compose runs at. */
 @Composable
 fun ProvideNatuneAnimationPolicy(content: @Composable () -> Unit) {
     val reduced = rememberReducedMotion()
+    val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
     CompositionLocalProvider(
-        LocalAnimationsDisabled provides reduced,
+        LocalAnimationsDisabled provides (reduced || scale <= 0f),
+        LocalAnimationScale provides scale,
         content = content,
     )
 }

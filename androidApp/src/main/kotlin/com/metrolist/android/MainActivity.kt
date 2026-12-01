@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -43,6 +44,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.ViewConfiguration
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -65,6 +67,7 @@ import com.metrolist.android.ui.MetrolistApp
 import com.metrolist.android.ui.screens.settings.DiscordLoginFlow
 import com.metrolist.android.ui.theme.MetrolistTheme
 import com.metrolist.android.ui.toIncomingDestination
+import com.metrolist.android.ui.utils.AppMotionDurationScale
 import com.metrolist.android.utils.CrashHandler
 import com.metrolist.android.utils.isAndroidTv
 import com.metrolist.innertubex.extraction.TokenProvider
@@ -138,6 +141,12 @@ class MainActivity : ComponentActivity() {
     private val navigationRestoration: NavigationRestorationViewModel by viewModels()
     private lateinit var startupPresentation: StartupPresentation
     private var startupTraceOpen = false
+    private val motionDurationScale by lazy { AppMotionDurationScale(contentResolver) }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    private val recomposer by lazy {
+        window.decorView.createLifecycleAwareWindowRecomposer(motionDurationScale, lifecycle)
+    }
 
     // Startup tracing must work before the debug Timber tree is installed.
     @SuppressLint("LogNotTimber")
@@ -186,6 +195,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        motionDurationScale.refresh()
         preferHighestRefreshRate()
     }
 
@@ -224,7 +234,7 @@ class MainActivity : ComponentActivity() {
             isAppearanceLightNavigationBars = lightSystemBars
         }
         if (waitingForRestore) {
-            setContent {
+            setContent(parent = recomposer) {
                 MaterialTheme {
                     Surface(Modifier.fillMaxSize()) {
                         Column(
@@ -299,7 +309,7 @@ class MainActivity : ComponentActivity() {
         if (navigationRestoration.shouldResetLibraryFilter(Settings.shared.defaultOpenTab)) {
             Settings.shared.libraryFilter = LibraryFilterType.DEFAULT
         }
-        setContent {
+        setContent(parent = recomposer) {
             val systemDensity = LocalDensity.current
             val windowSize = LocalWindowInfo.current.containerDpSize
             val safeInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout)

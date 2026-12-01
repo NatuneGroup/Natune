@@ -171,6 +171,7 @@ internal fun NatuneV2Lyrics(
                     blurLines = blurLines,
                     position = { clock().toLong() },
                     onClick = { if (isSynced && entry.time > 0) input.onSeek(entry.time, SEEK_SOURCE) },
+                    onLongClick = { input.selectEntry(entry) },
                 )
             }
         }
@@ -210,6 +211,7 @@ private fun V2Line(
     blurLines: Boolean,
     position: () -> Long,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
 ) {
     val settings = Settings.shared
     val isActive = isSynced && index == currentIndex
@@ -303,7 +305,7 @@ private fun V2Line(
                     scaleY = animatedScale
                     alpha = animatedAlpha
                     transformOrigin = origin
-                }.combinedClickable(onClick = onClick),
+                }.combinedClickable(onClick = onClick, onLongClick = onLongClick),
         horizontalAlignment = horizontal,
     ) {
         if (settings.natuneLyricsShowRomanization) {

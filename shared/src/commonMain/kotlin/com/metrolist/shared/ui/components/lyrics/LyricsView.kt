@@ -280,6 +280,9 @@ fun LyricsView(
             textColor = textColor,
             onSeek = onSeek,
             modifier = modifier,
+            agents = agents,
+            selection = selectionState ?: remember(songId, lyrics) { LyricsSelectionState() },
+            onShareSelection = onShareSelection,
         )
         return
     }
