@@ -43,6 +43,7 @@ import com.metrolist.shared.ui.natune.player.bitchord.BitChordPlayerContent
 import com.metrolist.shared.ui.natune.player.editorial.EditorialPlayerContent
 import com.metrolist.shared.ui.natune.player.flamingo.FlamingoPlayerContent
 import com.metrolist.shared.ui.natune.player.immersive.ImmersivePlayerContent
+import com.metrolist.shared.ui.natune.player.little.LittlePlayerContent
 import com.metrolist.shared.ui.natune.player.looper.LooperPlayerContent
 import com.metrolist.shared.ui.natune.player.simpmusic.SimpMusicPlayerContent
 import com.metrolist.shared.ui.natune.player.spatialflow.SpatialFlowPlayerContent
@@ -64,6 +65,7 @@ private val SelfBackdropStyles =
         NatunePlayerDesignStyle.APPLE_MUSIC,
         NatunePlayerDesignStyle.V7,
         NatunePlayerDesignStyle.V8,
+        NatunePlayerDesignStyle.V5,
         NatunePlayerDesignStyle.V9,
         NatunePlayerDesignStyle.V10,
     )
@@ -341,6 +343,7 @@ internal val NatunePortedStyles: Set<NatunePlayerDesignStyle> =
         NatunePlayerDesignStyle.V10,
         NatunePlayerDesignStyle.V8,
         NatunePlayerDesignStyle.V9,
+        NatunePlayerDesignStyle.V5,
     )
 
 @Composable
@@ -396,6 +399,10 @@ private fun NatunePortedStyleContent(
 
         NatunePlayerDesignStyle.V9 -> {
             V9PlayerContent(scope = scope)
+        }
+
+        NatunePlayerDesignStyle.V5 -> {
+            LittlePlayerContent(scope = scope)
         }
 
         else -> {

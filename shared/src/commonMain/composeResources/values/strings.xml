@@ -5942,6 +5942,7 @@
     <string name="tiktok_seek_step_forward">+%1$d</string>
     <string name="editorial_play">PLAY</string>
     <string name="editorial_pause">PAUSE</string>
+    <string name="little_player_by_artists">by - %1$s</string>
     <string name="tiktok_feed_fullscreen">Full screen</string>
     <string name="unsynced">Unsynced</string>
     <string name="view_count_value">%1$s views</string>
