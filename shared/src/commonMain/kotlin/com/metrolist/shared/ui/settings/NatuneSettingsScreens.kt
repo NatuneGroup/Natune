@@ -51,13 +51,8 @@ import com.metrolist.shared.generated.resources.natune_artwork_corner_radius
 import com.metrolist.shared.generated.resources.natune_custom_font_pick
 import com.metrolist.shared.generated.resources.natune_dark_theme_brightness
 import com.metrolist.shared.generated.resources.natune_home_design_title
-import com.metrolist.shared.generated.resources.natune_home_greeting
-import com.metrolist.shared.generated.resources.natune_home_greeting_text
-import com.metrolist.shared.generated.resources.natune_home_hero
-import com.metrolist.shared.generated.resources.natune_home_mood_chips
-import com.metrolist.shared.generated.resources.natune_home_quick_picks
-import com.metrolist.shared.generated.resources.natune_home_speed_dial
 import com.metrolist.shared.generated.resources.natune_home_style
+import com.metrolist.shared.generated.resources.natune_home_style_natune
 import com.metrolist.shared.generated.resources.natune_interface_style
 import com.metrolist.shared.generated.resources.natune_interface_style_description
 import com.metrolist.shared.generated.resources.natune_library_style
@@ -613,7 +608,11 @@ fun NatuneHomeDesignSettingsScreen(modifier: Modifier = Modifier) {
             title = stringResource(Res.string.natune_home_style),
             description = null,
             current = settings.natuneHomeScreenStyle,
-            labels = emptyMap(),
+            labels =
+                mapOf(
+                    NatuneHomeScreenStyle.NATUNE to stringResource(Res.string.natune_home_style_natune),
+                    NatuneHomeScreenStyle.METROLIST to stringResource(Res.string.natune_style_metrolist),
+                ),
             onSelect = { settings.natuneHomeScreenStyle = it },
         )
         NatuneEnumChoice(
@@ -663,39 +662,6 @@ fun NatuneHomeDesignSettingsScreen(modifier: Modifier = Modifier) {
             current = settings.natunePaletteStyle,
             labels = emptyMap(),
             onSelect = { settings.natunePaletteStyle = it },
-        )
-        HorizontalDivider()
-        NatuneSwitchRow(
-            title = stringResource(Res.string.natune_home_quick_picks),
-            checked = settings.natuneHomeShowQuickPicks,
-            onCheckedChange = { settings.natuneHomeShowQuickPicks = it },
-        )
-        NatuneSwitchRow(
-            title = stringResource(Res.string.natune_home_speed_dial),
-            checked = settings.natuneHomeShowSpeedDial,
-            onCheckedChange = { settings.natuneHomeShowSpeedDial = it },
-        )
-        NatuneSwitchRow(
-            title = stringResource(Res.string.natune_home_hero),
-            checked = settings.natuneHomeShowHeroCard,
-            onCheckedChange = { settings.natuneHomeShowHeroCard = it },
-        )
-        NatuneSwitchRow(
-            title = stringResource(Res.string.natune_home_mood_chips),
-            checked = settings.natuneHomeShowMoodChips,
-            onCheckedChange = { settings.natuneHomeShowMoodChips = it },
-        )
-        NatuneSwitchRow(
-            title = stringResource(Res.string.natune_home_greeting),
-            checked = settings.natuneHomeShowGreeting,
-            onCheckedChange = { settings.natuneHomeShowGreeting = it },
-        )
-        OutlinedTextField(
-            value = settings.natuneHomeGreetingText,
-            onValueChange = { settings.natuneHomeGreetingText = it },
-            label = { Text(stringResource(Res.string.natune_home_greeting_text)) },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            singleLine = true,
         )
         NatuneSwitchRow(
             title = stringResource(Res.string.natune_nav_bar_labels),

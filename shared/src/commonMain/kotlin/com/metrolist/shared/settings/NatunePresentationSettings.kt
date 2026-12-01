@@ -97,12 +97,10 @@ enum class NatuneAppFontPreference {
 
 enum class HomeSource { YOUTUBE, SPOTIFY }
 
-/** All Natune Home UI feed designs. */
+/** The Home screen designs. */
 enum class NatuneHomeScreenStyle {
-    EXPRESSIVE,
-    BITCHORD,
-    MUZO,
-    CLASSIC,
+    /** Metrolist's home with the quick picks hero carousel on top. */
+    NATUNE,
     METROLIST,
 }
 
