@@ -126,6 +126,7 @@ If a change breaks an existing test that falls outside the list, delete that tes
 - Build affected code and run relevant [checks](docs/checks.md) before review. Fix failures you introduce; report unrelated blockers without expanding scope.
 - After pushing, check the PR's CI jobs. A failing job is a real result: fix it, or report the job, failing step and log excerpt. Do not describe a failing or unfinished job as passing, absent or irrelevant, even when the failure comes from the base branch.
 - Format changed Kotlin with `ktlint --format`. Documentation-only edits need link checks and `git diff --check`, not an app rebuild.
+- Run CI and long checks in the background (`run_in_background`, or a watcher on the run) and keep working on the next change while they run. Never sit idle waiting on a build; fix failures from the finished run in the next batch.
 - Live YouTube tests are opt-in and never run in CI. Ask for device or emulator testing when backend checks are insufficient.
 - Review the final diff for unrelated changes, debug code and secrets. Report actual changes, commands, results and unverified behavior. Never invent verification.
 
