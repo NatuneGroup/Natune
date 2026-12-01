@@ -174,7 +174,7 @@ object DesktopBackupRestoreManager {
                     } else if (entry.name == "$BACKUP_DATABASE_ENTRY-shm") {
                         extractedBytes += zip.discard(BackupArchiveLimits.DATABASE_BYTES)
                     } else {
-                        extractedBytes += zip.discard(BackupArchiveLimits.UNKNOWN_ENTRY_BYTES)
+                        extractedBytes += zip.discard(skippedBackupEntryLimit(entry.name))
                     }
                     check(extractedBytes <= BackupArchiveLimits.TOTAL_UNCOMPRESSED_BYTES) { "Backup is too large" }
                     zip.closeEntry()
