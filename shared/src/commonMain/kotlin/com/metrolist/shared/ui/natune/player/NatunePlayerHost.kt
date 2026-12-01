@@ -40,6 +40,7 @@ import com.metrolist.shared.ui.natune.kit.ProvideNatuneAnimationPolicy
 import com.metrolist.shared.ui.natune.kit.rememberCurrentStreamQuality
 import com.metrolist.shared.ui.natune.player.applemusic.AppleMusicPlayerContent
 import com.metrolist.shared.ui.natune.player.bitchord.BitChordPlayerContent
+import com.metrolist.shared.ui.natune.player.classic.ClassicPlayerContent
 import com.metrolist.shared.ui.natune.player.editorial.EditorialPlayerContent
 import com.metrolist.shared.ui.natune.player.flamingo.FlamingoPlayerContent
 import com.metrolist.shared.ui.natune.player.immersive.ImmersivePlayerContent
@@ -198,6 +199,7 @@ fun NatunePlayerHost(
                 supportsCasting = supportsCasting,
                 dominantColor = dominantColor,
                 gradientColors = gradientColors,
+                backgroundStyle = backgroundStyle,
                 currentSection = currentSection,
                 actions =
                     NatunePlayerHostActions(
@@ -344,6 +346,11 @@ internal val NatunePortedStyles: Set<NatunePlayerDesignStyle> =
         NatunePlayerDesignStyle.V8,
         NatunePlayerDesignStyle.V9,
         NatunePlayerDesignStyle.V5,
+        NatunePlayerDesignStyle.V1,
+        NatunePlayerDesignStyle.V2,
+        NatunePlayerDesignStyle.V3,
+        NatunePlayerDesignStyle.V4,
+        NatunePlayerDesignStyle.V6,
     )
 
 @Composable
@@ -403,6 +410,15 @@ private fun NatunePortedStyleContent(
 
         NatunePlayerDesignStyle.V5 -> {
             LittlePlayerContent(scope = scope)
+        }
+
+        NatunePlayerDesignStyle.V1,
+        NatunePlayerDesignStyle.V2,
+        NatunePlayerDesignStyle.V3,
+        NatunePlayerDesignStyle.V4,
+        NatunePlayerDesignStyle.V6,
+        -> {
+            ClassicPlayerContent(scope = scope, style = style)
         }
 
         else -> {
