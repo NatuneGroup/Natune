@@ -294,6 +294,7 @@ private fun lyricsProviderLabel(provider: LyricsProvider): String =
         LyricsProvider.LRCLIB -> stringResource(Res.string.brand_lrclib)
         LyricsProvider.KUGOU -> stringResource(Res.string.brand_kugou)
         LyricsProvider.PAXSENIX -> stringResource(Res.string.brand_paxsenix)
+        LyricsProvider.YOULYPLUS -> stringResource(Res.string.brand_youlyplus)
         else -> provider.name
     }
 
@@ -307,6 +308,7 @@ private fun lyricsProviderDescription(provider: LyricsProvider): String =
             LyricsProvider.LRCLIB -> Res.string.lyrics_provider_lrclib_description
             LyricsProvider.KUGOU -> Res.string.lyrics_provider_kugou_description
             LyricsProvider.PAXSENIX -> Res.string.lyrics_provider_paxsenix_description
+            LyricsProvider.YOULYPLUS -> Res.string.lyrics_provider_youlyplus_description
             else -> Res.string.lyrics_provider_unknown_description
         },
     )

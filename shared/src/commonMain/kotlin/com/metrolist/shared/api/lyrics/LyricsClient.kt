@@ -50,6 +50,7 @@ class LyricsClient(
     private val simpMusicProvider = SimpMusicLyricsProvider(httpClient)
     private val kuGouLyricsProvider = KuGouLyricsProvider(httpClient)
     private val paxsenixLyricsProvider = PaxsenixLyricsProvider(httpClient)
+    private val youLyPlusLyricsProvider = YouLyPlusLyricsProvider(httpClient)
     private val youtubeLyricsProvider = YouTubeLyricsProvider(youtubeLyricsApi)
     private val youtubeSubtitleLyricsProvider = YouTubeSubtitleLyricsProvider(youtubeLyricsApi)
 
@@ -109,6 +110,10 @@ class LyricsClient(
 
             LyricsProvider.PAXSENIX -> {
                 result("Paxsenix") { paxsenixLyricsProvider.getLyrics(title, artist, duration, album) }
+            }
+
+            LyricsProvider.YOULYPLUS -> {
+                result("YouLyPlus") { youLyPlusLyricsProvider.getLyrics(title, artist, duration, album) }
             }
 
             LyricsProvider.YOUTUBESUBTITLE -> {
