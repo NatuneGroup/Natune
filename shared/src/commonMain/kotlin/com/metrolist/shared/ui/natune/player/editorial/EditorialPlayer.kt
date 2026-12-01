@@ -122,6 +122,7 @@ import com.metrolist.shared.ui.natune.kit.REPEAT_MODE_ONE
 import com.metrolist.shared.ui.natune.kit.ordinarySleeve
 import com.metrolist.shared.ui.natune.kit.playerSeekDoubleTap
 import com.metrolist.shared.ui.natune.kit.rememberPlayerControlMotion
+import com.metrolist.shared.ui.natune.player.natuneSleepTimeLeft
 import com.metrolist.shared.ui.utils.FittedPolygonShape
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -178,13 +179,20 @@ fun EditorialPlayerContent(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (scope.sleepTimerActive) {
                     Surface(
-                        onClick = actions.showSleepTimer,
+                        onClick = scope.session::cancelSleepTimer,
                         shape = CircleShape,
                         color = accent,
                         contentColor = field,
                         modifier = Modifier.height(44.dp),
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            natuneSleepTimeLeft(scope)?.let {
+                                Text(it, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                            }
                             Icon(painterResource(Res.drawable.natune_bedtime), stringResource(Res.string.sleep_timer), Modifier.size(18.dp))
                         }
                     }
