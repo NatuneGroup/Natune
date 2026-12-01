@@ -247,7 +247,7 @@ fun PlayFromSourceDialog(
                         ).filter { (source, _) -> source == null || source in sources },
                     currentValue = sourceFilter,
                     onValueUpdate = { sourceFilter = it },
-                    icons = ChipOrder.associateWith { it.iconRes() },
+                    icons = buildMap<AudioSourceType?, DrawableResource> { ChipOrder.forEach { put(it, it.iconRes()) } },
                 )
                 when {
                     backendMissing -> {
