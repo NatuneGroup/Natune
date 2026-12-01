@@ -24,12 +24,14 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -896,6 +899,7 @@ private fun LazyItemScope.PlaylistSongItem(
                 trailingContent = trailingContent,
                 showThumbnail = true,
                 clickableMetadata = isDesktop,
+                natuneStyle = !isDesktop,
             )
         }
     } else {
@@ -936,6 +940,7 @@ private fun LazyItemScope.PlaylistSongItem(
                         ),
                     showThumbnail = true,
                     clickableMetadata = isDesktop,
+                    natuneStyle = !isDesktop,
                     longClickEnabled = isTv,
                     leadingContent = {
                         ReorderMenu(
@@ -950,6 +955,29 @@ private fun LazyItemScope.PlaylistSongItem(
                 )
             }
         }
+    }
+}
+
+/** Phones use Natune's flat rows, where only a selected row has a background. Desktop keeps the grouped cards. */
+@Composable
+private fun PlaylistRowContainer(
+    index: Int,
+    count: Int,
+    modifier: Modifier = Modifier,
+    isSelected: Boolean = false,
+    isCurrent: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    if (isDesktop) {
+        GroupedListItem(index, count, modifier, isSelected, isCurrent, content)
+    } else {
+        Surface(
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            content = content,
+        )
     }
 }
 
@@ -994,7 +1022,7 @@ private fun LazyItemScope.PlaylistSongItemRow(
         modifier = Modifier.fillMaxWidth(),
         container = { content ->
             trackContainer(song, reorderableState != null) {
-                GroupedListItem(
+                PlaylistRowContainer(
                     index = index,
                     count = count,
                     modifier = modifier,
@@ -1045,7 +1073,7 @@ private fun PlaylistSuggestionItemRow(
 ) {
     val playback by rememberItemPlayback(song.id, currentSongId, isPlaying, currentQueueItemId, preferQueueItemId)
     trackContainer(song, true) {
-        GroupedListItem(index = index, count = count, modifier = modifier, isCurrent = playback.isCurrent) {
+        PlaylistRowContainer(index = index, count = count, modifier = modifier, isCurrent = playback.isCurrent) {
             SongListItem(
                 song = song,
                 index = null,
@@ -1059,6 +1087,7 @@ private fun PlaylistSuggestionItemRow(
                 onArtistClick = onArtistClick,
                 showThumbnail = true,
                 clickableMetadata = isDesktop,
+                natuneStyle = !isDesktop,
                 trailingContent =
                     onAddSuggestion?.let { add ->
                         {

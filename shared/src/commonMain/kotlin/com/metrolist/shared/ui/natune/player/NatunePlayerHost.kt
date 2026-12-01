@@ -417,7 +417,9 @@ private fun NatunePortedStyleContent(
         }
 
         NatunePlayerDesignStyle.V7 -> {
-            ImmersivePlayerContent(scope = scope)
+            NatuneV7DockLayout(scope) { bottomPadding ->
+                ImmersivePlayerContent(scope = scope, contentBottomPadding = bottomPadding)
+            }
         }
 
         NatunePlayerDesignStyle.V10 -> {
@@ -425,7 +427,9 @@ private fun NatunePortedStyleContent(
         }
 
         NatunePlayerDesignStyle.V8 -> {
-            V8PlayerContent(scope = scope)
+            NatuneV7DockLayout(scope) { bottomPadding ->
+                V8PlayerContent(scope = scope, contentBottomPadding = bottomPadding)
+            }
         }
 
         NatunePlayerDesignStyle.V9 -> {
