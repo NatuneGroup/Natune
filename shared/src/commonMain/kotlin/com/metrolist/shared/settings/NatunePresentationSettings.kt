@@ -141,10 +141,9 @@ enum class NatuneLyricsBackgroundStyle {
 /** Natune lyrics renderer styles wired to Metrolist's LyricsRepository. */
 enum class NatuneLyricsRendererStyle {
     ENHANCED,
+    SPOTIFY,
     V2,
-    APPLE_MUSIC,
-    ALTERNATE_SPOTIFY,
-    ALTERNATE_TIKTOK,
+    SIMPMUSIC,
     METROLIST,
 }
 
