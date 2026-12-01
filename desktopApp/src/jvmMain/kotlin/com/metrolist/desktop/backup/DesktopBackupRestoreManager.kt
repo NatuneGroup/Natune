@@ -21,6 +21,7 @@ import com.metrolist.shared.backup.requireBackupSize
 import com.metrolist.shared.backup.requireSupportedBackupDatabaseVersion
 import com.metrolist.shared.backup.requireSupportedFormat
 import com.metrolist.shared.backup.shouldConvertRestoredDatabase
+import com.metrolist.shared.backup.skippedBackupEntryLimit
 import com.metrolist.shared.backup.withLegacyArtistNameAliases
 import com.metrolist.shared.db.DATABASE_VERSION
 import com.metrolist.shared.db.JdbcSQLiteDriver
@@ -171,7 +172,7 @@ object DesktopBackupRestoreManager {
                     } else if (entry.name == "$BACKUP_DATABASE_ENTRY-shm") {
                         extractedBytes += zip.discard(BackupArchiveLimits.DATABASE_BYTES)
                     } else {
-                        extractedBytes += zip.discard(BackupArchiveLimits.UNKNOWN_ENTRY_BYTES)
+                        extractedBytes += zip.discard(skippedBackupEntryLimit(entry.name))
                     }
                     check(extractedBytes <= BackupArchiveLimits.TOTAL_UNCOMPRESSED_BYTES) { "Backup is too large" }
                     zip.closeEntry()

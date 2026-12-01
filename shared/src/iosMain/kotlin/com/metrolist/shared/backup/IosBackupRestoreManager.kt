@@ -832,7 +832,7 @@ class IosBackupRestoreManager(
             !name.startsWith('/') &&
             '\\' !in name &&
             '\u0000' !in name &&
-            '/' !in name &&
+            ('/' !in name || isNatuneFontEntry(name)) &&
             name != "." &&
             name != ".."
 
@@ -855,7 +855,7 @@ class IosBackupRestoreManager(
 
             BACKUP_MANIFEST_ENTRY -> BackupArchiveLimits.MANIFEST_BYTES
 
-            else -> BackupArchiveLimits.UNKNOWN_ENTRY_BYTES
+            else -> skippedBackupEntryLimit(name)
         }
 
     private fun validateZipEntryCount(

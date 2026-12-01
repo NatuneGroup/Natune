@@ -54,9 +54,19 @@ object BackupArchiveLimits {
     const val SETTINGS_BYTES = 10L * 1024L * 1024L
     const val MANIFEST_BYTES = 64L * 1024L
     const val UNKNOWN_ENTRY_BYTES = 10L * 1024L * 1024L
-    const val ENTRY_COUNT = 16
+    const val FONT_BYTES = 64L * 1024L * 1024L
+    const val ENTRY_COUNT = 64
     const val TOTAL_UNCOMPRESSED_BYTES = 600L * 1024L * 1024L
 }
+
+/** Natune backups include custom fonts. A restore skips them, so a large one must not stop it. */
+fun isNatuneFontEntry(name: String): Boolean {
+    val file = name.removePrefix("fonts/")
+    return file != name && file.endsWith(".ttf", ignoreCase = true) && file.none { it == '/' || it == '\\' || it == '\u0000' }
+}
+
+fun skippedBackupEntryLimit(name: String): Long =
+    if (isNatuneFontEntry(name)) BackupArchiveLimits.FONT_BYTES else BackupArchiveLimits.UNKNOWN_ENTRY_BYTES
 
 enum class BackupValidationFailure { UNSUPPORTED_FORMAT, UNSUPPORTED_DATABASE, TOO_LARGE, INVALID_DATA }
 

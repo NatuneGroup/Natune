@@ -26,6 +26,9 @@ class LegacySettingsMigrationTest {
             {"formatVersion":1,"entries":[
                 {"name":"playerDesignStyle","kind":"STRING","value":"LOOPER"},
                 {"name":"homeSource","kind":"STRING","value":"SPOTIFY"},
+                {"name":"playerDesignStyle","kind":"STRING","value":"V7"},
+                {"name":"lyricsTextSize","kind":"FLOAT","value":"damaged"},
+                {"kind":"STRING","value":"unnamed"},
                 {"name":"innerTubeCookie","kind":"STRING","value":"not-imported"}
             ]}
             """.trimIndent()
