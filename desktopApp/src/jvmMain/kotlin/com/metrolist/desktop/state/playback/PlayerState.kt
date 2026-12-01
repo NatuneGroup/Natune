@@ -124,6 +124,7 @@ import com.metrolist.shared.settings.BlockedContent
 import com.metrolist.shared.settings.MixedPlaylists
 import com.metrolist.shared.settings.ResumeOnOpenMode
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.source.PlaybackSources
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.PodcastLibrary
@@ -3630,7 +3631,15 @@ object PlayerState {
                 }
             },
             fetchByHints = { hints, reportError ->
-                fetchPlaybackResource(song.id, hints, reportError, song, onFailure = onFailure)
+                val sourceResource =
+                    if (!hints.wantVideo && forcedPlaybackClientId() == null && !keepsCanonicalMedia() &&
+                        !castManager.state.value.isConnected
+                    ) {
+                        PlaybackSources.resolve(song)
+                    } else {
+                        null
+                    }
+                sourceResource ?: fetchPlaybackResource(song.id, hints, reportError, song, onFailure = onFailure)
             },
         )
 
