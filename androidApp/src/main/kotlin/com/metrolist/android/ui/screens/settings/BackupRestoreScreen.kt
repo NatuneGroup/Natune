@@ -1880,6 +1880,7 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                     ) { selectedFrequency -> appSettings.autoBackupFrequency = selectedFrequency.name },
                 ),
         )
+        ScheduledBackupSettings()
         if (isBusy) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
         SettingsSubScreenGroup(
             title = stringResource(Res.string.backup_restore_title),
