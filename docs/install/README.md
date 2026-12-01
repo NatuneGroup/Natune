@@ -4,7 +4,7 @@ Choose your platform: [Android](android.md), [iOS and iPadOS](ios.md), [Windows]
 
 ## Get the package
 
-Use [Metrolist releases](https://github.com/MetrolistGroup/Metrolist/releases) for downloads. The table describes workflow outputs, not a guarantee that every package is published.
+Use [Natune releases](https://github.com/NatuneGroup/Natune/releases) for downloads. The table describes workflow outputs, not a guarantee that every package is published.
 
 The [release workflow](../../.github/workflows/release.yml) defines these packages. `VERSION` below means the version in the download's filename.
 
