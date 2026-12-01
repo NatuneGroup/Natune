@@ -5944,6 +5944,7 @@
     <string name="editorial_pause">PAUSE</string>
     <string name="little_player_by_artists">by - %1$s</string>
     <string name="lyrics_from_source">Lyrics from %1$s</string>
+    <string name="lyrics_auto_created">Created automatically</string>
     <string name="natune_lyrics_background">Lyrics background</string>
     <string name="natune_lyrics_background_description">How the lyrics page is painted behind the text.</string>
     <string name="tiktok_feed_fullscreen">Full screen</string>

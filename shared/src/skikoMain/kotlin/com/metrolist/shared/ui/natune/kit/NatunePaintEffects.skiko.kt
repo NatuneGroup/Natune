@@ -7,7 +7,6 @@ package com.metrolist.shared.ui.natune.kit
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asSkiaPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -24,7 +23,7 @@ internal actual fun DrawScope.drawBlurredOutline(
     blurRadiusPx: Float,
     overlay: Boolean,
 ) {
-    val path = Path().apply { addOutline(outline) }.asSkiaPath()
+    val path = outline.toNatunePath().asSkiaPath()
     val paint =
         Paint().apply {
             this.color = color.toArgb()
