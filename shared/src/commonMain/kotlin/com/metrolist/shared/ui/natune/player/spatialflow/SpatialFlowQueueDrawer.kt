@@ -20,7 +20,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -41,8 +40,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListItemInfo
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,17 +56,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -111,11 +108,9 @@ import com.metrolist.shared.ui.natune.kit.REPEAT_MODE_OFF
 import com.metrolist.shared.ui.natune.kit.REPEAT_MODE_ONE
 import com.metrolist.shared.ui.natune.kit.hslToColor
 import com.metrolist.shared.ui.natune.kit.toHsl
+import com.metrolist.shared.ui.natune.player.bitchord.rememberQueueDragState
 import com.metrolist.shared.ui.utils.segmentedGroupShape
 import com.metrolist.shared.viewmodels.PlayerViewModel.QueueItemUiModel
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -206,7 +201,13 @@ internal fun SlidingQueueDrawer(
             Box(modifier = Modifier.fillMaxSize()) {
                 val lazyListState = rememberLazyListState()
                 val queueActionScope = rememberCoroutineScope()
-                val dragDropState = rememberDragDropState(lazyListState = lazyListState) { from, to -> onReorderQueue(from, to) }
+                val drag =
+                    rememberQueueDragState(
+                        listState = lazyListState,
+                        lazyRange = queue.indices,
+                        lazyOffset = 0,
+                        onMove = onReorderQueue,
+                    )
 
                 LaunchedEffect(isQueueExpanded) {
                     if (isQueueExpanded && currentSongIndex in queue.indices) {
@@ -286,28 +287,32 @@ internal fun SlidingQueueDrawer(
                             contentType = { _, _ -> "queue-song" },
                         ) { index, song ->
                             val isPlaying = index == currentSongIndex
-                            val isDragging = index == dragDropState.currentIndexOfDraggedItem
-                            val displacement = if (isDragging) dragDropState.elementDisplacement ?: 0f else 0f
+                            val key: Any = scope.queueEntryKeys.getOrNull(index) ?: index.toLong()
+                            val isDragging = drag.draggedKey == key
                             Box(
                                 modifier =
                                     Modifier
-                                        .animateItem()
                                         .zIndex(if (isDragging) 1f else 0f)
                                         .graphicsLayer {
-                                            translationY = displacement
                                             if (isDragging) {
+                                                translationY = drag.renderOffset
                                                 scaleX = 1.02f
                                                 scaleY = 1.02f
                                             }
-                                        },
+                                        }
+                                        // A held row follows the finger, so it can't also animate to its slot.
+                                        .then(if (drag.draggedKey != null) Modifier else Modifier.animateItem()),
                             ) {
                                 SpatialFlowQueueListItem(
                                     song = song,
                                     isPlaying = isPlaying,
                                     isFirst = index == 0,
                                     isLast = index == queue.lastIndex,
-                                    dragDropState = if (isQueueExpanded) dragDropState else null,
-                                    index = index,
+                                    dragEnabled = isQueueExpanded,
+                                    dragging = isDragging,
+                                    onDragStart = { drag.onDragStart(key) },
+                                    onDrag = drag::onDrag,
+                                    onDragEnd = drag::onDragEnd,
                                     onMoveUp = { if (index > 0) onReorderQueue(index, index - 1) },
                                     onMoveDown = { if (index < queue.size - 1) onReorderQueue(index, index + 1) },
                                     onClick = { onPlaySongAtIndex(index) },
@@ -424,10 +429,19 @@ private fun SpatialFlowQueueListItem(
     isLast: Boolean,
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
-    dragDropState: DragDropState?,
-    index: Int,
+    dragEnabled: Boolean,
+    dragging: Boolean,
+    onDragStart: () -> Unit,
+    onDrag: (Float) -> Unit,
+    onDragEnd: () -> Unit,
     onClick: () -> Unit,
 ) {
+    // A row disposed mid-drag cancels its gesture without telling anyone; end the drag here.
+    val heldOnDispose by rememberUpdatedState(dragging)
+    val startDrag by rememberUpdatedState(onDragStart)
+    val moveDrag by rememberUpdatedState(onDrag)
+    val endDrag by rememberUpdatedState(onDragEnd)
+    DisposableEffect(Unit) { onDispose { if (heldOnDispose) endDrag() } }
     var showMenu by remember { mutableStateOf(false) }
     val shape = segmentedGroupShape(isFirst = isFirst, isLast = isLast, pressed = false)
     val accent = MaterialTheme.colorScheme.primary
@@ -515,126 +529,19 @@ private fun SpatialFlowQueueListItem(
                     Modifier
                         .size(32.dp)
                         .padding(4.dp)
-                        .pointerInput(dragDropState) {
-                            if (dragDropState == null || index < 0) return@pointerInput
+                        .pointerInput(dragEnabled) {
+                            if (!dragEnabled) return@pointerInput
                             detectDragGestures(
-                                onDragStart = { offset ->
-                                    val item =
-                                        dragDropState.lazyListState.layoutInfo.visibleItemsInfo
-                                            .find { it.index == index }
-                                    if (item != null) dragDropState.onDragStart(Offset(offset.x, offset.y + item.offset))
-                                },
-                                onDragEnd = { dragDropState.onDragInterrupted() },
-                                onDragCancel = { dragDropState.onDragInterrupted() },
+                                onDragStart = { startDrag() },
+                                onDragEnd = { endDrag() },
+                                onDragCancel = { endDrag() },
                                 onDrag = { change, dragAmount ->
                                     change.consume()
-                                    dragDropState.onDrag(dragAmount)
+                                    moveDrag(dragAmount.y)
                                 },
                             )
                         },
             )
         }
     }
-}
-
-/** Drag-to-reorder for the drawer's list, with auto-scroll near either edge. */
-internal class DragDropState(
-    val lazyListState: LazyListState,
-    private val scope: CoroutineScope,
-    private val onMove: (Int, Int) -> Unit,
-) {
-    var draggedDistance by mutableFloatStateOf(0f)
-    var initiallyDraggedElement by mutableStateOf<LazyListItemInfo?>(null)
-    var currentIndexOfDraggedItem by mutableStateOf<Int?>(null)
-    private var autoScrollJob: Job? = null
-    private var autoScrollDeltaPx: Float = 0f
-    private var lastTargetIndex: Int? = null
-
-    val elementDisplacement: Float?
-        get() =
-            currentIndexOfDraggedItem?.let { currentIndex ->
-                lazyListState.layoutInfo.visibleItemsInfo
-                    .firstOrNull { it.index == currentIndex }
-                    ?.let { item -> (initiallyDraggedElement?.offset ?: 0).toFloat() + draggedDistance - item.offset }
-            }
-
-    fun onDragStart(offset: Offset) {
-        stopAutoScroll()
-        lastTargetIndex = null
-        lazyListState.layoutInfo.visibleItemsInfo
-            .firstOrNull { item -> offset.y.toInt() in item.offset..(item.offset + item.size) }
-            ?.also {
-                initiallyDraggedElement = it
-                currentIndexOfDraggedItem = it.index
-            }
-    }
-
-    fun onDragInterrupted() {
-        initiallyDraggedElement = null
-        currentIndexOfDraggedItem = null
-        draggedDistance = 0f
-        lastTargetIndex = null
-        stopAutoScroll()
-    }
-
-    fun onDrag(dragAmount: Offset) {
-        draggedDistance += dragAmount.y
-        val initialOffset = initiallyDraggedElement?.offset ?: return
-        val currentOffset = initialOffset + draggedDistance
-        val size = initiallyDraggedElement?.size ?: return
-        val currentCenter = currentOffset + size / 2f
-        val currentIndex = currentIndexOfDraggedItem ?: return
-        val visibleItems = lazyListState.layoutInfo.visibleItemsInfo
-        val targetItem = visibleItems.minByOrNull { item -> abs((item.offset + item.size / 2f) - currentCenter) }
-        if (targetItem != null && targetItem.index != currentIndex && targetItem.index != lastTargetIndex) {
-            lastTargetIndex = targetItem.index
-            onMove(currentIndex, targetItem.index)
-            currentIndexOfDraggedItem = targetItem.index
-            initiallyDraggedElement = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == targetItem.index }
-            draggedDistance = 0f
-        }
-        val viewportStart = lazyListState.layoutInfo.viewportStartOffset.toFloat()
-        val viewportEnd = lazyListState.layoutInfo.viewportEndOffset.toFloat()
-        val overscrollThreshold = 80f
-        val scrollDelta =
-            when {
-                currentOffset < viewportStart + overscrollThreshold -> -20f
-                currentOffset + size > viewportEnd - overscrollThreshold -> 20f
-                else -> 0f
-            }
-        updateAutoScroll(scrollDelta)
-    }
-
-    private fun updateAutoScroll(scrollDeltaPx: Float) {
-        if (scrollDeltaPx == 0f) {
-            stopAutoScroll()
-            return
-        }
-        autoScrollDeltaPx = scrollDeltaPx
-        if (autoScrollJob?.isActive == true) return
-        autoScrollJob =
-            scope.launch {
-                while (currentIndexOfDraggedItem != null) {
-                    val delta = autoScrollDeltaPx
-                    if (delta == 0f) break
-                    lazyListState.scrollBy(delta)
-                    delay(16L)
-                }
-            }
-    }
-
-    private fun stopAutoScroll() {
-        autoScrollDeltaPx = 0f
-        autoScrollJob?.cancel()
-        autoScrollJob = null
-    }
-}
-
-@Composable
-internal fun rememberDragDropState(
-    lazyListState: LazyListState,
-    onMove: (Int, Int) -> Unit,
-): DragDropState {
-    val scope = rememberCoroutineScope()
-    return remember(lazyListState) { DragDropState(lazyListState, scope, onMove) }
 }
