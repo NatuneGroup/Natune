@@ -8,10 +8,9 @@
 package com.metrolist.shared.ui.natune.player
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -38,6 +37,7 @@ import com.metrolist.shared.ui.natune.kit.NatuneSection
 import com.metrolist.shared.ui.natune.kit.PlayerPresentation
 import com.metrolist.shared.ui.natune.kit.ProvideNatuneAnimationPolicy
 import com.metrolist.shared.ui.natune.kit.rememberCurrentStreamQuality
+import com.metrolist.shared.ui.natune.lyrics.NatuneLyricsScreen
 import com.metrolist.shared.ui.natune.player.applemusic.AppleMusicPlayerContent
 import com.metrolist.shared.ui.natune.player.bitchord.BitChordPlayerContent
 import com.metrolist.shared.ui.natune.player.classic.ClassicPlayerContent
@@ -265,12 +265,13 @@ fun NatunePlayerHost(
                 if (portedScope != null) {
                     NatunePortedStyleContent(style, portedScope)
                     if (style !in OwnLyricsStyles) {
+                        // Metrolist's own lyrics transition: the page fades in a beat after the player starts to fade out.
                         AnimatedVisibility(
                             visible = isLyricsVisible,
-                            enter = fadeIn() + slideInVertically { it / 8 },
-                            exit = fadeOut() + slideOutVertically { it / 8 },
+                            enter = fadeIn(animationSpec = tween(400, delayMillis = 90)),
+                            exit = fadeOut(animationSpec = tween(400)),
                         ) {
-                            NatuneLyricsOverlay(portedScope, Modifier.fillMaxSize())
+                            NatuneLyricsScreen(portedScope, Modifier.fillMaxSize())
                         }
                     }
                 } else {

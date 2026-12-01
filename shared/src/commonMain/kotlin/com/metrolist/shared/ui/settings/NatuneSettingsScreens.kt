@@ -79,6 +79,8 @@ import com.metrolist.shared.generated.resources.natune_lyrics_center
 import com.metrolist.shared.generated.resources.natune_lyrics_font_size
 import com.metrolist.shared.generated.resources.natune_lyrics_glow_active
 import com.metrolist.shared.generated.resources.natune_lyrics_line_spacing
+import com.metrolist.shared.generated.resources.natune_lyrics_background
+import com.metrolist.shared.generated.resources.natune_lyrics_background_description
 import com.metrolist.shared.generated.resources.natune_lyrics_renderer
 import com.metrolist.shared.generated.resources.natune_lyrics_renderer_description
 import com.metrolist.shared.generated.resources.natune_lyrics_romanization
@@ -421,6 +423,14 @@ fun NatuneLyricsSettingsScreen(modifier: Modifier = Modifier) {
             current = settings.natuneLyricsRendererStyle,
             labels = emptyMap(),
             onSelect = { settings.natuneLyricsRendererStyle = it },
+        )
+        HorizontalDivider()
+        NatuneEnumChoice(
+            title = stringResource(Res.string.natune_lyrics_background),
+            description = stringResource(Res.string.natune_lyrics_background_description),
+            current = settings.natuneLyricsBackgroundStyle,
+            labels = emptyMap(),
+            onSelect = { settings.natuneLyricsBackgroundStyle = it },
         )
         HorizontalDivider()
         NatuneSwitchRow(
