@@ -29,5 +29,4 @@ data class PlayerPresentation(
 val LocalPlayerPresentation = staticCompositionLocalOf { PlayerPresentation() }
 
 /** Keep the slot and morph bounds mounted; hide decorative pixels, not full-bleed playing media. */
-fun Modifier.ordinarySleeve(hidden: Boolean): Modifier =
-    if (hidden) graphicsLayer { alpha = 0f } else this
+fun Modifier.ordinarySleeve(hidden: Boolean): Modifier = if (hidden) graphicsLayer { alpha = 0f } else this

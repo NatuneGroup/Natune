@@ -55,14 +55,21 @@ fun <T> scaleAwareSpring(
     visibilityThreshold: T? = null,
 ): FiniteAnimationSpec<T> =
     when {
-        scale <= 0f -> snap()
-        scale >= 1f -> spring(dampingRatio, stiffness, visibilityThreshold)
-        else ->
+        scale <= 0f -> {
+            snap()
+        }
+
+        scale >= 1f -> {
+            spring(dampingRatio, stiffness, visibilityThreshold)
+        }
+
+        else -> {
             spring(
                 dampingRatio = 1f + (dampingRatio - 1f) * scale,
                 stiffness = stiffness * (0.5f + 0.5f * scale),
                 visibilityThreshold = visibilityThreshold,
             )
+        }
     }
 
 /** True when Natune motion should run: not disabled in-app and a non-zero platform scale. */

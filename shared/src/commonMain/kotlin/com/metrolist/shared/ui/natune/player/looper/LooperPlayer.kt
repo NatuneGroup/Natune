@@ -270,7 +270,11 @@ fun LooperPlayerContent(
                         Icon(
                             painter =
                                 painterResource(
-                                    if (currentSongLiked) Res.drawable.natune_player_favorite else Res.drawable.natune_player_favorite_border,
+                                    if (currentSongLiked) {
+                                        Res.drawable.natune_player_favorite
+                                    } else {
+                                        Res.drawable.natune_player_favorite_border
+                                    },
                                 ),
                             contentDescription = stringResource(Res.string.looper_favourite),
                             tint = if (currentSongLiked) accentColor else Color.White.copy(alpha = 0.2f),
@@ -344,7 +348,9 @@ fun LooperPlayerContent(
                                 modifier = Modifier.size(32.dp),
                             )
                         }) {
-                            PlayerControlCrossfade(if (isPlaying) Res.drawable.natune_player_pause else Res.drawable.natune_player_play) { playGlyph ->
+                            PlayerControlCrossfade(
+                                if (isPlaying) Res.drawable.natune_player_pause else Res.drawable.natune_player_play,
+                            ) { playGlyph ->
                                 PlayerTransportIcon(
                                     iconRes = playGlyph,
                                     contentDescription = stringResource(if (isPlaying) Res.string.widget_pause else Res.string.play),
@@ -402,7 +408,14 @@ fun LooperPlayerContent(
                             onClick = actions.toggleShuffle,
                         )
                         LooperUtilityPill(
-                            iconRes = if (repeatMode == REPEAT_MODE_ONE) Res.drawable.natune_player_repeat_one else Res.drawable.natune_player_repeat,
+                            iconRes =
+                                if (repeatMode ==
+                                    REPEAT_MODE_ONE
+                                ) {
+                                    Res.drawable.natune_player_repeat_one
+                                } else {
+                                    Res.drawable.natune_player_repeat
+                                },
                             contentDescription = stringResource(Res.string.android_auto_action_repeat),
                             active = repeatMode == REPEAT_MODE_ONE || repeatMode == REPEAT_MODE_ALL,
                             horizontalPadding = 18.dp,

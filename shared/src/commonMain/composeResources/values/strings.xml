@@ -5943,4 +5943,7 @@
     <string name="view_count_value">%1$s views</string>
     <string name="widget_pause">Pause</string>
     <string name="widget_previous">Previous</string>
+    <string name="queue_jump_current">Jump to current song</string>
+    <string name="queue_time_remaining">%1$s remaining</string>
+    <string name="queue_source_title">Playing from %1$s</string>
 </resources>

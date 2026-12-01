@@ -323,6 +323,8 @@ val NatunePlayerShowLyricsButtonKey = "natunePlayerShowLyricsButton"
 val NatunePlayerAodEnabledKey = "natunePlayerAodEnabled"
 val NatunePlayerAodBrightnessKey = "natunePlayerAodBrightness"
 val NatunePlayerVinylSpinKey = "natunePlayerVinylSpin"
+val NatuneFlamingoBackgroundEffectKey = "flamingoBackgroundEffect"
+val NatuneArtistSeparatorsKey = "artistSeparators"
 val NatuneMiniPlayerBackgroundStyleKey = "natuneMiniPlayerBackgroundStyle"
 val NatuneMiniPlayerShowSwipeHintKey = "natuneMiniPlayerShowSwipeHint"
 
