@@ -41,12 +41,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.bitrate_value
 import com.metrolist.shared.generated.resources.flamingo_quality_hires_lossless
 import com.metrolist.shared.generated.resources.flamingo_quality_lossless
 import com.metrolist.shared.generated.resources.flamingo_quality_unverified
 import com.metrolist.shared.generated.resources.natune_flamingo_quality_lossless
 import com.metrolist.shared.generated.resources.natune_player_graphic_eq
 import com.metrolist.shared.playback.LocalPlayerSession
+import com.metrolist.shared.ui.utils.rememberFileSizeFormatter
 import com.metrolist.shared.youtube.playback.PlaybackResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -123,6 +125,18 @@ fun rememberCurrentStreamQuality(): StreamQuality? {
     val session = LocalPlayerSession.current ?: return null
     val resource = session.currentPlaybackResource.collectAsState().value
     return remember(resource) { resource?.streamQuality() }
+}
+
+/** The codec, bitrate and file size of the playing stream, leaving out any it does not report. */
+@Composable
+fun rememberStreamDetails(): String? {
+    val session = LocalPlayerSession.current ?: return null
+    val resource = session.currentPlaybackResource.collectAsState().value ?: return null
+    val formatSize = rememberFileSizeFormatter()
+    val codec = resource.streamQuality()?.codec
+    val bitrate = resource.bitrate?.takeIf { it > 0 }?.let { stringResource(Res.string.bitrate_value, it / 1000) }
+    val size = resource.contentLengthBytes?.takeIf { it > 0L }?.let(formatSize)
+    return listOfNotNull(codec, bitrate, size).joinToString(" • ").takeIf { it.isNotEmpty() }
 }
 
 @Composable

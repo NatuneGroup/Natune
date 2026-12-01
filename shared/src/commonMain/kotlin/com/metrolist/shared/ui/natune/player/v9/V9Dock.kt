@@ -33,6 +33,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
@@ -47,12 +49,14 @@ import com.metrolist.shared.generated.resources.repeat_mode_off
 import com.metrolist.shared.generated.resources.repeat_mode_one
 import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.generated.resources.sleep_timer
+import com.metrolist.shared.ui.natune.kit.LocalPlayerPresentation
 import com.metrolist.shared.ui.natune.kit.NatunePlayerScope
 import com.metrolist.shared.ui.natune.kit.PlayerControlKind
 import com.metrolist.shared.ui.natune.kit.REPEAT_MODE_ALL
 import com.metrolist.shared.ui.natune.kit.REPEAT_MODE_OFF
 import com.metrolist.shared.ui.natune.kit.REPEAT_MODE_ONE
 import com.metrolist.shared.ui.natune.kit.playerControlMotion
+import com.metrolist.shared.ui.natune.kit.rememberStreamDetails
 import com.metrolist.shared.ui.natune.player.natuneSleepTimeLeft
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -61,16 +65,18 @@ private val RailHeight = 72.dp
 private val RailBottomSpace = 8.dp
 private val TimerHeight = 34.dp
 private val TimerBottomSpace = 8.dp
+private val CodecHeight = 24.dp
 
 /** The space [V9Dock] takes at the bottom of the player. */
 @Composable
 internal fun v9DockHeight(scope: NatunePlayerScope): Dp {
     val inset = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
     val timer = if (scope.sleepTimerActive) TimerHeight + TimerBottomSpace else 0.dp
-    return RailHeight + RailBottomSpace + timer + inset
+    val codec = if (LocalPlayerPresentation.current.showCodec) CodecHeight else 0.dp
+    return RailHeight + RailBottomSpace + timer + codec + inset
 }
 
-/** V9's shuffle, repeat and menu rail, with the sleep timer above it while one is running. */
+/** V9's shuffle, repeat and menu rail, below the codec details and a running sleep timer. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun V9Dock(
@@ -94,9 +100,22 @@ internal fun V9Dock(
                 .padding(bottom = RailBottomSpace),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (LocalPlayerPresentation.current.showCodec) {
+            // Keeps its height until the stream resolves, so the player does not jump.
+            Box(Modifier.height(CodecHeight).padding(horizontal = 30.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    text = rememberStreamDetails().orEmpty(),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = contentColor.copy(alpha = 0.6f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         if (scope.sleepTimerActive) {
             Surface(
-                onClick = scope.actions.showSleepTimer,
+                onClick = scope.session::cancelSleepTimer,
                 shape = RoundedCornerShape(18.dp),
                 color = buttonColor,
                 modifier = Modifier.padding(bottom = TimerBottomSpace).height(TimerHeight),
