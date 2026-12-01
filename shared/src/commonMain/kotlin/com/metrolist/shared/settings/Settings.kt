@@ -106,6 +106,7 @@ import com.metrolist.shared.constants.FloatingNavBarKey
 import com.metrolist.shared.constants.FloatingTopBarKey
 import com.metrolist.shared.constants.FollowSystemAnimationsKey
 import com.metrolist.shared.constants.ForceBottomNavBarKey
+import com.metrolist.shared.constants.ForceHighRefreshRateKey
 import com.metrolist.shared.constants.GitHubNTransformConfigUrlKey
 import com.metrolist.shared.constants.GitHubNTransformEnabledKey
 import com.metrolist.shared.constants.GlobalLyricsOffsetMsKey
@@ -1124,6 +1125,7 @@ class Settings(
     var hideSettingsDescriptions by preference(HideSettingsDescriptionsKey, false)
 
     // Natune Presentation, Interface & Theme
+    var forceHighRefreshRate by preference(ForceHighRefreshRateKey, true)
     var showCodecOnPlayer by preference(ShowCodecOnPlayerKey, true)
     var swipeUpToOpenQueue by preference(SwipeUpToOpenQueueKey, true)
     var natunePlayerDesignStyle by preference(NatunePlayerDesignStyleKey, NatunePlayerDesignStyle.Default)
