@@ -25,9 +25,9 @@ import com.metrolist.shared.playback.PlayerSession
 import com.metrolist.shared.settings.Settings
 import kotlin.time.TimeSource
 
-internal const val SeekSkipStepMs = 5_000L
+internal const val SEEK_SKIP_STEP_MS = 5_000L
 
-private const val SeekSkipRepeatWindowMs = 1_000L
+private const val SEEK_SKIP_REPEAT_WINDOW_MS = 1_000L
 
 /** Double-tap seeking: 5 s per tap, growing with each quick repeat when progressive seeking is on. */
 @Stable
@@ -41,9 +41,9 @@ internal class SeekSkip(
 
     fun skip(forward: Boolean): Long {
         val now = clock.elapsedNow().inWholeMilliseconds
-        multiplier = if (progressive() && now - lastSkipAt < SeekSkipRepeatWindowMs) multiplier + 1 else 1
+        multiplier = if (progressive() && now - lastSkipAt < SEEK_SKIP_REPEAT_WINDOW_MS) multiplier + 1 else 1
         lastSkipAt = now
-        val step = SeekSkipStepMs * multiplier
+        val step = SEEK_SKIP_STEP_MS * multiplier
         val current = session.currentPositionMs()
         val duration = session.duration.value
         val target =

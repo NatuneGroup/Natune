@@ -37,6 +37,7 @@ import com.metrolist.shared.ui.natune.kit.NatunePlayerScope
 import com.metrolist.shared.ui.natune.kit.PlayerPresentation
 import com.metrolist.shared.ui.natune.kit.ProvideNatuneAnimationPolicy
 import com.metrolist.shared.ui.natune.kit.rememberCurrentStreamQuality
+import com.metrolist.shared.ui.natune.player.flamingo.FlamingoPlayerContent
 import com.metrolist.shared.ui.natune.player.looper.LooperPlayerContent
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import com.metrolist.shared.viewmodels.PlayerViewModel.PlayerUiState
@@ -57,7 +58,6 @@ private val SelfBackdropStyles =
 /** Ported styles that show the lyrics inside their own pages instead of the host's lyrics overlay. */
 private val OwnLyricsStyles =
     setOf(
-        NatunePlayerDesignStyle.FLAMINGO,
         NatunePlayerDesignStyle.BITCHORD,
         NatunePlayerDesignStyle.TIKTOK,
         NatunePlayerDesignStyle.SIMPMUSIC,
@@ -312,6 +312,7 @@ fun NatunePlayerHost(
 internal val NatunePortedStyles: Set<NatunePlayerDesignStyle> =
     setOf(
         NatunePlayerDesignStyle.LOOPER,
+        NatunePlayerDesignStyle.FLAMINGO,
     )
 
 @Composable
@@ -327,6 +328,10 @@ private fun NatunePortedStyleContent(
                 onQueueClick = scope.actions.openQueue,
                 lyricsVisible = scope.isLyricsVisible,
             )
+        }
+
+        NatunePlayerDesignStyle.FLAMINGO -> {
+            FlamingoPlayerContent(scope = scope)
         }
 
         else -> {

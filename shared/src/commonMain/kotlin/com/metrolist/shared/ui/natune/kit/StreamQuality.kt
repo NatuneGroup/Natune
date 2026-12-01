@@ -85,7 +85,11 @@ private fun codecLabel(
             ?.substringBefore('.')
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
-            ?: mimeType?.substringAfter('/')?.substringBefore(';')?.trim()?.takeIf { it.isNotEmpty() }
+            ?: mimeType
+                ?.substringAfter('/')
+                ?.substringBefore(';')
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
             ?: return null
     return when (codec.lowercase()) {
         "mp4a" -> "AAC"
@@ -168,7 +172,10 @@ fun CodecBadge(
     ) {
         Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                painter = painterResource(if (lossless) Res.drawable.natune_flamingo_quality_lossless else Res.drawable.natune_player_graphic_eq),
+                painter =
+                    painterResource(
+                        if (lossless) Res.drawable.natune_flamingo_quality_lossless else Res.drawable.natune_player_graphic_eq,
+                    ),
                 contentDescription = null,
                 tint = contentColor,
                 modifier = Modifier.height(if (lossless) 9.dp else 10.dp).alpha(BADGE_ALPHA),

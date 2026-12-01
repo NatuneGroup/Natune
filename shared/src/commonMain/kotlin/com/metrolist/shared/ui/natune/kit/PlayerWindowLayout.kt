@@ -112,7 +112,10 @@ object PlayerWindowLayout {
      * the stacked one. This replaces the old `Configuration.orientation == LANDSCAPE` test: it is
      * derived from the box, so a wide pop-up gets the two panes it has room for.
      */
-    fun usesWideArrangement(widthDp: Float, heightDp: Float): Boolean =
+    fun usesWideArrangement(
+        widthDp: Float,
+        heightDp: Float,
+    ): Boolean =
         widthDp >= heightDp * WIDE_ASPECT_RATIO ||
             (heightDp < COMPACT_HEIGHT_DP && widthDp >= SIDE_BY_SIDE_MIN_WIDTH_DP)
 
@@ -160,7 +163,10 @@ object PlayerWindowLayout {
      * The largest square that fits a stage of [width] x [height] — the artwork slot of a style
      * whose stage is already the leftover space, so no width share is taken off the top.
      */
-    fun fittedArtwork(width: Dp, height: Dp): Dp = stackedArtwork(width, height, widthFraction = 1f)
+    fun fittedArtwork(
+        width: Dp,
+        height: Dp,
+    ): Dp = stackedArtwork(width, height, widthFraction = 1f)
 
     /**
      * The vertical budget of a stacked player at [heightDp]: how much of the height the artwork
