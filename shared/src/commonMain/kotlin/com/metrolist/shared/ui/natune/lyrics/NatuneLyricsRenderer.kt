@@ -113,8 +113,9 @@ fun NatuneLyricsRenderer(
     when (Settings.shared.natuneLyricsRendererStyle) {
         NatuneLyricsRendererStyle.SIMPMUSIC -> NatuneSimpMusicLyrics(input, modifier)
 
+        NatuneLyricsRendererStyle.SPOTIFY -> NatuneSpotifyLyrics(input, modifier)
+
         NatuneLyricsRendererStyle.ENHANCED,
-        NatuneLyricsRendererStyle.SPOTIFY,
         NatuneLyricsRendererStyle.V2,
         NatuneLyricsRendererStyle.METROLIST,
         -> NatuneEnhancedLyrics(input, modifier)

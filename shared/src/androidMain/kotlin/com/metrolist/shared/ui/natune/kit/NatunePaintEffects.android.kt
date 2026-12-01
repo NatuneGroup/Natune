@@ -11,7 +11,6 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -24,7 +23,7 @@ internal actual fun DrawScope.drawBlurredOutline(
     blurRadiusPx: Float,
     overlay: Boolean,
 ) {
-    val path = Path().apply { addOutline(outline) }.asAndroidPath()
+    val path = outline.toNatunePath().asAndroidPath()
     val paint =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.color = color.toArgb()
