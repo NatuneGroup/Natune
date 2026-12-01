@@ -84,6 +84,7 @@ private val ClassicQueueStyles =
         NatunePlayerDesignStyle.V8,
         NatunePlayerDesignStyle.V9,
         NatunePlayerDesignStyle.V10,
+        NatunePlayerDesignStyle.LOOPER,
     )
 
 /** Ported styles that show the lyrics inside their own pages instead of the host's lyrics overlay. */

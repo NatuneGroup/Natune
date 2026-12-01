@@ -5961,6 +5961,11 @@
     <string name="widget_previous">Previous</string>
     <string name="queue_jump_current">Jump to current song</string>
     <string name="queue_time_remaining">%1$s remaining</string>
+    <string name="queue_actions">Queue actions</string>
+    <string name="queue_autoplay_off">Autoplay is off</string>
+    <string name="queue_autoplaying_similar">Autoplaying similar music</string>
+    <string name="queue_continue_playing">Continue Playing</string>
+    <string name="queue_save_playlist">Save queue as playlist</string>
     <string name="queue_source_title">Playing from %1$s</string>
     <string name="bitchord_intro_line_1">Beat's landing</string>
     <string name="bitchord_intro_line_2">Song's starting</string>
