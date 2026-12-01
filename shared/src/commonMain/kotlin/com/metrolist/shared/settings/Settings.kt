@@ -180,13 +180,7 @@ import com.metrolist.shared.constants.NatuneArtistSeparatorsKey
 import com.metrolist.shared.constants.NatuneCustomFontDataKey
 import com.metrolist.shared.constants.NatuneDarkThemeBrightnessKey
 import com.metrolist.shared.constants.NatuneFlamingoBackgroundEffectKey
-import com.metrolist.shared.constants.NatuneHomeGreetingTextKey
 import com.metrolist.shared.constants.NatuneHomeScreenStyleKey
-import com.metrolist.shared.constants.NatuneHomeShowGreetingKey
-import com.metrolist.shared.constants.NatuneHomeShowHeroCardKey
-import com.metrolist.shared.constants.NatuneHomeShowMoodChipsKey
-import com.metrolist.shared.constants.NatuneHomeShowQuickPicksKey
-import com.metrolist.shared.constants.NatuneHomeShowSpeedDialKey
 import com.metrolist.shared.constants.NatuneLibraryStyleKey
 import com.metrolist.shared.constants.NatuneLiquidGlassAdaptiveLuminanceKey
 import com.metrolist.shared.constants.NatuneLiquidGlassBackdropVibrancyKey
@@ -1160,17 +1154,11 @@ class Settings(
     var natuneLibraryStyle by preference(NatuneLibraryStyleKey, NatuneLibraryStyle.DEFAULT)
     var natuneAppFont by preference(NatuneAppFontKey, NatuneAppFontPreference.DEFAULT)
     var natuneCustomFontData by preference(NatuneCustomFontDataKey, "")
-    var natuneHomeScreenStyle by preference(NatuneHomeScreenStyleKey, NatuneHomeScreenStyle.EXPRESSIVE)
+    var natuneHomeScreenStyle by preference(NatuneHomeScreenStyleKey, NatuneHomeScreenStyle.NATUNE)
 
     // Keep the Android Natune names and wire values so existing installs and backups retain the selection.
     var homeSource by preference(HomeSourceKey, HomeSource.YOUTUBE.name)
     var activeHomeSources by preference(ActiveHomeSourcesKey, "")
-    var natuneHomeShowQuickPicks by preference(NatuneHomeShowQuickPicksKey, true)
-    var natuneHomeShowSpeedDial by preference(NatuneHomeShowSpeedDialKey, true)
-    var natuneHomeShowHeroCard by preference(NatuneHomeShowHeroCardKey, true)
-    var natuneHomeShowMoodChips by preference(NatuneHomeShowMoodChipsKey, true)
-    var natuneHomeShowGreeting by preference(NatuneHomeShowGreetingKey, true)
-    var natuneHomeGreetingText by preference(NatuneHomeGreetingTextKey, "")
     var natunePaletteStyle by preference(NatunePaletteStyleKey, NatunePaletteStyle.TONAL_SPOT)
     var natuneYumaThemeEnabled by preference(NatuneYumaThemeEnabledKey, false)
     var natuneDarkThemeBrightness by preference(NatuneDarkThemeBrightnessKey, 0f)

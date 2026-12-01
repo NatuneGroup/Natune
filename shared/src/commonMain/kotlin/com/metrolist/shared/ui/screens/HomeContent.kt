@@ -100,6 +100,7 @@ import com.metrolist.shared.model.canonicalHomeItemId
 import com.metrolist.shared.model.isPodcast
 import com.metrolist.shared.model.isVideoShelf
 import com.metrolist.shared.settings.LibraryFilterType
+import com.metrolist.shared.settings.NatuneHomeScreenStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.ui.LocalIsTv
@@ -126,6 +127,8 @@ import com.metrolist.shared.utils.isDesktop
 import com.metrolist.shared.viewmodels.HomePaginationTrigger
 import com.metrolist.shared.viewmodels.HomeViewModel.HomeUiState
 import org.jetbrains.compose.resources.stringResource
+
+private const val QUICK_PICKS_KEY = "quick_picks"
 
 enum class HomeShelfStyle {
     CAROUSEL,
@@ -233,15 +236,25 @@ fun HomeContent(
         val horizontalShelves = prefersHorizontalShelves(maxWidth, maxHeight)
         val effectiveShelves =
             shelves ?: (shelfCache ?: localShelfCache).build(uiState, text, maxWidth)
-        val heroItems =
-            remember(effectiveShelves) {
-                effectiveShelves
-                    .firstOrNull { it.items.isNotEmpty() }
-                    ?.items
-                    .orEmpty()
+        // The Natune style lifts quick picks into the hero carousel on top; everything else is Metrolist's home.
+        val natuneHome = Settings.shared.natuneHomeScreenStyle == NatuneHomeScreenStyle.NATUNE
+        val heroSongs =
+            remember(effectiveShelves, natuneHome) {
+                if (natuneHome) {
+                    effectiveShelves
+                        .firstOrNull { it.key == QUICK_PICKS_KEY }
+                        ?.items
+                        ?.filterIsInstance<SongItem>()
+                        .orEmpty()
+                        .distinctBy { it.id }
+                } else {
+                    emptyList()
+                }
             }
-
-        NatuneHomeAtmosphereBackground(subtle = isWide)
+        val listedShelves =
+            remember(effectiveShelves, heroSongs) {
+                if (heroSongs.isEmpty()) effectiveShelves else effectiveShelves.filterNot { it.key == QUICK_PICKS_KEY }
+            }
 
         DragScrollableColumn(
             state = listState,
@@ -251,24 +264,20 @@ fun HomeContent(
         ) {
             header?.invoke(this, horizontalShelves)
 
-            item(key = "natune_home_welcome") {
-                NatuneHomeWelcomeHeader(accountName = Settings.shared.accountName)
-            }
-
-            if (heroItems.isNotEmpty()) {
-                item(key = "natune_home_hero") {
-                    NatuneHeroCarouselRow(
-                        items = heroItems,
-                        activeMediaId = activeSongId.value,
+            if (heroSongs.isNotEmpty()) {
+                item(key = "natune_home_hero", contentType = "natune_home_hero") {
+                    NatuneQuickPicksHero(
+                        songs = heroSongs,
+                        activeSongId = currentSongId.value,
                         isPlaying = isPlaying.value,
-                        onItemClick = onItemClick,
-                        onItemLongClick = { item -> onItemLongClick?.invoke(item) },
+                        onClick = onItemClick,
+                        onLongClick = onItemLongClick?.let { callback -> { song -> callback(song) } },
                     )
                 }
             }
 
             renderHomeShelves(
-                shelves = effectiveShelves,
+                shelves = listedShelves,
                 shuffleLabel = text.shuffle,
                 onItemClick = onItemClick,
                 onVideoItemClick = onVideoItemClick,

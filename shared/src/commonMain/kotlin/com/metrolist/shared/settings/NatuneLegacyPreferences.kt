@@ -70,7 +70,12 @@ internal fun mappedNatunePreferences(read: (String) -> Any?): Map<String, Any> =
         ) = add(source, target) { (it as? Number)?.toFloat()?.takeIf(Float::isFinite) }
 
         choice("playerDesignStyle", NatunePlayerDesignStyleKey, NatunePlayerDesignStyle.entries)
-        choice("homeScreenStyle", NatuneHomeScreenStyleKey, NatuneHomeScreenStyle.entries)
+        choice(
+            "homeScreenStyle",
+            NatuneHomeScreenStyleKey,
+            NatuneHomeScreenStyle.entries,
+            listOf("EXPRESSIVE", "BITCHORD", "MUZO", "CLASSIC").associateWith { NatuneHomeScreenStyle.NATUNE.name },
+        )
         choice("player_menu_style", NatunePlayerMenuStyleKey, NatunePlayerMenuStyle.entries)
         choice("navigationBarStyle", NatuneNavigationBarStyleKey, NatuneNavigationBarStyle.entries)
         choice("navigationBarCompactBehavior", NatuneNavigationBarCompactBehaviorKey, NatuneNavigationBarCompactBehavior.entries)
