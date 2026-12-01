@@ -34,13 +34,17 @@ subprojects {
         version.set("1.8.0")
         filter {
             exclude { element -> element.file.invariantSeparatorsPath.contains("/build/generated/") }
+            // Vendored Accompanist Lyrics (Apache-2.0); kept as published, see its NOTICE.md.
+            exclude { element -> element.file.invariantSeparatorsPath.contains("/com/mocharealm/accompanist/") }
         }
     }
 
     tasks.withType<BaseKtLintCheckTask>().configureEach {
         exclude { element ->
             element.file.invariantSeparatorsPath.let { path ->
-                path.contains("/build/generated/") || path.contains("/build/kspCaches/")
+                path.contains("/build/generated/") ||
+                    path.contains("/build/kspCaches/") ||
+                    path.contains("/com/mocharealm/accompanist/")
             }
         }
     }

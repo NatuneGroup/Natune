@@ -331,6 +331,9 @@ internal fun SlidingQueueDrawer(
                                 .navigationBarsPadding(),
                         contentAlignment = Alignment.Center,
                     ) {
+                        val shuffleLabel = stringResource(Res.string.shuffle)
+                        val repeatLabel = stringResource(Res.string.spatialflow_repeat_mode)
+                        val timerLabel = stringResource(Res.string.sleep_timer)
                         ButtonGroup(modifier = Modifier.fillMaxWidth(), expandedRatio = 0.3f, overflowIndicator = {}) {
                             val groupScope = this
                             val trayButton: @Composable (
@@ -368,9 +371,6 @@ internal fun SlidingQueueDrawer(
                                     Icon(painter = painterResource(icon), contentDescription = label, modifier = Modifier.size(24.dp))
                                 }
                             }
-                            val shuffleLabel = stringResource(Res.string.shuffle)
-                            val repeatLabel = stringResource(Res.string.spatialflow_repeat_mode)
-                            val timerLabel = stringResource(Res.string.sleep_timer)
                             customItem(
                                 buttonGroupContent = {
                                     trayButton(

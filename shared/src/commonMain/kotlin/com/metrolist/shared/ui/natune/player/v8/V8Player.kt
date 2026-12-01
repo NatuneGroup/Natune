@@ -102,8 +102,9 @@ fun V8PlayerContent(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         if (!sharedBackground) V8Backdrop(scope.artworkUrl)
         val subtitle = scope.uiState.queueTitle ?: scope.song.album.orEmpty()
+        val landscape = maxWidth > maxHeight
         Box(modifier = Modifier.fillMaxSize().padding(bottom = contentBottomPadding)) {
-            if (maxWidth > maxHeight) V8Landscape(scope, subtitle) else V8Portrait(scope, subtitle)
+            if (landscape) V8Landscape(scope, subtitle) else V8Portrait(scope, subtitle)
         }
     }
 }
