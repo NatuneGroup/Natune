@@ -289,10 +289,7 @@ class LegacySettingsMigrationTest {
                 LyricsProvider.UNISON,
                 LyricsProvider.PAXSENIX,
                 LyricsProvider.LRCRED,
-                LyricsProvider.LIMUSIC,
-                LyricsProvider.YOUTUBESUBTITLE,
-                LyricsProvider.YOUTUBE,
-                LyricsProvider.SIMPMUSIC,
+                LyricsProvider.YOULYPLUS,
             )
         val order = LyricsProvider.parseUserOrderFromStoredCsv(settings.lyricsProviderOrder)
         assertEquals(expected, order)

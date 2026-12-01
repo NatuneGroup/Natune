@@ -587,14 +587,14 @@ enum class LyricsProvider {
     LRCLIB,
     KUGOU,
     PAXSENIX,
-    LIMUSIC,
+    YOULYPLUS,
     YOUTUBESUBTITLE,
     YOUTUBE,
     ;
 
     companion object {
         val userConfigurable: List<LyricsProvider> =
-            listOf(BETTERLYRICS, LRCRED, UNISON, LRCLIB, KUGOU, PAXSENIX)
+            listOf(BETTERLYRICS, LRCRED, UNISON, LRCLIB, KUGOU, PAXSENIX, YOULYPLUS)
 
         private val legacyDefaultUserOrders =
             listOf(
@@ -635,6 +635,7 @@ enum class LyricsProvider {
                 "LrcLib" -> LRCLIB
                 "KuGou" -> KUGOU
                 "Paxsenix" -> PAXSENIX
+                "YouLyPlus" -> YOULYPLUS
                 "SimpMusic" -> SIMPMUSIC
                 "YouTubeSubtitle", "YouTube Subtitle" -> YOUTUBESUBTITLE
                 "YouTube Music", "YouTube" -> YOUTUBE
