@@ -43,6 +43,7 @@ class LegacyBackupConversionTest {
                     )
                     assertEquals(listOf("First artist, Second artist"), db.texts("SELECT customArtist FROM song WHERE id='b'"))
                     assertEquals(listOf("a"), db.texts("SELECT id FROM song WHERE liked=1 AND isVideo=1"))
+                    assertEquals(listOf("b", "c"), db.texts("SELECT id FROM song WHERE isVideo=0 ORDER BY id"))
                     assertEquals(
                         listOf("set-a", "set-b", "set-c"),
                         db.texts("SELECT setVideoId FROM playlist_song_map WHERE playlistId='local-playlist' ORDER BY position"),
