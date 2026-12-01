@@ -78,7 +78,7 @@ internal fun V9Dock(
 ) {
     val buttonColor = contentColor.copy(alpha = 0.08f)
     val colors =
-        ToggleButtonDefaults.toggleButtonColors(
+        ToggleButtonDefaults.colors(
             containerColor = buttonColor,
             contentColor = contentColor.copy(alpha = 0.76f),
             checkedContainerColor = contentColor.copy(alpha = 0.18f),
