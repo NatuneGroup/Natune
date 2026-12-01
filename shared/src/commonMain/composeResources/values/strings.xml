@@ -3155,6 +3155,8 @@
     <!-- Translators: Imperative action label for disable load more when repeat all in the settings. -->
     <!-- Translators: Supporting text beneath the disable load more when repeat all option in the settings. -->
     <!-- Translators: Imperative action label for pause music when media is muted. -->
+    <string name="disable_animations">Disable animations</string>
+    <string name="disable_animations_desc">Disable most app animations. Recommended for low-end devices</string>
     <string name="force_high_refresh_rate">Force high refresh rate</string>
     <string name="settings_section_player_content">Player &amp; Content</string>
     <string name="integration">Integration</string>

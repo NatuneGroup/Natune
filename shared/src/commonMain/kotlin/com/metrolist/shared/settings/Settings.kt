@@ -91,6 +91,7 @@ import com.metrolist.shared.constants.DevtoolsBenchmarkClientsKey
 import com.metrolist.shared.constants.DevtoolsPlaybackClientKey
 import com.metrolist.shared.constants.DevtoolsUnlockedKey
 import com.metrolist.shared.constants.DisableAnimatedArtworkOnMobileDataKey
+import com.metrolist.shared.constants.DisableAnimationsKey
 import com.metrolist.shared.constants.DiscordAlbumTemplateKey
 import com.metrolist.shared.constants.DiscordPendingAuthSessionKey
 import com.metrolist.shared.constants.DownloadQueueJsonKey
@@ -1153,6 +1154,7 @@ class Settings(
     var hideSettingsDescriptions by preference(HideSettingsDescriptionsKey, false)
 
     // Natune Presentation, Interface & Theme
+    var disableAnimations by preference(DisableAnimationsKey, false)
     var forceHighRefreshRate by preference(ForceHighRefreshRateKey, true)
     var showCodecOnPlayer by preference(ShowCodecOnPlayerKey, true)
     var swipeUpToOpenQueue by preference(SwipeUpToOpenQueueKey, true)
