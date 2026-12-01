@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
@@ -84,6 +85,8 @@ import com.metrolist.shared.ui.components.CollectionHeaderNavigation
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.GroupedListItem
 import com.metrolist.shared.ui.components.InlineSearchRow
+import com.metrolist.shared.ui.components.LocalSwipeRowShape
+import com.metrolist.shared.ui.components.MixToggle
 import com.metrolist.shared.ui.components.MixingAnalysisLabel
 import com.metrolist.shared.ui.components.PlaylistHeader
 import com.metrolist.shared.ui.components.PlaylistHeaderActions
@@ -101,6 +104,10 @@ import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.artworkMenuActions
 import com.metrolist.shared.ui.menu.onSecondaryClick
+import com.metrolist.shared.ui.mixing.MixingTransitionChip
+import com.metrolist.shared.ui.mixing.rememberMixingTransitions
+import com.metrolist.shared.ui.natune.screens.NatuneMediaDetailDownload
+import com.metrolist.shared.ui.natune.screens.NatuneMediaDetailDownloadAction
 import com.metrolist.shared.ui.natune.screens.NatuneMediaDetailHero
 import com.metrolist.shared.ui.navigation.AdaptivePanes
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
@@ -231,6 +238,7 @@ fun PlaylistContent(
     onEditTransition: ((SongItem, SongItem) -> Unit)? = null,
     /** The id Mix stores this playlist under, for playlists whose queue can be mixed. Shows the Mix toggle in the header. */
     mixingPlaylistId: String? = null,
+    headerDownload: NatuneMediaDetailDownload? = null,
 ) {
     val currentSongIdState = rememberUpdatedState(currentSongId)
     val currentQueueItemIdState = rememberUpdatedState(currentQueueItemId)
@@ -755,27 +763,40 @@ fun PlaylistContent(
                                                     }
                                                 },
                                             additionalPrimaryActions =
-                                                onEdit?.let { edit ->
+                                                if (onEdit != null || headerDownload != null) {
                                                     { color ->
-                                                        FilledTonalIconButton(
-                                                            onClick = edit,
-                                                            shape = CircleShape,
-                                                            colors =
-                                                                IconButtonDefaults.filledTonalIconButtonColors(
-                                                                    containerColor = color.copy(alpha = 0.16f),
-                                                                    contentColor = color,
-                                                                ),
-                                                            modifier = Modifier.size(52.dp),
-                                                        ) {
-                                                            Icon(
-                                                                MetrolistIcons.Default.Edit,
-                                                                stringResource(Res.string.edit_playlist),
-                                                                Modifier.size(22.dp),
-                                                            )
+                                                        onEdit?.let { edit ->
+                                                            FilledTonalIconButton(
+                                                                onClick = edit,
+                                                                shape = CircleShape,
+                                                                colors =
+                                                                    IconButtonDefaults.filledTonalIconButtonColors(
+                                                                        containerColor = color.copy(alpha = 0.16f),
+                                                                        contentColor = color,
+                                                                    ),
+                                                                modifier = Modifier.size(48.dp),
+                                                            ) {
+                                                                Icon(
+                                                                    MetrolistIcons.Default.Edit,
+                                                                    stringResource(Res.string.edit_playlist),
+                                                                    Modifier.size(22.dp),
+                                                                )
+                                                            }
                                                         }
+                                                        headerDownload?.let { NatuneMediaDetailDownloadAction(it, color) }
                                                     }
+                                                } else {
+                                                    null
                                                 },
                                         )
+                                    }
+                                }
+                            }
+
+                            if (loadingHeader == null && onMixedChange != null) {
+                                item(key = "mix_toggle") {
+                                    Box(itemModifier.padding(top = 12.dp), contentAlignment = Alignment.Center) {
+                                        MixToggle(isMixed, onMixedChange)
                                     }
                                 }
                             }
@@ -1046,21 +1067,30 @@ private fun PlaylistRowContainer(
     modifier: Modifier = Modifier,
     isSelected: Boolean = false,
     isCurrent: Boolean = false,
+    container: @Composable (@Composable () -> Unit) -> Unit = { it() },
     content: @Composable () -> Unit,
 ) {
     if (isDesktop) {
-        GroupedListItem(index, count, modifier, isSelected, isCurrent, content)
+        GroupedListItem(index, count, modifier, isSelected, isCurrent, container, content)
     } else {
-        Surface(
-            modifier = modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            content = content,
-        )
+        val shape = RoundedCornerShape(12.dp)
+        Box(modifier) {
+            CompositionLocalProvider(LocalSwipeRowShape provides shape) {
+                container {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = shape,
+                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        content = content,
+                    )
+                }
+            }
+        }
     }
 }
 
+// The chip stays inside the row's lazy item: a separate item would shift the reorder keys.
 @Composable
 private fun LazyItemScope.PlaylistSongItemRow(
     song: SongItem,
@@ -1097,12 +1127,12 @@ private fun LazyItemScope.PlaylistSongItemRow(
             occurrenceKey = song.playlistOccurrenceIdentity(),
             currentOccurrenceKey = currentSongOccurrenceKey,
         )
-    PlaylistSongItem(
-        song = song,
-        key = itemKey,
-        modifier = Modifier.fillMaxWidth(),
-        container = { content ->
-            trackContainer(song, reorderableState != null) {
+    Column {
+        PlaylistSongItem(
+            song = song,
+            key = itemKey,
+            modifier = Modifier.fillMaxWidth(),
+            container = { content ->
                 PlaylistRowContainer(
                     index = index,
                     count = count,
@@ -1155,36 +1185,40 @@ private fun PlaylistSuggestionItemRow(
     trackContainer: @Composable (SongItem, Boolean, @Composable () -> Unit) -> Unit,
 ) {
     val playback by rememberItemPlayback(song.id, currentSongId, isPlaying, currentQueueItemId, preferQueueItemId)
-    trackContainer(song, true) {
-        PlaylistRowContainer(index = index, count = count, modifier = modifier, isCurrent = playback.isCurrent) {
-            SongListItem(
-                song = song,
-                index = null,
-                isCurrent = playback.isCurrent,
-                isPlaying = playback.isPlaying,
-                isDownloaded = isDownloaded,
-                onClick = { onTrackClick(song, offset + index) },
-                // Suggestion rows are not playlist members, so their menu cannot remove them.
-                onShowMenu = if (onAddSuggestion != null) ({}) else ({ onTrackMenuClick(song, offset + index) }),
-                longClickEnabled = onAddSuggestion == null,
-                onArtistClick = onArtistClick,
-                showThumbnail = true,
-                clickableMetadata = isDesktop,
-                natuneStyle = !isDesktop,
-                trailingContent =
-                    onAddSuggestion?.let { add ->
-                        {
-                            IconButton(
-                                onClick = { add(song) },
-                                enabled = !isAddingSuggestion && !song.isUnavailable,
-                                shapes = IconButtonDefaults.shapes(),
-                            ) {
-                                Icon(
-                                    MetrolistIcons.Default.Add,
-                                    contentDescription = stringResource(Res.string.add_to_playlist),
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
+    PlaylistRowContainer(
+        index = index,
+        count = count,
+        modifier = modifier,
+        isCurrent = playback.isCurrent,
+        container = { row -> trackContainer(song, true, row) },
+    ) {
+        SongListItem(
+            song = song,
+            index = null,
+            isCurrent = playback.isCurrent,
+            isPlaying = playback.isPlaying,
+            isDownloaded = isDownloaded,
+            onClick = { onTrackClick(song, offset + index) },
+            // Suggestion rows are not playlist members, so their menu cannot remove them.
+            onShowMenu = if (onAddSuggestion != null) ({}) else ({ onTrackMenuClick(song, offset + index) }),
+            longClickEnabled = onAddSuggestion == null,
+            onArtistClick = onArtistClick,
+            showThumbnail = true,
+            clickableMetadata = isDesktop,
+            natuneStyle = !isDesktop,
+            trailingContent =
+                onAddSuggestion?.let { add ->
+                    {
+                        IconButton(
+                            onClick = { add(song) },
+                            enabled = !isAddingSuggestion && !song.isUnavailable,
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
+                            Icon(
+                                MetrolistIcons.Default.Add,
+                                contentDescription = stringResource(Res.string.add_to_playlist),
+                                modifier = Modifier.size(20.dp),
+                            )
                         }
                     }
                 },
