@@ -3880,8 +3880,8 @@ fun PlayerScreen(
                         PlayFromSourceDialog(
                             song = sourceSong.toSongItem(),
                             onDismiss = { showSourceDialog = false },
-                            onReloadCurrent = playerConnection::reloadCurrentSource,
-                            onPlaySong = playerConnection::startRadio,
+                            onReloadCurrent = { playerConnection?.reloadCurrentSource() },
+                            onPlaySong = { picked -> playerConnection?.startRadio(picked) },
                         )
                     }
 
