@@ -579,7 +579,8 @@ fun SpatialFlowPlayerContent(
                         Modifier
                             .fillMaxWidth()
                             .height(48.dp)
-                            .pointerInput(Unit) {
+                            .pointerInput(presentation.swipeUpToOpenQueue) {
+                                if (!presentation.swipeUpToOpenQueue) return@pointerInput
                                 detectVerticalDragGestures { _, dragAmount ->
                                     if (dragAmount < -10f && !queueExpanded && !lyricsModeEnabled) {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
