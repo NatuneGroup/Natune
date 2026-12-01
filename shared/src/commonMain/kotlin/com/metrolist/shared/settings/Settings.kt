@@ -272,6 +272,12 @@ import com.metrolist.shared.constants.QueuedYouTubeHistoryJsonKey
 import com.metrolist.shared.constants.RecentPlayedSearchSongsJsonKey
 import com.metrolist.shared.constants.ResumeOnBluetoothConnectKey
 import com.metrolist.shared.constants.SaavnAudioQualityKey
+import com.metrolist.shared.constants.ScheduledBackupCustomDateEpochDayKey
+import com.metrolist.shared.constants.ScheduledBackupDirectoryNameKey
+import com.metrolist.shared.constants.ScheduledBackupDirectoryUriKey
+import com.metrolist.shared.constants.ScheduledBackupEnabledKey
+import com.metrolist.shared.constants.ScheduledBackupFrequencyKey
+import com.metrolist.shared.constants.ScheduledBackupOverwriteExistingKey
 import com.metrolist.shared.constants.SeekDurationSecondsKey
 import com.metrolist.shared.constants.SentryEnabledKey
 import com.metrolist.shared.constants.ShowBottomNavHomeKey
@@ -420,6 +426,12 @@ class Settings(
     var autoBackupEnabled by preference(AutoBackupEnabledKey, false)
     var autoBackupFrequency by preference(AutoBackupFrequencyKey, AutoBackupFrequency.WEEKLY.name)
     var autoBackupLastSuccessEpochMillis by preference(AutoBackupLastSuccessEpochKey, 0L)
+    var scheduledBackupEnabled by preference(ScheduledBackupEnabledKey, false)
+    var scheduledBackupFrequency by preference(ScheduledBackupFrequencyKey, "WEEKLY")
+    var scheduledBackupCustomDateEpochDay by preference(ScheduledBackupCustomDateEpochDayKey, 0L)
+    var scheduledBackupDirectoryUri by preference(ScheduledBackupDirectoryUriKey, "")
+    var scheduledBackupDirectoryName by preference(ScheduledBackupDirectoryNameKey, "")
+    var scheduledBackupOverwriteExisting by preference(ScheduledBackupOverwriteExistingKey, false)
 
     var artistNameAliasesJson by preference(ArtistNameAliasesJsonKey, "{}")
     var playbackClientStatsJson by preference(PlaybackClientStatsJsonKey, "{}")
@@ -1723,6 +1735,9 @@ class Settings(
                     AutoBackupEnabledKey,
                     AutoBackupFrequencyKey,
                     AutoBackupLastSuccessEpochKey,
+                    ScheduledBackupEnabledKey,
+                    ScheduledBackupDirectoryUriKey,
+                    ScheduledBackupDirectoryNameKey,
                 )
         private val backupExcludedKeys = nonPortableKeys - backupCredentialKeys
         private const val PORTABLE_SETTINGS_VERSION = 1
