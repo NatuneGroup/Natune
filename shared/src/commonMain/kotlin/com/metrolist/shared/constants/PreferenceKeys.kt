@@ -266,6 +266,8 @@ val HideSettingsDescriptionsKey = "hideSettingsDescriptions"
 
 // Natune Presentation, Interface & Theme
 val NatunePlayerDesignStyleKey = "natunePlayerDesignStyle"
+val ShowCodecOnPlayerKey = "show_codec_on_player"
+val SwipeUpToOpenQueueKey = "swipeUpToOpenQueue"
 val NatunePlayerMenuStyleKey = "natunePlayerMenuStyle"
 val NatuneAppleMusicExperienceKey = "natuneAppleMusicExperience"
 val NatuneAppleMusicMenusKey = "natuneAppleMusicMenus"

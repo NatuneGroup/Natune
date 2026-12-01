@@ -32,6 +32,9 @@ import com.metrolist.shared.constants.NatunePlayerMenuStyleKey
 import com.metrolist.shared.constants.NatunePlayerSliderStyleKey
 import com.metrolist.shared.constants.NatuneSearchBarPositionKey
 import com.metrolist.shared.constants.NatuneStyleBeforeAppleMusicKey
+import com.metrolist.shared.constants.PauseOnMuteKey
+import com.metrolist.shared.constants.ResumeOnBluetoothConnectKey
+import com.metrolist.shared.constants.SponsorBlockEnabledKey
 
 // Pre-KMP Android stored style names; shared Settings stores these enums as ordinals.
 internal fun mappedNatunePreferences(read: (String) -> Any?): Map<String, Any> =
@@ -59,6 +62,11 @@ internal fun mappedNatunePreferences(read: (String) -> Any?): Map<String, Any> =
             target: String,
         ) = add(source, target) { it as? Boolean }
 
+        fun inverted(
+            source: String,
+            target: String,
+        ) = add(source, target) { (it as? Boolean)?.not() }
+
         fun number(
             source: String,
             target: String,
@@ -79,6 +87,16 @@ internal fun mappedNatunePreferences(read: (String) -> Any?): Map<String, Any> =
         choice("miniPlayerBackgroundStyle", NatuneMiniPlayerBackgroundStyleKey, NatuneMiniPlayerBackgroundStyle.entries)
         choice("sliderStyle", NatunePlayerSliderStyleKey, NatuneSliderStyle.entries, mapOf("Standard" to "DEFAULT", "Wavy" to "SQUIGGLY"))
         choice("lyricsMode", NatuneLyricsRendererStyleKey, NatuneLyricsRendererStyle.entries)
+        inverted("hide_liked_songs_card", "showLikedPlaylist")
+        inverted("hide_offline_card", "showDownloadedPlaylist")
+        inverted("hide_cached_card", "showCachedPlaylist")
+        inverted("hide_top50_card", "showTopPlaylist")
+        flag("pauseOnDeviceMute", PauseOnMuteKey)
+        flag("autoStartOnBluetooth", ResumeOnBluetoothConnectKey)
+        flag("sponsor_block_enabled", SponsorBlockEnabledKey)
+        flag("permanentShuffle", "persistentShuffleAcrossQueues")
+        flag("hideVideo", "hideVideoSongs")
+        flag("enableUpdateNotification", "updateNotifications")
         flag("apple_music_experience", NatuneAppleMusicExperienceKey)
         flag("apple_music_menus", NatuneAppleMusicMenusKey)
         flag("apple_music_search_bar", NatuneAppleMusicSearchBarKey)

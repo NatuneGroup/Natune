@@ -223,6 +223,11 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                     }
                 }
             }
+            switch(
+                id = "showCodecOnPlayer",
+                title = stringResource(Res.string.display_codec_on_player),
+                checked = settings.showCodecOnPlayer,
+            ) { settings.showCodecOnPlayer = it }
         }
         group("sound", stringResource(Res.string.settings_sound)) {
             switch(
@@ -319,6 +324,12 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                 description = stringResource(Res.string.persistent_shuffle_desc),
                 checked = settings.persistentShuffleAcrossQueues,
             ) { settings.persistentShuffleAcrossQueues = it }
+            switch(
+                id = "swipeUpToOpenQueue",
+                title = stringResource(Res.string.swipe_up_to_open_queue),
+                description = stringResource(Res.string.swipe_up_to_open_queue_desc),
+                checked = settings.swipeUpToOpenQueue,
+            ) { settings.swipeUpToOpenQueue = it }
             switch(
                 id = "preventDuplicates",
                 title = stringResource(Res.string.prevent_duplicate_tracks_in_queue),
