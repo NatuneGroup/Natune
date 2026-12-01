@@ -40,6 +40,7 @@ import com.metrolist.shared.ui.natune.kit.rememberCurrentStreamQuality
 import com.metrolist.shared.ui.natune.player.bitchord.BitChordPlayerContent
 import com.metrolist.shared.ui.natune.player.flamingo.FlamingoPlayerContent
 import com.metrolist.shared.ui.natune.player.looper.LooperPlayerContent
+import com.metrolist.shared.ui.natune.player.spatialflow.SpatialFlowPlayerContent
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import com.metrolist.shared.viewmodels.PlayerViewModel.PlayerUiState
 import com.metrolist.shared.viewmodels.PlayerViewModel.SongUiModel
@@ -315,6 +316,7 @@ internal val NatunePortedStyles: Set<NatunePlayerDesignStyle> =
         NatunePlayerDesignStyle.LOOPER,
         NatunePlayerDesignStyle.FLAMINGO,
         NatunePlayerDesignStyle.BITCHORD,
+        NatunePlayerDesignStyle.SPATIALFLOW,
     )
 
 @Composable
@@ -338,6 +340,10 @@ private fun NatunePortedStyleContent(
 
         NatunePlayerDesignStyle.BITCHORD -> {
             BitChordPlayerContent(scope = scope)
+        }
+
+        NatunePlayerDesignStyle.SPATIALFLOW -> {
+            SpatialFlowPlayerContent(scope = scope)
         }
 
         else -> {
