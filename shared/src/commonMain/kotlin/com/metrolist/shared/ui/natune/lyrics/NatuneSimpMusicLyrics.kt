@@ -14,7 +14,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -162,8 +162,10 @@ internal fun NatuneSimpMusicLyrics(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .clickable(enabled = entry.time >= 0L) { input.onSeek(entry.time, SEEK_SOURCE) }
-                            .padding(vertical = spacing),
+                            .combinedClickable(
+                                onClick = { if (entry.time >= 0L) input.onSeek(entry.time, SEEK_SOURCE) },
+                                onLongClick = { input.selectEntry(entry) },
+                            ).padding(vertical = spacing),
                 )
             }
         }

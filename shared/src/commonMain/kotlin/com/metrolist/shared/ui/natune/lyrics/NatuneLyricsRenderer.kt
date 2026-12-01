@@ -46,11 +46,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.api.lyrics.lyricsTimingKind
+import com.metrolist.shared.model.AgentInfo
 import com.metrolist.shared.model.LyricsEntry
 import com.metrolist.shared.model.LyricsTimingKind
 import com.metrolist.shared.playback.PlaybackSeekSource
 import com.metrolist.shared.settings.NatuneLyricsRendererStyle
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.lyrics.LyricsSelectionState
 import com.metrolist.shared.ui.components.lyrics.rememberSmoothLyricsPositionState
 import com.metrolist.shared.ui.theme.natuneLyricsFontFamily
 import com.mocharealm.accompanist.lyrics.ui.composable.list.rememberLyricsLazyListState
@@ -58,6 +60,7 @@ import com.mocharealm.accompanist.lyrics.ui.composable.lyrics.KaraokeBreathingDo
 import com.mocharealm.accompanist.lyrics.ui.composable.lyrics.KaraokeLyricsView
 import com.mocharealm.accompanist.lyrics.ui.composable.lyrics.LyricsAnchor
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.math.abs
 
 /** The leading time, in milliseconds, line-timed lyrics get so a line lights up as it is sung rather than after. */
 private const val LRC_LEAD_MS = 300L
@@ -80,7 +83,23 @@ internal class NatuneLyricsInput(
     val timingOffsetMs: Int,
     val textColor: Color,
     val onSeek: (Long, PlaybackSeekSource) -> Unit,
-)
+    val agents: Map<String, AgentInfo>,
+    val onSelectLine: ((Int) -> Unit)?,
+) {
+    /** Starts selecting from the entry that a rendered line starting at [startMs] came from. */
+    fun selectLineAt(startMs: Int) {
+        val index =
+            lyrics.indices.filter { lyrics[it].time >= 0L && lyrics[it].text.isNotBlank() }.minByOrNull {
+                abs(lyrics[it].time - startMs)
+            }
+        if (index != null) onSelectLine?.invoke(index)
+    }
+
+    fun selectEntry(entry: LyricsEntry) {
+        val index = lyrics.indexOf(entry)
+        if (index >= 0 && entry.text.isNotBlank()) onSelectLine?.invoke(index)
+    }
+}
 
 @Composable
 fun NatuneLyricsRenderer(
@@ -96,6 +115,9 @@ fun NatuneLyricsRenderer(
     textColor: Color,
     onSeek: (Long, PlaybackSeekSource) -> Unit,
     modifier: Modifier = Modifier,
+    agents: Map<String, AgentInfo> = emptyMap(),
+    selection: LyricsSelectionState = remember(lyrics) { LyricsSelectionState() },
+    onShareSelection: ((String) -> Unit)? = null,
 ) {
     val input =
         NatuneLyricsInput(
@@ -110,6 +132,8 @@ fun NatuneLyricsRenderer(
             timingOffsetMs,
             textColor,
             onSeek,
+            agents,
+            if (onShareSelection != null) selection::select else null,
         )
     LyricsFontTheme {
         when (Settings.shared.natuneLyricsRendererStyle) {
@@ -123,6 +147,9 @@ fun NatuneLyricsRenderer(
             NatuneLyricsRendererStyle.METROLIST,
             -> NatuneEnhancedLyrics(input, modifier)
         }
+    }
+    if (onShareSelection != null && selection.isActive) {
+        NatuneLyricsSelectionSheet(lyrics, selection, onShareSelection)
     }
 }
 
@@ -234,6 +261,7 @@ internal fun NatuneEnhancedLyrics(
     val showTranslation = settings.natuneLyricsShowTranslation && remember(input.lyrics) { hasTranslations(input.lyrics) }
     val showPhonetic = settings.natuneLyricsShowRomanization && remember(input.lyrics) { hasPhonetics(input.lyrics) }
     val breathingDots = remember(input.textColor) { KaraokeBreathingDotsDefaults(breathingDotsColor = input.textColor) }
+    val singerLaneHeight = remember(input.lyrics, input.agents) { natuneSingerLaneHeight(input.lyrics, input.agents) }
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val anchorOffset: Dp = minOf(LyricsFocusAnchor, maxHeight * LYRICS_FOCUS_ANCHOR_MAX_FRACTION)
         key(songKey, synced) {
@@ -244,7 +272,7 @@ internal fun NatuneEnhancedLyrics(
                 onLineClicked = { line ->
                     if (line.start > 0) input.onSeek((line.start.toLong() - input.timingOffsetMs - leadMs).coerceAtLeast(0L), SEEK_SOURCE)
                 },
-                onLinePressed = {},
+                onLinePressed = { line -> input.selectLineAt(line.start) },
                 textColor = input.textColor,
                 normalLineTextStyle = normal,
                 accompanimentLineTextStyle = normal.copy(fontSize = (textSize * 0.6f).sp),
@@ -257,11 +285,14 @@ internal fun NatuneEnhancedLyrics(
                 showTranslation = showTranslation,
                 showPhonetic = showPhonetic,
                 anchor = LyricsAnchor.Fixed(anchorOffset),
-                itemSpacing = EnhancedLyricsItemSpacing,
+                itemSpacing = EnhancedLyricsItemSpacing + singerLaneHeight,
                 keepAliveZone = 72.dp,
                 scrollAnimationSpec = LyricsScrollAnimationSpec,
                 modifier = Modifier.fillMaxSize(),
             )
+        }
+        if (singerLaneHeight > 0.dp) {
+            NatuneSingerBubbleOverlay(input.lyrics, input.agents, wordSynced, input.isPlaying, clock, anchorOffset, input.textColor)
         }
     }
 }

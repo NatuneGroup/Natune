@@ -74,7 +74,7 @@ fun NatuneQuickPicksHero(
         val state = rememberCarouselState { songs.size }
         HorizontalCenteredHeroCarousel(
             state = state,
-            maxItemWidth = heroMaxWidth,
+            preferredItemWidth = heroMaxWidth,
             itemSpacing = 10.dp,
             contentPadding = PaddingValues(horizontal = 16.dp),
             modifier = Modifier.fillMaxWidth().height(heroHeight).carouselScroll(state),
