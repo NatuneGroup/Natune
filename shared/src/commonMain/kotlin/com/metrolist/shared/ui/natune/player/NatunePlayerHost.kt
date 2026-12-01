@@ -47,6 +47,7 @@ import com.metrolist.shared.ui.natune.player.looper.LooperPlayerContent
 import com.metrolist.shared.ui.natune.player.simpmusic.SimpMusicPlayerContent
 import com.metrolist.shared.ui.natune.player.spatialflow.SpatialFlowPlayerContent
 import com.metrolist.shared.ui.natune.player.tiktok.TikTokPlayerContent
+import com.metrolist.shared.ui.natune.player.v8.V8PlayerContent
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import com.metrolist.shared.viewmodels.PlayerViewModel.PlayerUiState
 import com.metrolist.shared.viewmodels.PlayerViewModel.SongUiModel
@@ -61,6 +62,8 @@ private val SelfBackdropStyles =
         NatunePlayerDesignStyle.SPATIALFLOW,
         NatunePlayerDesignStyle.APPLE_MUSIC,
         NatunePlayerDesignStyle.V7,
+        NatunePlayerDesignStyle.V8,
+        NatunePlayerDesignStyle.V10,
     )
 
 /** Ported styles that show the lyrics inside their own pages instead of the host's lyrics overlay. */
@@ -334,6 +337,7 @@ internal val NatunePortedStyles: Set<NatunePlayerDesignStyle> =
         NatunePlayerDesignStyle.TIKTOK,
         NatunePlayerDesignStyle.V7,
         NatunePlayerDesignStyle.V10,
+        NatunePlayerDesignStyle.V8,
     )
 
 @Composable
@@ -381,6 +385,10 @@ private fun NatunePortedStyleContent(
 
         NatunePlayerDesignStyle.V10 -> {
             EditorialPlayerContent(scope = scope)
+        }
+
+        NatunePlayerDesignStyle.V8 -> {
+            V8PlayerContent(scope = scope)
         }
 
         else -> {
