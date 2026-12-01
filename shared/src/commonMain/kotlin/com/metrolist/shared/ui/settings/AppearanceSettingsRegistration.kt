@@ -908,6 +908,7 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
     if (SettingsPageId.MINI_PLAYER_STYLE in host.availablePages) {
         val miniPlayerTypeChoices =
             listOf(
+                SettingsChoice(MiniPlayerType.NATUNE.name, stringResource(Res.string.player_type_natune)),
                 SettingsChoice(MiniPlayerType.EXPRESSIVE.name, stringResource(Res.string.player_type_expressive)),
                 SettingsChoice(MiniPlayerType.MODERN.name, stringResource(Res.string.player_type_modern)),
                 SettingsChoice(MiniPlayerType.VINTAGE.name, stringResource(Res.string.player_type_vintage)),

@@ -1706,6 +1706,7 @@
     <string name="player_type_modern">Modern</string>
     <!-- Translators: Option or section label for player type vintage in the settings. -->
     <string name="player_type_vintage">Vintage</string>
+    <string name="player_type_natune">Natune</string>
     <string name="player_type_expressive">Expressive</string>
     <!-- Translators: Option or section label for player type classic in the settings. -->
     <string name="player_type_classic">Classic</string>
