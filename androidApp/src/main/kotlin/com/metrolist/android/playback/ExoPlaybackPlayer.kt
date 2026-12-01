@@ -4022,7 +4022,8 @@ private fun buildDirectDataSourceFactory(
             DefaultHttpDataSource.Factory().setDefaultRequestProperties(resource.headers),
             onResponseStatus,
         )
-    return DefaultDataSource.Factory(context, httpFactory)
+    // Another source's stream carries its own headers, so it goes straight to HTTP.
+    return if (resource.sourceStream != null) httpFactory else DefaultDataSource.Factory(context, httpFactory)
 }
 
 internal fun buildMediaSource(

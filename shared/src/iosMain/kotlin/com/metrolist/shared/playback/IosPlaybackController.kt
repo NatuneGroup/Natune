@@ -29,6 +29,7 @@ import com.metrolist.shared.playback.QUEUE_SOURCE_AUTO_MIX
 import com.metrolist.shared.scrobble.ScrobbleManager
 import com.metrolist.shared.settings.ResumeOnOpenMode
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.source.PlaybackSources
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.PodcastLibrary
 import com.metrolist.shared.state.PodcastPlaybackProgress
@@ -2114,6 +2115,16 @@ internal class IosPlaybackController(
                     }
                     var pending = pendingPlayback.value?.takeIf { it.generation == generation } ?: return@launch
                     player.play(song, resource, startPlaying = pending.startPlaying, startPositionMs = pending.startPositionMs)
+                    val failedSource = resource.sourceStream
+                    if (player.loadError.value != null && failedSource != null) {
+                        // Another source's stream would not start: skip that source for this song and try the next.
+                        PlaybackSources.reject(song.id, failedSource.source)
+                        resource = resolveAudioResource(song)
+                        currentCoroutineContext().ensureActive()
+                        if (generation != requestGeneration) return@launch
+                        pending = pendingPlayback.value?.takeIf { it.generation == generation } ?: return@launch
+                        player.play(song, resource, startPlaying = pending.startPlaying, startPositionMs = pending.startPositionMs)
+                    }
                     while (player.loadError.value != null) {
                         val failure = player.audioCaptureFailure?.takeIf { it.resource === resource } ?: break
                         if (!audioRecovery.retry(failure)) break
@@ -2222,6 +2233,11 @@ internal class IosPlaybackController(
                 logIosPlaybackError("Cached audio lookup failed for ${song.id}", error)
                 Logger.w("IosPlaybackController", "Cached audio lookup failed id=${song.id} type=${error::class.simpleName}")
             }
+        }
+        if (!skipCachedAudio && !refresh && excludedProfiles.isEmpty() && !wrappedSharedPlayback.value &&
+            Settings.shared.devtoolsPlaybackClient.equals("AUTO", ignoreCase = true)
+        ) {
+            PlaybackSources.resolve(song, supportsDash = false)?.let { return it }
         }
         val quality = iosPlaybackAudioQuality(Settings.shared.audioQuality)
         return resolveIosAudioResource(
