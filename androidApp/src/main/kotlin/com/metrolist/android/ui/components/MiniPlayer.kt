@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -105,10 +104,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.media3.common.util.UnstableApi
 import coil3.imageLoader
-import coil3.request.ImageRequest
-import coil3.request.SuccessResult
-import coil3.request.allowHardware
-import coil3.toBitmap
 import com.metrolist.android.LocalListenTogetherManager
 import com.metrolist.android.LocalPlaylistAdder
 import com.metrolist.android.playback.LocalPlayerConnection
@@ -133,7 +128,6 @@ import com.metrolist.shared.listentogether.ListenTogetherRoomRole
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.isLive
 import com.metrolist.shared.model.previewThumbnailUrl
-import com.metrolist.shared.modules.MochyDisplayMetadata
 import com.metrolist.shared.playback.interpolatePlaybackPosition
 import com.metrolist.shared.settings.MiniPlayerType
 import com.metrolist.shared.settings.Settings
@@ -170,11 +164,8 @@ import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.nativeBlurCompat
 import com.metrolist.shared.ui.utils.supportsNativeBlur
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import timber.log.Timber
@@ -188,7 +179,6 @@ private val MiniPlayerProgressDiameter = 48.dp
 @Composable
 fun MiniPlayer(
     useDesktopLayout: Boolean,
-    moduleMetadata: StateFlow<MochyDisplayMetadata?>,
     modifier: Modifier = Modifier,
     onExpand: () -> Unit = {},
     onDpadExpand: () -> Unit = onExpand,
@@ -289,8 +279,7 @@ fun MiniPlayer(
     if (currentSong == null) return
     val metadataRevision by SongMetadataState.revision.collectAsState()
     val song = remember(currentSong, metadataRevision) { SongMetadataState.apply(currentSong!!) }
-    val metadata by moduleMetadata.collectAsState()
-    val presentation = remember(song, metadata) { metadata?.apply(song) ?: song }
+    val presentation = song
     val nextArtworkUrl by remember(crossfadeState, song.id) {
         derivedStateOf {
             val transition = crossfadeState.value ?: return@derivedStateOf null

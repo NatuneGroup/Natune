@@ -70,7 +70,6 @@ enum class SettingsPageId {
     DEVICE_CONNECT,
     LISTEN_TOGETHER,
     EQUALIZER,
-    MOCHY_MODULES,
 }
 
 enum class SettingsChangeEffect {
