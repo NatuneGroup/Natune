@@ -1,6 +1,5 @@
 package com.metrolist.shared.model
 
-import com.metrolist.shared.modules.mochyLyricsProviderLabel
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -120,7 +119,7 @@ data class MlxDocument(
 fun lyricsProviderLabel(
     provider: String?,
     document: MlxDocument? = null,
-): String? = provider?.let { mochyLyricsProviderLabel(it) ?: it }
+): String? = provider
 
 fun lyricsProviderUrl(
     provider: String?,

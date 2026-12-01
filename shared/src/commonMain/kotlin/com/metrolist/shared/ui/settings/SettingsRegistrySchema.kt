@@ -80,7 +80,6 @@ enum class SettingsPageId {
     REMOTE_API,
     LISTEN_TOGETHER,
     EQUALIZER,
-    MOCHY_MODULES,
 }
 
 enum class SettingsChangeEffect {

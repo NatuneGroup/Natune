@@ -1,6 +1,6 @@
 /*
  * Natune (2026)
- * Natune settings pages hosted inside the Mochy settings shell.
+ * Natune settings pages hosted inside the shared settings screen.
  * GPL-3.0 License | Contributors: see git history
  */
 
@@ -27,7 +27,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -47,8 +46,6 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.close
 import com.metrolist.shared.generated.resources.mochy_hide_settings_descriptions
 import com.metrolist.shared.generated.resources.mochy_hide_settings_descriptions_description
-import com.metrolist.shared.generated.resources.mochy_modules_catalog_url
-import com.metrolist.shared.generated.resources.mochy_modules_catalog_url_description
 import com.metrolist.shared.generated.resources.natune_aod_brightness
 import com.metrolist.shared.generated.resources.natune_aod_enabled
 import com.metrolist.shared.generated.resources.natune_app_font
@@ -67,7 +64,6 @@ import com.metrolist.shared.generated.resources.natune_liquid_glass_chromatic
 import com.metrolist.shared.generated.resources.natune_liquid_glass_depth
 import com.metrolist.shared.generated.resources.natune_liquid_glass_enabled
 import com.metrolist.shared.generated.resources.natune_liquid_glass_intensity
-import com.metrolist.shared.generated.resources.natune_liquid_glass_overview
 import com.metrolist.shared.generated.resources.natune_liquid_glass_refraction_amount
 import com.metrolist.shared.generated.resources.natune_liquid_glass_refraction_height
 import com.metrolist.shared.generated.resources.natune_liquid_glass_reset
@@ -129,21 +125,10 @@ import com.metrolist.shared.generated.resources.natune_style_simpmusic
 import com.metrolist.shared.generated.resources.natune_style_spatialflow
 import com.metrolist.shared.generated.resources.natune_style_tiktok
 import com.metrolist.shared.generated.resources.spotify_home_enable
-import com.metrolist.shared.settings.LiquidGlassTuningValues
 import com.metrolist.shared.settings.NatuneAppFontPreference
 import com.metrolist.shared.settings.NatuneHomeScreenStyle
 import com.metrolist.shared.settings.NatuneInterfaceStyle
-import com.metrolist.shared.settings.NatuneLibraryStyle
-import com.metrolist.shared.settings.NatuneLyricsRendererStyle
-import com.metrolist.shared.settings.NatuneMiniPlayerBackgroundStyle
-import com.metrolist.shared.settings.NatuneNavigationBarCompactBehavior
-import com.metrolist.shared.settings.NatuneNavigationBarStyle
-import com.metrolist.shared.settings.NatunePaletteStyle
-import com.metrolist.shared.settings.NatunePlayerBackgroundStyle
 import com.metrolist.shared.settings.NatunePlayerDesignStyle
-import com.metrolist.shared.settings.NatunePlayerMenuStyle
-import com.metrolist.shared.settings.NatuneSearchBarPosition
-import com.metrolist.shared.settings.NatuneSliderStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.applyNatuneInterfaceStyle
 import com.metrolist.shared.settings.currentLiquidGlassTuning
@@ -490,14 +475,6 @@ fun NatuneDesignSettingsScreen(modifier: Modifier = Modifier) {
             description = stringResource(Res.string.mochy_hide_settings_descriptions_description),
             checked = settings.hideSettingsDescriptions,
             onCheckedChange = { settings.hideSettingsDescriptions = it },
-        )
-        OutlinedTextField(
-            value = settings.mochyModulesCatalogUrl,
-            onValueChange = { settings.mochyModulesCatalogUrl = it },
-            label = { Text(stringResource(Res.string.mochy_modules_catalog_url)) },
-            supportingText = { Text(stringResource(Res.string.mochy_modules_catalog_url_description)) },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            singleLine = true,
         )
     }
 }

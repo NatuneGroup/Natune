@@ -884,8 +884,7 @@ object PlayerState {
     private val localQueueRemovalPlaybackIntents = mutableListOf<Pair<WeakReference<QueueRemoval>, Boolean>>()
     var currentTrack: SongItem? by mutableStateOf(null)
         private set
-    private var moduleMetadata: MochyDisplayMetadata? by mutableStateOf(null)
-    val displayedTrack: SongItem? by derivedStateOf { currentTrack?.let { moduleMetadata?.apply(it) ?: it } }
+    val displayedTrack: SongItem? by derivedStateOf { currentTrack }
     private val artwork = DesktopAnimatedArtwork(scope)
     val animatedCoverSongId: String? get() = artwork.animatedCoverSongId
     val animatedCoverUrl: String? get() = artwork.animatedCoverUrl
@@ -1559,8 +1558,7 @@ object PlayerState {
         scope.launch { playbackUiVisible.collect(player::setProgressUiVisible) }
         scope.launch { playbackUiVisible.collect(DiscordRpcManager::setForeground) }
         scope.launch {
-            snapshotFlow { currentTrack }.mochyDisplayMetadata().collect { metadata ->
-                moduleMetadata = metadata
+            snapshotFlow { currentTrack }.collect {
                 artworkPreview = artworkPreview.forTrack(currentTrack?.id, currentArtworkUrl)
             }
         }
@@ -3593,7 +3591,6 @@ object PlayerState {
         song: SongItem,
         showError: Boolean = false,
         onFailure: (Throwable) -> Unit = {},
-        allowMochyModules: Boolean = true,
     ): PlaybackResource? =
         selectDesktopPlaybackResource(
             song = song,
@@ -3633,15 +3630,7 @@ object PlayerState {
                 }
             },
             fetchByHints = { hints, reportError ->
-                val moduleResource =
-                    if (allowMochyModules && !hints.wantVideo && forcedPlaybackClientId() == null &&
-                        !keepsCanonicalMedia() && !castManager.state.value.isConnected
-                    ) {
-                        resolveMochyAudio(song)
-                    } else {
-                        null
-                    }
-                moduleResource ?: fetchPlaybackResource(song.id, hints, reportError, song, onFailure = onFailure)
+                fetchPlaybackResource(song.id, hints, reportError, song, onFailure = onFailure)
             },
         )
 

@@ -125,7 +125,6 @@ import com.metrolist.shared.listentogether.ListenTogetherRoomRole
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.isLive
 import com.metrolist.shared.model.previewThumbnailUrl
-import com.metrolist.shared.modules.MochyDisplayMetadata
 import com.metrolist.shared.playback.interpolatePlaybackPosition
 import com.metrolist.shared.settings.MiniPlayerBackground
 import com.metrolist.shared.settings.MiniPlayerButton
@@ -177,7 +176,6 @@ import com.metrolist.shared.ui.theme.spatialMotion
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -193,7 +191,6 @@ private val WideMiniPlayerPreviewWidth = 840.dp
 @Composable
 fun MiniPlayer(
     useDesktopLayout: Boolean,
-    moduleMetadata: StateFlow<MochyDisplayMetadata?>,
     modifier: Modifier = Modifier,
     onExpand: () -> Unit = {},
     onDpadExpand: () -> Unit = onExpand,
@@ -299,8 +296,7 @@ fun MiniPlayer(
     if (currentSong == null) return
     val metadataRevision by SongMetadataState.revision.collectAsState()
     val song = remember(currentSong, metadataRevision) { SongMetadataState.apply(currentSong!!) }
-    val metadata by moduleMetadata.collectAsState()
-    val presentation = remember(song, metadata) { metadata?.apply(song) ?: song }
+    val presentation = song
     val nextArtworkUrl by remember(crossfadeState, song.id) {
         derivedStateOf {
             val transition = crossfadeState.value ?: return@derivedStateOf null

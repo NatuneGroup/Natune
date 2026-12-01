@@ -51,7 +51,6 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -95,7 +94,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -159,7 +157,6 @@ fun SharedSettingsScreen(
             availablePages =
                 host.availablePages +
                     SettingsPageId.EQUALIZER +
-                    SettingsPageId.MOCHY_MODULES +
                     SettingsPageId.NATUNE_PLAYER_DESIGN +
                     SettingsPageId.NATUNE_LYRICS +
                     SettingsPageId.NATUNE_LIQUID_GLASS +
@@ -171,10 +168,6 @@ fun SharedSettingsScreen(
                             rememberProfilePicker = host.rememberMetroEqProfilePicker,
                             isAudioProcessingAvailable = host.isAudioProcessingAvailable,
                         )
-                    }
-
-                    SettingsPageId.MOCHY_MODULES -> {
-                        MochyModulesScreen()
                     }
 
                     SettingsPageId.NATUNE_PLAYER_DESIGN -> {
@@ -287,45 +280,7 @@ internal fun SharedSettingsRegistryScreen(
         // Guessing the layout before the first measure would compose a page and discard it along with any work it started.
         if (!host.singlePane && containerWidth == 0) return@Box
         val previousPageId = pageStack.dropLast(1).lastOrNull()?.let { runCatching { SettingsPageId.valueOf(it) }.getOrNull() }
-        if (expanded && mochyLook) {
-            MochySettingsPane(
-                registry = registry,
-                host = host,
-                listSelectedPageId = registry.pages.firstOrNull { it.id.name == pageStack.firstOrNull() }?.id,
-                detailPageId = selectedPageId,
-                onPageSelected = { openPage(it) },
-                onSearchResultSelected = { pageId, itemId ->
-                    openPage(pageId, highlightedId = itemId)
-                },
-                detail = { pageId ->
-                    PredictiveNavigationContent(
-                        targetState = pageId,
-                        previousState = previousPageId ?: pageId,
-                        backEnabled = canNavigateBackFromSettings(pageStack, expanded = false),
-                        onBack = ::closePage,
-                        modifier = Modifier.fillMaxSize(),
-                    ) { shownId ->
-                        registry[shownId]?.let { page ->
-                            // the page's own header carries back and close here, so the pane adds no title row
-                            CompactSettingsDetail(
-                                page = page,
-                                listState = pageListStates.getValue(page.id),
-                                bottomContentPadding = host.bottomContentPadding,
-                                pageContent = host.pageContent,
-                                lyricsPreview = host.lyricsPreview,
-                                highlightedItemId = highlightedItemId,
-                                onBack = ::closePage,
-                                onNavigate = { openPage(it, parentPageId = page.id) },
-                                onSettingValueChanged = { settingsRevision++ },
-                                onRefresh = host.pageRefresh(page.id),
-                                onClose = host.onClose,
-                            )
-                        }
-                    }
-                },
-                modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-            )
-        } else if (expanded) {
+        if (expanded) {
             val detailPageId = selectedPageId ?: registry.pages.firstOrNull { !it.custom }?.id
             AdaptivePanes(
                 modifier =
@@ -493,7 +448,6 @@ private fun CompactSettingsHome(
                         host.title != null -> {
                             Text(
                                 host.title,
-                                fontFamily = mochyInterFontFamily(),
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = (-0.02).em,
                             )
@@ -502,7 +456,6 @@ private fun CompactSettingsHome(
                         host.platform != SettingsPlatform.DESKTOP -> {
                             Text(
                                 stringResource(Res.string.settings),
-                                fontFamily = mochyInterFontFamily(),
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = (-0.02).em,
                             )
@@ -633,7 +586,6 @@ private fun CompactSettingsDetail(
                 title = {
                     Text(
                         page.title,
-                        fontFamily = mochyInterFontFamily(),
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.02).em,
                     )
@@ -732,7 +684,6 @@ private fun SettingsNavigationPane(
                         Text(
                             text = group.title,
                             style = MaterialTheme.typography.labelLarge,
-                            fontFamily = mochyInterFontFamily(),
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = (-0.01).em,
                             color = MaterialTheme.colorScheme.primary,
@@ -1224,7 +1175,6 @@ internal fun SettingsNavigationRow(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val reducedMotion = rememberReducedMotion()
     val shape = segmentedGroupShape(first, last, pressed)
     val rowColor by animateColorAsState(
         containerColor
@@ -1237,7 +1187,7 @@ internal fun SettingsNavigationRow(
                 .fillMaxWidth()
                 .heightIn(min = 72.dp)
                 .then(focusModifier(shape))
-                .pressBounce(interactionSource, if (reducedMotion) 1f else 0.99f)
+                .natunePressScale(interactionSource)
                 .clip(shape)
                 .background(containerColor)
                 .border(0.75.dp, MaterialTheme.colorScheme.settingsRowOutlineColor(), shape)
@@ -1262,7 +1212,6 @@ internal fun SettingsNavigationRow(
             Text(
                 title,
                 style = MaterialTheme.typography.bodyLarge,
-                fontFamily = mochyInterFontFamily(),
                 fontWeight = FontWeight.Medium,
                 fontSize = titleFontSize,
             )
@@ -1653,7 +1602,6 @@ private fun NavigationPaneItem(
             Text(
                 page.title,
                 style = MaterialTheme.typography.bodyLarge,
-                fontFamily = mochyInterFontFamily(),
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             )
             page.subtitle?.let {

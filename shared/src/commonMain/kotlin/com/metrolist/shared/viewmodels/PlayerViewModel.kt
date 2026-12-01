@@ -51,8 +51,6 @@ import com.metrolist.shared.model.isVideoSong
 import com.metrolist.shared.model.lyricsProviderLabel
 import com.metrolist.shared.model.previewAspectRatio
 import com.metrolist.shared.model.previewThumbnailUrl
-import com.metrolist.shared.modules.MochyDisplayMetadata
-import com.metrolist.shared.modules.mochyDisplayMetadata
 import com.metrolist.shared.playback.PlaybackSeekSource
 import com.metrolist.shared.playback.PlayerSession
 import com.metrolist.shared.playback.QueueRemoval
@@ -219,8 +217,6 @@ class PlayerViewModel(
     val wantsPlaybackState: StateFlow<Boolean> = playerConnection.wantsPlaybackState
     val progress: StateFlow<Float> = playerConnection.progress
     val bufferedProgress: StateFlow<Float> = playerConnection.bufferedProgress
-    val moduleMetadata: StateFlow<MochyDisplayMetadata?> =
-        playerConnection.currentSong.mochyDisplayMetadata().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val gradientColorsCache = linkedMapOf<String, PlayerArtworkColors>()
     private var lastProcessedSongId: String? = null
@@ -249,8 +245,8 @@ class PlayerViewModel(
             clearFullscreenArtworkBleedCache()
             clearLiquidBackgroundArtCache()
         }
-        combine(playerConnection.currentSong, SongMetadataState.revision, moduleMetadata) { song, _, metadata ->
-            song?.let(SongMetadataState::apply)?.let { metadata?.apply(it) ?: it }
+        combine(playerConnection.currentSong, SongMetadataState.revision) { song, _ ->
+            song?.let(SongMetadataState::apply)
         }.onEach { song ->
             val isNewSong = song?.id != lastProcessedSongId
             if (isNewSong) {
