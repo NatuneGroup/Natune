@@ -8,21 +8,30 @@ import com.metrolist.desktop.utils.windowsDelayedRestartCommand
 import com.metrolist.shared.backup.BACKUP_DATABASE_ENTRY
 import com.metrolist.shared.backup.BACKUP_MANIFEST_ENTRY
 import com.metrolist.shared.backup.BACKUP_SETTINGS_ENTRY
+import com.metrolist.shared.backup.BackupAccountVault
 import com.metrolist.shared.backup.BackupArchiveLimits
+import com.metrolist.shared.backup.BackupCategory
+import com.metrolist.shared.backup.BackupContents
 import com.metrolist.shared.backup.BackupManifest
 import com.metrolist.shared.backup.BackupPlatform
 import com.metrolist.shared.backup.LEGACY_SETTINGS_ENTRY
 import com.metrolist.shared.backup.NATUNE_SETTINGS_XML_ENTRY
+import com.metrolist.shared.backup.backupCategory
 import com.metrolist.shared.backup.checkpointBackupDatabase
 import com.metrolist.shared.backup.copyLegacyBackupTables
+import com.metrolist.shared.backup.inspectBackup
+import com.metrolist.shared.backup.libraryBackupSettingKeys
+import com.metrolist.shared.backup.openBackupAccounts
 import com.metrolist.shared.backup.readBackupSettings
 import com.metrolist.shared.backup.readNatuneSettingsXml
 import com.metrolist.shared.backup.requireBackupSize
 import com.metrolist.shared.backup.requireSupportedBackupDatabaseVersion
 import com.metrolist.shared.backup.requireSupportedFormat
+import com.metrolist.shared.backup.selectRestoredSettings
 import com.metrolist.shared.backup.shouldConvertRestoredDatabase
 import com.metrolist.shared.backup.skippedBackupEntryLimit
 import com.metrolist.shared.backup.withLegacyArtistNameAliases
+import com.metrolist.shared.backup.withoutAccounts
 import com.metrolist.shared.db.DATABASE_VERSION
 import com.metrolist.shared.db.JdbcSQLiteDriver
 import com.metrolist.shared.db.entities.toSongItem
@@ -31,6 +40,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.backup_create_failed
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.settings.ArtistNameAliases
+import com.metrolist.shared.settings.PortableSetting
 import com.metrolist.shared.settings.PortableSettings
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.restoreDatabaseLikes
@@ -74,7 +84,15 @@ object DesktopBackupRestoreManager {
     private val databaseFile get() = databaseFileOverride ?: File(XdgUtils.getXdgDataHome(), "metrolist/metrolist.db")
     private val restoreDir get() = restoreDirOverride ?: File(XdgUtils.getXdgStateHome(), "metrolist/pending-restore")
 
-    fun backup(destination: File): Result<Unit> =
+    /**
+     * Saves a backup to [destination]. Without [categories], it holds everything, as automatic backups do. Sign-ins are
+     * saved only when Account is chosen, encrypted with [accountPassword].
+     */
+    fun backup(
+        destination: File,
+        categories: Set<BackupCategory>? = null,
+        accountPassword: String? = null,
+    ): Result<Unit> =
         backupLock.withLock {
             runCatching {
                 val protectedPaths =
@@ -95,29 +113,48 @@ object DesktopBackupRestoreManager {
                 val archive = createPrivateBackupFile(destination.absoluteFile.parentFile.toPath(), ".${destination.name}.").toFile()
                 snapshot.delete()
                 try {
-                    snapshotDatabase(databaseFile, snapshot)
+                    val includesLibrary = categories == null || BackupCategory.LIBRARY in categories
+                    if (includesLibrary) snapshotDatabase(databaseFile, snapshot)
+                    val exported = Settings.shared.exportBackupSettings()
                     ZipOutputStream(archive.outputStream().buffered()).use { zip ->
                         zip.putNextEntry(ZipEntry(BACKUP_MANIFEST_ENTRY))
                         zip.write(
                             json
                                 .encodeToString(
                                     BackupManifest.serializer(),
-                                    BackupManifest(BackupManifest.CURRENT_FORMAT_VERSION, BackupPlatform.DESKTOP, DATABASE_VERSION),
+                                    BackupManifest(
+                                        BackupManifest.CURRENT_FORMAT_VERSION,
+                                        BackupPlatform.DESKTOP,
+                                        DATABASE_VERSION.takeIf { includesLibrary },
+                                    ),
                                 ).toByteArray(),
                         )
                         zip.closeEntry()
                         zip.putNextEntry(ZipEntry(BACKUP_SETTINGS_ENTRY))
                         zip.write(
-                            json.encodeToString(PortableSettings.serializer(), Settings.shared.exportBackupSettings()).toByteArray().also {
-                                check(
-                                    it.size <= BackupArchiveLimits.SETTINGS_BYTES,
-                                ) { runBlocking { getString(Res.string.backup_create_failed) } }
-                            },
+                            json
+                                .encodeToString(
+                                    PortableSettings.serializer(),
+                                    if (categories == null) exported else exported.withoutAccounts(categories),
+                                ).toByteArray()
+                                .also {
+                                    check(
+                                        it.size <= BackupArchiveLimits.SETTINGS_BYTES,
+                                    ) { runBlocking { getString(Res.string.backup_create_failed) } }
+                                },
                         )
                         zip.closeEntry()
-                        zip.putNextEntry(ZipEntry(BACKUP_DATABASE_ENTRY))
-                        snapshot.inputStream().buffered().use { it.copyTo(zip, BackupArchiveLimits.DATABASE_BYTES) }
-                        zip.closeEntry()
+                        if (categories != null && BackupCategory.ACCOUNT in categories) {
+                            val accounts = exported.entries.filter { it.backupCategory() == BackupCategory.ACCOUNT }
+                            zip.putNextEntry(ZipEntry(BackupAccountVault.ENTRY_NAME))
+                            zip.write(BackupAccountVault.seal(accounts, accountPassword.orEmpty()))
+                            zip.closeEntry()
+                        }
+                        if (includesLibrary) {
+                            zip.putNextEntry(ZipEntry(BACKUP_DATABASE_ENTRY))
+                            snapshot.inputStream().buffered().use { it.copyTo(zip, BackupArchiveLimits.DATABASE_BYTES) }
+                            zip.closeEntry()
+                        }
                     }
                     atomicMove(archive, destination)
                 } finally {
@@ -129,9 +166,27 @@ object DesktopBackupRestoreManager {
 
     fun stageRestore(source: File): Result<Unit> = stageRestore(source, arm = true)
 
+    /** Finds what can be restored from [source] without changing anything. */
+    suspend fun inspect(source: File): Result<BackupContents> =
+        runCatching {
+            source.inputStream().use { input ->
+                Settings.shared.inspectBackup(input) { bytes ->
+                    val directory = Files.createTempDirectory("metrolist-inspect").toFile()
+                    try {
+                        readLegacySettings(File(directory, LEGACY_SETTINGS_ENTRY).apply { writeBytes(bytes) })
+                    } finally {
+                        directory.deleteRecursively()
+                    }
+                }
+            }
+        }
+
+    /** Without [categories], everything in the backup is restored. */
     private fun stageRestore(
         source: File,
         arm: Boolean,
+        categories: Set<BackupCategory>? = null,
+        accountPassword: String? = null,
     ): Result<Unit> =
         runCatching {
             val manifest = preflightManifest(source)
@@ -141,6 +196,8 @@ object DesktopBackupRestoreManager {
             restrictToOwner(restoreDir, directory = true)
             var foundData = false
             var foundLegacySettings = false
+            var accountVault: ByteArray? = null
+            val restoresLibrary = categories == null || BackupCategory.LIBRARY in categories
             var entryCount = 0
             var extractedBytes = 0L
             ZipInputStream(source.inputStream().buffered()).use { zip ->
@@ -149,7 +206,7 @@ object DesktopBackupRestoreManager {
                     check(++entryCount <= BackupArchiveLimits.ENTRY_COUNT) { "Backup contains too many entries" }
                     val destination =
                         when (entry.name) {
-                            BACKUP_DATABASE_ENTRY, "$BACKUP_DATABASE_ENTRY-wal" -> File(restoreDir, entry.name)
+                            BACKUP_DATABASE_ENTRY, "$BACKUP_DATABASE_ENTRY-wal" -> File(restoreDir, entry.name).takeIf { restoresLibrary }
                             BACKUP_SETTINGS_ENTRY -> File(restoreDir, BACKUP_SETTINGS_ENTRY)
                             NATUNE_SETTINGS_XML_ENTRY -> File(restoreDir, NATUNE_SETTINGS_XML_ENTRY)
                             ArtistNameAliases.BACKUP_FILENAME -> File(restoreDir, ArtistNameAliases.BACKUP_FILENAME)
@@ -158,6 +215,12 @@ object DesktopBackupRestoreManager {
                         }
                     if (entry.name == BACKUP_MANIFEST_ENTRY) {
                         extractedBytes += zip.discard(BackupArchiveLimits.MANIFEST_BYTES)
+                    } else if (entry.name == BackupAccountVault.ENTRY_NAME) {
+                        check(accountVault == null) { "Backup contains duplicate sign-ins" }
+                        val bytes = ByteArrayOutputStream().also { zip.copyTo(it, BackupArchiveLimits.SETTINGS_BYTES) }.toByteArray()
+                        extractedBytes += bytes.size
+                        accountVault = bytes
+                        if (categories != null && BackupCategory.ACCOUNT in categories) foundData = true
                     } else if (destination != null) {
                         check(!destination.exists()) { "Backup contains duplicate ${entry.name}" }
                         val limit =
@@ -169,7 +232,8 @@ object DesktopBackupRestoreManager {
                         extractedBytes += destination.outputStream().buffered().use { zip.copyTo(it, limit) }
                         restrictToOwner(destination, directory = false)
                         foundData = true
-                    } else if (entry.name == "$BACKUP_DATABASE_ENTRY-shm") {
+                    } else if (entry.name.startsWith(BACKUP_DATABASE_ENTRY)) {
+                        // The database's WAL and shared memory, or a database that is not being restored.
                         extractedBytes += zip.discard(BackupArchiveLimits.DATABASE_BYTES)
                     } else {
                         extractedBytes += zip.discard(skippedBackupEntryLimit(entry.name))
@@ -212,6 +276,26 @@ object DesktopBackupRestoreManager {
                 settingsFile.writeText(json.encodeToString(PortableSettings.serializer(), portable))
                 restrictToOwner(settingsFile, directory = false)
                 aliases.delete()
+            }
+            if (categories != null) {
+                val settingsFile = File(restoreDir, BACKUP_SETTINGS_ENTRY)
+                val backupSettings =
+                    settingsFile
+                        .takeIf(
+                            File::exists,
+                        )?.let { json.decodeFromString(PortableSettings.serializer(), it.readText()) }
+                val accounts =
+                    accountVault
+                        ?.takeIf { BackupCategory.ACCOUNT in categories }
+                        ?.let { Settings.shared.openBackupAccounts(it, accountPassword.orEmpty()) }
+                val selected =
+                    selectRestoredSettings(backupSettings, accounts, Settings.shared.exportBackupSettings(), categories)
+                        .also(Settings.shared::validatePortableSettings)
+                check(selected.entries.isNotEmpty() || File(restoreDir, BACKUP_DATABASE_ENTRY).exists()) {
+                    "Backup does not contain the selected data"
+                }
+                settingsFile.writeText(json.encodeToString(PortableSettings.serializer(), selected))
+                restrictToOwner(settingsFile, directory = false)
             }
             File(restoreDir, LEGACY_SETTINGS_ENTRY).delete()
             xmlSettings.delete()
@@ -328,6 +412,11 @@ object DesktopBackupRestoreManager {
                 databaseLikedSongs = verifyRestored()
             }
             if (restoredSettings == null) settings.artistNameAliasesJson = "{}"
+            if (databasePromoted) {
+                // Library settings left from the replaced library would describe songs it no longer has.
+                val restoredKeys = restoredSettings?.entries.orEmpty().mapTo(mutableSetOf(), PortableSetting::key)
+                settings.resetToDefaults(libraryBackupSettingKeys - restoredKeys)
+            }
             restoredSettings?.let(settings::importBackupSettings)
             if (databasePromoted) {
                 settings.restoreDatabaseLikes(databaseLikedSongs, restoredSettings?.entries?.mapTo(mutableSetOf()) { it.key })
@@ -368,17 +457,22 @@ object DesktopBackupRestoreManager {
         restrictToOwner(File(restoreDir, MARKER), directory = false)
     }
 
+    /** Restores [source] after a restart. Without [categories], everything in it is restored. */
     fun stageRestoreAndRestart(
         source: File,
+        categories: Set<BackupCategory>? = null,
+        accountPassword: String? = null,
         beforeRestart: () -> Unit = {},
-    ): Result<Unit> = stageRestoreAndRestart(source, beforeRestart, ::restart)
+    ): Result<Unit> = stageRestoreAndRestart(source, beforeRestart, ::restart, categories, accountPassword)
 
     internal fun stageRestoreAndRestart(
         source: File,
         beforeRestart: () -> Unit,
         restartApp: (() -> Unit) -> Result<Unit>,
+        categories: Set<BackupCategory>? = null,
+        accountPassword: String? = null,
     ): Result<Unit> =
-        stageRestore(source, arm = false).mapCatching {
+        stageRestore(source, arm = false, categories, accountPassword).mapCatching {
             try {
                 restartApp {
                     beforeRestart()

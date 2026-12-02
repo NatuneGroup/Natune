@@ -37,6 +37,7 @@ import com.metrolist.shared.backup.NATUNE_SETTINGS_XML_ENTRY
 import com.metrolist.shared.backup.backupCategory
 import com.metrolist.shared.backup.checkpointBackupDatabase
 import com.metrolist.shared.backup.copyLegacyBackupTables
+import com.metrolist.shared.backup.inspectBackup
 import com.metrolist.shared.backup.isBackupFontEntry
 import com.metrolist.shared.backup.libraryBackupSettingKeys
 import com.metrolist.shared.backup.openBackupAccounts
@@ -291,77 +292,9 @@ class BackupRestoreManager(
     suspend fun inspect(uri: Uri): Result<BackupContents> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val files = mutableMapOf<String, ByteArray>()
-                var hasDatabase = false
-                var hasWal = false
-                var entryCount = 0
-                var readBytes = 0L
-                context.contentResolver.openInputStream(uri)?.use { rawInput ->
-                    ZipInputStream(rawInput.buffered()).use { zip ->
-                        var entry = zip.nextEntry
-                        while (entry != null) {
-                            check(++entryCount <= BackupArchiveLimits.ENTRY_COUNT) { "Backup contains too many entries" }
-                            when (entry.name) {
-                                // The same checks as a restore, so a backup offered here can be restored.
-                                BACKUP_DATABASE_ENTRY -> {
-                                    check(!hasDatabase) { "Backup contains duplicate database entries" }
-                                    hasDatabase = true
-                                    readBytes += zip.discard(BackupArchiveLimits.DATABASE_BYTES)
-                                }
-
-                                "$BACKUP_DATABASE_ENTRY-wal" -> {
-                                    check(!hasWal) { "Backup contains duplicate WAL entries" }
-                                    hasWal = true
-                                    readBytes += zip.discard(BackupArchiveLimits.DATABASE_BYTES)
-                                }
-
-                                "$BACKUP_DATABASE_ENTRY-shm" -> {
-                                    readBytes += zip.discard(BackupArchiveLimits.DATABASE_BYTES)
-                                }
-
-                                in inspectedEntries -> {
-                                    check(entry.name !in files) { "Backup contains duplicate ${entry.name} entries" }
-                                    val limit =
-                                        if (entry.name == BACKUP_MANIFEST_ENTRY) {
-                                            BackupArchiveLimits.MANIFEST_BYTES
-                                        } else {
-                                            BackupArchiveLimits.SETTINGS_BYTES
-                                        }
-                                    val bytes = zip.readLimited(limit)
-                                    readBytes += bytes.size
-                                    files[entry.name] = bytes
-                                }
-
-                                else -> {
-                                    readBytes += zip.discard(skippedBackupEntryLimit(entry.name))
-                                }
-                            }
-                            check(readBytes <= BackupArchiveLimits.TOTAL_UNCOMPRESSED_BYTES) { "Backup is too large" }
-                            zip.closeEntry()
-                            entry = zip.nextEntry
-                        }
-                    }
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    Settings.shared.inspectBackup(input) { readLegacySettings(it) }
                 } ?: error("Could not open backup")
-                check(!hasWal || hasDatabase) { "Backup WAL has no database" }
-                val manifest =
-                    files[BACKUP_MANIFEST_ENTRY]?.let { json.decodeFromString(BackupManifest.serializer(), it.decodeToString()) }
-                manifest?.requireSupportedFormat()
-                val found =
-                    files[BACKUP_SETTINGS_ENTRY]?.let { Settings.shared.readBackupSettings(json, it.decodeToString(), manifest) }
-                        ?: files[NATUNE_SETTINGS_XML_ENTRY]?.let { Settings.shared.readNatuneSettingsXml(it.decodeToString()) }
-                        ?: files[LEGACY_SETTINGS_ENTRY]?.let { readLegacySettings(it) }
-                val accountsEncrypted = BackupAccountVault.ENTRY_NAME in files
-                val categories =
-                    buildSet {
-                        if (hasDatabase) add(BackupCategory.LIBRARY)
-                        if (accountsEncrypted) add(BackupCategory.ACCOUNT)
-                        if (ArtistNameAliases.BACKUP_FILENAME in files) add(BackupCategory.SETTINGS)
-                        // Likes are stored in the settings, but need the library they belong to.
-                        found?.entries.orEmpty().mapTo(this) { it.backupCategory() }
-                        if (!hasDatabase) remove(BackupCategory.LIBRARY)
-                    }
-                check(categories.isNotEmpty()) { "Backup does not contain Metrolist data" }
-                BackupContents(categories, accountsEncrypted)
             }.onFailure { if (it is CancellationException) throw it }
         }
 
@@ -813,15 +746,6 @@ class BackupRestoreManager(
         }
 
         private val json = Json { ignoreUnknownKeys = true }
-        private val inspectedEntries =
-            setOf(
-                BACKUP_MANIFEST_ENTRY,
-                BACKUP_SETTINGS_ENTRY,
-                LEGACY_SETTINGS_ENTRY,
-                NATUNE_SETTINGS_XML_ENTRY,
-                ArtistNameAliases.BACKUP_FILENAME,
-                BackupAccountVault.ENTRY_NAME,
-            )
 
         private fun pendingRestore(context: Context) = PendingRestore(File(context.noBackupFilesDir, "pending-restore"))
 

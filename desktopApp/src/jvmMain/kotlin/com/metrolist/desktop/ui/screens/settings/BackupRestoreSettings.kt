@@ -32,10 +32,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -62,6 +60,9 @@ import com.metrolist.desktop.state.playback.validatedLocalMediaUrl
 import com.metrolist.desktop.utils.pickDesktopFile
 import com.metrolist.desktop.utils.saveDesktopFile
 import com.metrolist.shared.backup.AutoBackupFrequency
+import com.metrolist.shared.backup.BackupCategory
+import com.metrolist.shared.backup.BackupContents
+import com.metrolist.shared.backup.BackupPasswordException
 import com.metrolist.shared.backup.defaultBackupFilename
 import com.metrolist.shared.backup.foreignImportMessage
 import com.metrolist.shared.backup.importForeignBackup
@@ -80,17 +81,17 @@ import com.metrolist.shared.generated.resources.automatic_backup_restore
 import com.metrolist.shared.generated.resources.automatic_backup_restore_desc
 import com.metrolist.shared.generated.resources.automatic_backup_restore_empty
 import com.metrolist.shared.generated.resources.automatic_backup_weekly
+import com.metrolist.shared.generated.resources.backup_account_password_wrong
 import com.metrolist.shared.generated.resources.backup_created
 import com.metrolist.shared.generated.resources.backup_failed
 import com.metrolist.shared.generated.resources.backup_filename_prefix
+import com.metrolist.shared.generated.resources.backup_options_title
 import com.metrolist.shared.generated.resources.backup_picker_title
 import com.metrolist.shared.generated.resources.backup_restore_busy
-import com.metrolist.shared.generated.resources.backup_sensitive_message
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.close
 import com.metrolist.shared.generated.resources.could_not_open_file_picker
 import com.metrolist.shared.generated.resources.create_backup
-import com.metrolist.shared.generated.resources.create_backup_countdown
 import com.metrolist.shared.generated.resources.create_backup_desc
 import com.metrolist.shared.generated.resources.create_backup_dialog_title
 import com.metrolist.shared.generated.resources.foreign_import_desc
@@ -154,9 +155,9 @@ import com.metrolist.shared.generated.resources.restore_backup
 import com.metrolist.shared.generated.resources.restore_backup_confirm
 import com.metrolist.shared.generated.resources.restore_backup_desc
 import com.metrolist.shared.generated.resources.restore_failed
+import com.metrolist.shared.generated.resources.restore_options_title
 import com.metrolist.shared.generated.resources.restore_replaces_data
 import com.metrolist.shared.generated.resources.restoring_backup
-import com.metrolist.shared.generated.resources.sensitive_backup
 import com.metrolist.shared.generated.resources.youtube_music
 import com.metrolist.shared.playlistimport.ImportErrorKey
 import com.metrolist.shared.playlistimport.ImportException
@@ -177,6 +178,8 @@ import com.metrolist.shared.ui.components.ExpressiveFilterChip
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.menu.CsvColumnMappingDialog
+import com.metrolist.shared.ui.settings.AccountPasswordMode
+import com.metrolist.shared.ui.settings.BackupOptionsDialog
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.XdgUtils
@@ -185,7 +188,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
@@ -197,7 +199,6 @@ import java.awt.Toolkit
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.Transferable
 import java.io.File
-import kotlin.time.Duration.Companion.milliseconds
 
 private enum class DesktopDestinationType {
     LOCAL,
@@ -334,8 +335,8 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
     val playlists by database.dao().allPlaylists().collectAsState(emptyList())
     val editablePlaylists = remember(playlists) { playlists.filter { it.isEditable } }
 
-    var showBackupWarning by remember { mutableStateOf(false) }
-    var warningSeconds by remember { mutableIntStateOf(5) }
+    var showBackupOptions by remember { mutableStateOf(false) }
+    var restoreRequest by remember { mutableStateOf<Pair<File, BackupContents>?>(null) }
     var restoreFile by remember { mutableStateOf<File?>(null) }
     var automaticBackups by remember { mutableStateOf<List<File>>(emptyList()) }
     var showAutomaticBackupPicker by remember { mutableStateOf(false) }
@@ -384,16 +385,6 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
     val createBackupDialogTitle = stringResource(Res.string.create_backup_dialog_title)
     val backupFilenamePrefix = stringResource(Res.string.backup_filename_prefix)
     val backupCreated = stringResource(Res.string.backup_created)
-
-    LaunchedEffect(showBackupWarning) {
-        if (showBackupWarning) {
-            warningSeconds = 5
-            while (warningSeconds > 0) {
-                delay(1_000.milliseconds)
-                warningSeconds--
-            }
-        }
-    }
 
     @OptIn(DelicateCoroutinesApi::class)
     fun startUnifiedImport(
@@ -643,7 +634,7 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
                         Material3SettingsItem(
                             title = { Text(stringResource(Res.string.create_backup)) },
                             description = { Text(stringResource(Res.string.create_backup_desc)) },
-                            onClick = { showBackupWarning = true },
+                            onClick = { showBackupOptions = true },
                         ),
                         Material3SettingsItem(
                             title = { Text(stringResource(Res.string.restore_backup)) },
@@ -652,8 +643,12 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
                                 scope.launch {
                                     runCatching {
                                         pickDesktopFile(restorePickerTitle, listOf("zip", "backup"))
-                                    }.onSuccess { selected -> restoreFile = selected }
-                                        .onFailure { status = getString(Res.string.could_not_open_file_picker, it.message ?: "") }
+                                    }.onSuccess { selected ->
+                                        val file = selected ?: return@onSuccess
+                                        withContext(Dispatchers.IO) { DesktopBackupRestoreManager.inspect(file) }
+                                            .onSuccess { restoreRequest = file to it }
+                                            .onFailure { status = getString(Res.string.restore_failed, it.message ?: "") }
+                                    }.onFailure { status = getString(Res.string.could_not_open_file_picker, it.message ?: "") }
                                 }
                             },
                         ),
@@ -816,52 +811,60 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
         }
     }
 
-    PopupVisibility(visible = showBackupWarning) {
-        AlertDialog(
-            onDismissRequest = { showBackupWarning = false },
-            title = { Text(stringResource(Res.string.sensitive_backup)) },
-            text = {
-                Text(
-                    stringResource(Res.string.backup_sensitive_message),
-                    color = colorScheme.error,
-                )
-            },
-            confirmButton = {
-                Button(
-                    enabled = warningSeconds == 0,
-                    onClick = {
-                        showBackupWarning = false
-                        scope.launch {
-                            runCatching {
-                                saveDesktopFile(
-                                    title = createBackupDialogTitle,
-                                    suggestedName = defaultBackupFilename(backupFilenamePrefix),
-                                    extension = "zip",
-                                )
-                            }.onSuccess { selected ->
-                                val destination = selected ?: return@onSuccess
-                                val result = withContext(Dispatchers.IO) { DesktopBackupRestoreManager.backup(destination) }
-                                status = result.fold({ backupCreated }, { getString(Res.string.backup_failed, it.message ?: "") })
-                            }.onFailure { status = getString(Res.string.could_not_open_file_picker, it.message ?: "") }
-                        }
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(
-                        if (warningSeconds == 0) {
-                            stringResource(Res.string.create_backup)
-                        } else {
-                            stringResource(Res.string.create_backup_countdown, warningSeconds)
-                        },
-                    )
+    PopupVisibility(visible = showBackupOptions) {
+        BackupOptionsDialog(
+            title = stringResource(Res.string.backup_options_title),
+            confirmLabel = stringResource(Res.string.create_backup),
+            accountPassword = AccountPasswordMode.CREATE,
+            onConfirm = { categories, password ->
+                showBackupOptions = false
+                scope.launch {
+                    runCatching {
+                        saveDesktopFile(
+                            title = createBackupDialogTitle,
+                            suggestedName = defaultBackupFilename(backupFilenamePrefix),
+                            extension = "zip",
+                        )
+                    }.onSuccess { selected ->
+                        val destination = selected ?: return@onSuccess
+                        val result =
+                            withContext(Dispatchers.IO) { DesktopBackupRestoreManager.backup(destination, categories, password) }
+                        status = result.fold({ backupCreated }, { getString(Res.string.backup_failed, it.message ?: "") })
+                    }.onFailure { status = getString(Res.string.could_not_open_file_picker, it.message ?: "") }
                 }
             },
-            dismissButton = {
-                TextButton(
-                    onClick = { showBackupWarning = false },
-                    shapes = ButtonDefaults.shapes(),
-                ) { Text(stringResource(Res.string.cancel)) }
+            onDismiss = { showBackupOptions = false },
+        )
+    }
+
+    PopupContent(restoreRequest) { (file, contents) ->
+        BackupOptionsDialog(
+            title = stringResource(Res.string.restore_options_title),
+            confirmLabel = stringResource(Res.string.restore),
+            availableCategories = BackupCategory.entries.filter { it in contents.categories },
+            accountPassword = AccountPasswordMode.ENTER.takeIf { contents.accountsEncrypted },
+            requireAccountPasswordOnRestore = true,
+            message = stringResource(Res.string.restore_replaces_data),
+            onConfirm = { categories, password ->
+                restoreRequest = null
+                isRestoring = true
+                scope.launch {
+                    val result =
+                        withContext(Dispatchers.IO) {
+                            DesktopBackupRestoreManager.stageRestoreAndRestart(file, categories, password)
+                        }
+                    result.onFailure { error ->
+                        isRestoring = false
+                        status =
+                            if (error is BackupPasswordException) {
+                                getString(Res.string.backup_account_password_wrong)
+                            } else {
+                                getString(Res.string.restore_failed, error.message ?: "")
+                            }
+                    }
+                }
             },
+            onDismiss = { restoreRequest = null },
         )
     }
 
