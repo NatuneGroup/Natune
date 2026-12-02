@@ -43,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextRange
@@ -96,6 +97,13 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
+/** Results and the search that found them, so a row is never used for a newer query or filter. */
+private data class PlayFromSearch(
+    val query: String,
+    val filter: AudioSourceType?,
+    val results: List<PlayFromResult>,
+)
+
 /** One row of the cross-source search; a YouTube row carries its song so it can start a radio. */
 private data class PlayFromResult(
     val source: AudioSourceType,
@@ -141,20 +149,21 @@ fun PlayFromSourceDialog(
     val searchableSources = remember { setOf(AudioSourceType.YOUTUBE) + PlaybackSources.registered.value.keys }
     val backendMissing = sourceFilter != null && sourceFilter !in searchableSources
 
-    val results by produceState(
-        initialValue = emptyList<PlayFromResult>(),
+    val search by produceState(
+        initialValue = PlayFromSearch("", null, emptyList()),
         key1 = searchField.text,
         key2 = sourceFilter,
         key3 = searchMode to sources,
     ) {
         val query = searchField.text
+        val filter = sourceFilter
         if (!searchMode || query.length < 2 || backendMissing) {
-            value = emptyList()
+            value = PlayFromSearch(query, filter, emptyList())
             return@produceState
         }
         delay(350L)
         val out = mutableListOf<PlayFromResult>()
-        if (AudioSourceType.YOUTUBE in sources && (sourceFilter == null || sourceFilter == AudioSourceType.YOUTUBE)) {
+        if (AudioSourceType.YOUTUBE in sources && (filter == null || filter == AudioSourceType.YOUTUBE)) {
             val songs =
                 try {
                     GlobalYouTubeRepository.instance
@@ -180,7 +189,7 @@ fun PlayFromSourceDialog(
                     )
             }
         }
-        val others = sources.filter { it != AudioSourceType.YOUTUBE && (sourceFilter == null || sourceFilter == it) }
+        val others = sources.filter { it != AudioSourceType.YOUTUBE && (filter == null || filter == it) }
         PlaybackSources.search(query, others, limit = 8).forEach { hit ->
             out +=
                 PlayFromResult(
@@ -198,8 +207,11 @@ fun PlayFromSourceDialog(
                         },
                 )
         }
-        value = out
+        value = PlayFromSearch(query, filter, out)
     }
+    val results = search.results
+    // Older rows stay visible but cannot be picked until the current search returns.
+    val resultsCurrent = search.query == searchField.text && search.filter == sourceFilter
 
     NatuneDefaultDialog(
         onDismiss = onDismiss,
@@ -261,7 +273,7 @@ fun PlayFromSourceDialog(
                     else -> {
                         LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
                             items(results, key = { result -> "${result.source.name}:${result.trackId}" }) { result ->
-                                SourceSearchResultRow(result) {
+                                SourceSearchResultRow(result, enabled = resultsCurrent) {
                                     val picked = result.songItem
                                     if (picked != null) {
                                         onPlaySong(picked)
@@ -355,10 +367,16 @@ private fun PlayFromMessage(text: String) {
 @Composable
 private fun SourceSearchResultRow(
     result: PlayFromResult,
+    enabled: Boolean,
     onClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp, horizontal = 4.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .alpha(if (enabled) 1f else 0.5f)
+                .clickable(enabled = enabled, onClick = onClick)
+                .padding(vertical = 8.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!result.thumbnailUrl.isNullOrBlank()) {

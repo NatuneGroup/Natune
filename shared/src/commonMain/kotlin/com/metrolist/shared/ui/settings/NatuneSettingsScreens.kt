@@ -78,7 +78,6 @@ import com.metrolist.shared.generated.resources.natune_home_style
 import com.metrolist.shared.generated.resources.natune_home_style_natune
 import com.metrolist.shared.generated.resources.natune_interface_style
 import com.metrolist.shared.generated.resources.natune_interface_style_description
-import com.metrolist.shared.generated.resources.natune_library_style
 import com.metrolist.shared.generated.resources.natune_liquid_glass_adaptive
 import com.metrolist.shared.generated.resources.natune_liquid_glass_blur
 import com.metrolist.shared.generated.resources.natune_liquid_glass_chromatic
@@ -177,7 +176,6 @@ import com.metrolist.shared.generated.resources.natune_player_show_next_up_hint
 import com.metrolist.shared.generated.resources.natune_player_slider_style
 import com.metrolist.shared.generated.resources.natune_player_slider_style_description
 import com.metrolist.shared.generated.resources.natune_player_vinyl_spin
-import com.metrolist.shared.generated.resources.natune_search_bar_position
 import com.metrolist.shared.generated.resources.natune_style_apple_music
 import com.metrolist.shared.generated.resources.natune_style_bitchord
 import com.metrolist.shared.generated.resources.natune_style_custom
@@ -799,20 +797,8 @@ fun NatuneHomeDesignSettingsScreen(modifier: Modifier = Modifier) {
                 ),
             onSelect = { settings.natuneHomeScreenStyle = it },
         )
-        NatuneEnumChoice(
-            title = stringResource(Res.string.natune_search_bar_position),
-            description = null,
-            current = settings.natuneSearchBarPosition,
-            labels = emptyMap(),
-            onSelect = { settings.natuneSearchBarPosition = it },
-        )
-        NatuneEnumChoice(
-            title = stringResource(Res.string.natune_library_style),
-            description = null,
-            current = settings.natuneLibraryStyle,
-            labels = emptyMap(),
-            onSelect = { settings.natuneLibraryStyle = it },
-        )
+        // The search bar position and library style choices return once Search and Library use them. Their saved and
+        // restored values are kept.
         NatuneEnumChoice(
             last = true,
             title = stringResource(Res.string.natune_app_font),
