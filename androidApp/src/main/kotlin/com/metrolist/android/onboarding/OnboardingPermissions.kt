@@ -10,9 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
@@ -132,16 +130,11 @@ private enum class PermissionSpec(
 
 /** Natune's permission rows. One the installed app does not declare is left out, as it could never be granted. */
 @Composable
-internal fun rememberOnboardingPermissions(onResult: (permission: String, granted: Boolean) -> Unit): List<NatuneOnboardingPermission> {
+internal fun rememberOnboardingPermissions(): List<NatuneOnboardingPermission> {
     val context = LocalContext.current
     var refresh by remember { mutableIntStateOf(0) }
-    var requested by rememberSaveable { mutableStateOf<String?>(null) }
     val permissionLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            requested?.let { onResult(it, granted) }
-            requested = null
-            refresh++
-        }
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
     val settingsLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { refresh++ }
     LifecycleResumeEffect(Unit) {
@@ -177,7 +170,6 @@ internal fun rememberOnboardingPermissions(onResult: (permission: String, grante
 
                         else -> {
                             {
-                                requested = spec.permission
                                 permissionLauncher.launch(spec.permission)
                             }
                         }

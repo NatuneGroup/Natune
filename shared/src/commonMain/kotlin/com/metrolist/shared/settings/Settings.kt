@@ -1471,6 +1471,11 @@ class Settings(
         }
     }
 
+    /** Returns [keys] to their defaults. */
+    fun resetToDefaults(keys: Set<String>) {
+        importSettings(PortableSettings(entries = emptyList()), emptySet(), keys)
+    }
+
     fun restoreBackupSettingsSnapshot(snapshot: PortableSettings) {
         validatePortableSettings(snapshot)
         val snapshotKeys = snapshot.entries.mapTo(mutableSetOf(), PortableSetting::key)
