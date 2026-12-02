@@ -111,6 +111,14 @@ import com.metrolist.shared.constants.ForceHighRefreshRateKey
 import com.metrolist.shared.constants.GitHubNTransformConfigUrlKey
 import com.metrolist.shared.constants.GitHubNTransformEnabledKey
 import com.metrolist.shared.constants.GlobalLyricsOffsetMsKey
+import com.metrolist.shared.constants.GoogleDriveSyncCustomDateEpochDayKey
+import com.metrolist.shared.constants.GoogleDriveSyncEnabledKey
+import com.metrolist.shared.constants.GoogleDriveSyncFrequencyKey
+import com.metrolist.shared.constants.GoogleDriveSyncLastSyncEpochMsKey
+import com.metrolist.shared.constants.GoogleDriveSyncLastSyncFailedKey
+import com.metrolist.shared.constants.GoogleDriveSyncOverwriteExistingKey
+import com.metrolist.shared.constants.GoogleDriveSyncRemoteFolderNameKey
+import com.metrolist.shared.constants.GoogleDriveSyncRemoteFolderUriKey
 import com.metrolist.shared.constants.GridItemSizeKey
 import com.metrolist.shared.constants.HasNewUploadsKey
 import com.metrolist.shared.constants.HiddenHomeItemsJsonKey
@@ -433,6 +441,15 @@ class Settings(
     var scheduledBackupDirectoryUri by preference(ScheduledBackupDirectoryUriKey, "")
     var scheduledBackupDirectoryName by preference(ScheduledBackupDirectoryNameKey, "")
     var scheduledBackupOverwriteExisting by preference(ScheduledBackupOverwriteExistingKey, false)
+
+    var googleDriveSyncEnabled by preference(GoogleDriveSyncEnabledKey, false)
+    var googleDriveSyncFrequency by preference(GoogleDriveSyncFrequencyKey, "WEEKLY")
+    var googleDriveSyncCustomDateEpochDay by preference(GoogleDriveSyncCustomDateEpochDayKey, 0L)
+    var googleDriveSyncRemoteFolderUri by preference(GoogleDriveSyncRemoteFolderUriKey, "")
+    var googleDriveSyncRemoteFolderName by preference(GoogleDriveSyncRemoteFolderNameKey, "")
+    var googleDriveSyncOverwriteExisting by preference(GoogleDriveSyncOverwriteExistingKey, false)
+    var googleDriveSyncLastSyncEpochMs by preference(GoogleDriveSyncLastSyncEpochMsKey, 0L)
+    var googleDriveSyncLastSyncFailed by preference(GoogleDriveSyncLastSyncFailedKey, false)
 
     var artistNameAliasesJson by preference(ArtistNameAliasesJsonKey, "{}")
     var playbackClientStatsJson by preference(PlaybackClientStatsJsonKey, "{}")
@@ -1744,6 +1761,14 @@ class Settings(
                     ScheduledBackupEnabledKey,
                     ScheduledBackupDirectoryUriKey,
                     ScheduledBackupDirectoryNameKey,
+                    GoogleDriveSyncEnabledKey,
+                    GoogleDriveSyncFrequencyKey,
+                    GoogleDriveSyncCustomDateEpochDayKey,
+                    GoogleDriveSyncRemoteFolderUriKey,
+                    GoogleDriveSyncRemoteFolderNameKey,
+                    GoogleDriveSyncOverwriteExistingKey,
+                    GoogleDriveSyncLastSyncEpochMsKey,
+                    GoogleDriveSyncLastSyncFailedKey,
                 )
         private val backupExcludedKeys = nonPortableKeys - backupCredentialKeys
         private const val PORTABLE_SETTINGS_VERSION = 1

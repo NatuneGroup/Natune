@@ -1913,6 +1913,7 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                 ),
         )
         ScheduledBackupSettings()
+        CloudBackupSyncSettings()
         if (isBusy) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
         SettingsSubScreenGroup(
             title = stringResource(Res.string.backup_restore_title),

@@ -195,8 +195,12 @@ class BackupRestoreManager(
             }
         }
 
-    suspend fun backup(destination: File): Result<Unit> =
-        backup(selection = null) { archive ->
+    /** Saves a backup to [destination]. Without [categories], it holds everything, as automatic backups do. */
+    suspend fun backup(
+        destination: File,
+        categories: Set<BackupCategory>? = null,
+    ): Result<Unit> =
+        backup(categories?.let { BackupSelection(it, accountPassword = null) }) { archive ->
             val liveDatabase = context.getDatabasePath(BACKUP_DATABASE_ENTRY)
             val protectedPaths =
                 listOf(
