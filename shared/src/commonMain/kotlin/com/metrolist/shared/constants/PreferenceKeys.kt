@@ -210,6 +210,14 @@ val ScheduledBackupCustomDateEpochDayKey = "scheduledBackupCustomDateEpochDay"
 val ScheduledBackupDirectoryUriKey = "scheduledBackupDirectoryUri"
 val ScheduledBackupDirectoryNameKey = "scheduledBackupDirectoryName"
 val ScheduledBackupOverwriteExistingKey = "scheduledBackupOverwriteExisting"
+val GoogleDriveSyncEnabledKey = "googleDriveSyncEnabled"
+val GoogleDriveSyncFrequencyKey = "googleDriveSyncFrequency"
+val GoogleDriveSyncCustomDateEpochDayKey = "googleDriveSyncCustomDateEpochDay"
+val GoogleDriveSyncRemoteFolderUriKey = "googleDriveSyncRemoteFolderUri"
+val GoogleDriveSyncRemoteFolderNameKey = "googleDriveSyncRemoteFolderName"
+val GoogleDriveSyncOverwriteExistingKey = "googleDriveSyncOverwriteExisting"
+val GoogleDriveSyncLastSyncEpochMsKey = "googleDriveSyncLastSyncEpochMs"
+val GoogleDriveSyncLastSyncFailedKey = "googleDriveSyncLastSyncFailed"
 
 enum class SongSortType {
     CREATE_DATE,
