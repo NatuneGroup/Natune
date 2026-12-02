@@ -172,7 +172,7 @@ fun ScheduledBackupSettings() {
     }
 }
 
-private fun formatDate(epochDay: Long): String =
+internal fun formatDate(epochDay: Long): String =
     LocalDate
         .ofEpochDay(epochDay)
         .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault()))
@@ -180,7 +180,7 @@ private fun formatDate(epochDay: Long): String =
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 @Suppress("FunctionName")
-private fun ScheduledBackupDatePicker(
+internal fun ScheduledBackupDatePicker(
     selectedEpochDay: Long?,
     onDateSelected: (Long) -> Unit,
     onDismiss: () -> Unit,

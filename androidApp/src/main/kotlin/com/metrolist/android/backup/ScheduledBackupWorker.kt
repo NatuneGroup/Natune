@@ -48,8 +48,6 @@ enum class ScheduledBackupFrequency {
 /** Saves backups to a folder the user chose. Each run schedules the next one, except on a custom date. */
 object ScheduledBackupScheduler {
     private const val WORK_NAME = "scheduled_auto_backup"
-    private const val BACKUP_HOUR = 2
-    private const val MINIMUM_DELAY_MS = 1_000L
 
     fun setEnabled(
         context: Context,
@@ -86,7 +84,7 @@ object ScheduledBackupScheduler {
                     uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                 )
-                directoryName(context, uri)
+                backupFolderName(context, uri)
             }
         Settings.shared.scheduledBackupDirectoryUri = uri.toString()
         Settings.shared.scheduledBackupDirectoryName = name
@@ -123,7 +121,7 @@ object ScheduledBackupScheduler {
                         .setRequiresStorageNotLow(true)
                         .build(),
                 ).setInitialDelay(
-                    Duration.between(ZonedDateTime.now(), runAt).toMillis().coerceAtLeast(MINIMUM_DELAY_MS),
+                    backupDelayMillis(runAt),
                     TimeUnit.MILLISECONDS,
                 ).build()
         WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, policy, request)
@@ -132,44 +130,10 @@ object ScheduledBackupScheduler {
     private fun nextRunAt(): ZonedDateTime? {
         val settings = Settings.shared
         if (!settings.scheduledBackupEnabled || settings.scheduledBackupDirectoryUri.isBlank()) return null
-        val now = ZonedDateTime.now()
-        val today = now.toLocalDate()
-        val date =
-            when (ScheduledBackupFrequency.fromSetting(settings.scheduledBackupFrequency)) {
-                ScheduledBackupFrequency.DAILY -> {
-                    today.plusDays(1)
-                }
-
-                ScheduledBackupFrequency.WEEKLY -> {
-                    today.plusWeeks(1)
-                }
-
-                ScheduledBackupFrequency.MONTHLY -> {
-                    today.plusMonths(1)
-                }
-
-                ScheduledBackupFrequency.CUSTOM -> {
-                    LocalDate.ofEpochDay(settings.scheduledBackupCustomDateEpochDay).takeUnless { it.isBefore(today) } ?: return null
-                }
-            }
-        return date.atTime(BACKUP_HOUR, 0).atZone(now.zone)
-    }
-
-    private fun directoryName(
-        context: Context,
-        uri: Uri,
-    ): String {
-        val documentId = DocumentsContract.getTreeDocumentId(uri)
-        return context.contentResolver
-            .query(
-                DocumentsContract.buildDocumentUriUsingTree(uri, documentId),
-                arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
-                null,
-                null,
-                null,
-            )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
-            ?.takeIf(String::isNotBlank)
-            ?: documentId.substringAfterLast(':').ifBlank { documentId }
+        return nextBackupRunAt(
+            ScheduledBackupFrequency.fromSetting(settings.scheduledBackupFrequency),
+            settings.scheduledBackupCustomDateEpochDay,
+        )
     }
 }
 
@@ -202,9 +166,9 @@ class ScheduledBackupWorker(
         overwrite: Boolean,
     ) {
         val appName = applicationContext.applicationInfo.loadLabel(applicationContext.packageManager)
-        val existing = if (overwrite) findDocument(directory, "$appName.zip") else null
+        val existing = if (overwrite) applicationContext.findBackupDocument(directory, "$appName.zip") else null
         val destination =
-            existing ?: createDocument(
+            existing ?: applicationContext.createBackupDocument(
                 directory,
                 if (overwrite) "$appName.zip" else "${appName}_${LocalDateTime.now().format(FILE_TIMESTAMP)}.zip",
             )
@@ -219,38 +183,79 @@ class ScheduledBackupWorker(
         }
     }
 
-    private fun createDocument(
-        directory: Uri,
-        name: String,
-    ): Uri =
-        DocumentsContract.createDocument(
-            applicationContext.contentResolver,
-            DocumentsContract.buildDocumentUriUsingTree(directory, DocumentsContract.getTreeDocumentId(directory)),
-            "application/zip",
-            name,
-        ) ?: error("Could not create the scheduled backup file")
-
-    private fun findDocument(
-        directory: Uri,
-        name: String,
-    ): Uri? =
-        applicationContext.contentResolver
-            .query(
-                DocumentsContract.buildChildDocumentsUriUsingTree(directory, DocumentsContract.getTreeDocumentId(directory)),
-                arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME),
-                null,
-                null,
-                null,
-            )?.use { cursor ->
-                while (cursor.moveToNext()) {
-                    if (cursor.getString(1) == name) {
-                        return@use DocumentsContract.buildDocumentUriUsingTree(directory, cursor.getString(0))
-                    }
-                }
-                null
-            }
-
     private companion object {
         val FILE_TIMESTAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
     }
 }
+
+/** The name of a folder picked with the system folder picker. */
+internal fun backupFolderName(
+    context: Context,
+    uri: Uri,
+): String {
+    val documentId = DocumentsContract.getTreeDocumentId(uri)
+    return context.contentResolver
+        .query(
+            DocumentsContract.buildDocumentUriUsingTree(uri, documentId),
+            arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+            null,
+            null,
+            null,
+        )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+        ?.takeIf(String::isNotBlank)
+        ?: documentId.substringAfterLast(':').ifBlank { documentId }
+}
+
+internal fun Context.createBackupDocument(
+    directory: Uri,
+    name: String,
+    mimeType: String = "application/zip",
+): Uri =
+    DocumentsContract.createDocument(
+        contentResolver,
+        DocumentsContract.buildDocumentUriUsingTree(directory, DocumentsContract.getTreeDocumentId(directory)),
+        mimeType,
+        name,
+    ) ?: error("Could not create the backup file")
+
+internal fun Context.findBackupDocument(
+    directory: Uri,
+    name: String,
+): Uri? =
+    contentResolver
+        .query(
+            DocumentsContract.buildChildDocumentsUriUsingTree(directory, DocumentsContract.getTreeDocumentId(directory)),
+            arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            while (cursor.moveToNext()) {
+                if (cursor.getString(1) == name) {
+                    return@use DocumentsContract.buildDocumentUriUsingTree(directory, cursor.getString(0))
+                }
+            }
+            null
+        }
+
+/** The next run for [frequency], at 2:00. Null when a custom date has passed. */
+internal fun nextBackupRunAt(
+    frequency: ScheduledBackupFrequency,
+    customEpochDay: Long,
+): ZonedDateTime? {
+    val now = ZonedDateTime.now()
+    val today = now.toLocalDate()
+    val date =
+        when (frequency) {
+            ScheduledBackupFrequency.DAILY -> today.plusDays(1)
+            ScheduledBackupFrequency.WEEKLY -> today.plusWeeks(1)
+            ScheduledBackupFrequency.MONTHLY -> today.plusMonths(1)
+            ScheduledBackupFrequency.CUSTOM -> LocalDate.ofEpochDay(customEpochDay).takeUnless { it.isBefore(today) } ?: return null
+        }
+    return date.atTime(BACKUP_HOUR, 0).atZone(now.zone)
+}
+
+private const val BACKUP_HOUR = 2
+
+/** Waits until [runAt], with at least a second's delay, so a backup never starts while it is being scheduled. */
+internal fun backupDelayMillis(runAt: ZonedDateTime): Long = Duration.between(ZonedDateTime.now(), runAt).toMillis().coerceAtLeast(1_000L)
