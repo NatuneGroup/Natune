@@ -111,6 +111,7 @@ import com.metrolist.shared.settings.defaultOpenTabRoot
 import com.metrolist.shared.settings.desktopDefaultOpenTab
 import com.metrolist.shared.ui.components.PlayerControlColors
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.natune.navigation.rememberNatuneBottomBarState
 import com.metrolist.shared.ui.navigation.AdaptiveFormFactor
 import com.metrolist.shared.ui.navigation.AdaptiveLayout
 import com.metrolist.shared.ui.navigation.AdaptiveNavigationItem
@@ -170,6 +171,16 @@ private fun DesktopNavigationScaffold(
     content: @Composable () -> Unit,
 ) {
     val isNavigationRail = !adaptiveLayout.navigationSuiteType.isNavigationBar
+    // A narrow window uses Natune's bottom bar like the phone. Its compact row needs the phone's mini player, so here the
+    // bar always stays full size.
+    val natuneBottomBar =
+        rememberNatuneBottomBarState(
+            enabled = !isNavigationRail,
+            tabsVisible = true,
+            compactAllowed = false,
+            hasEndButton = false,
+            pageKey = selectedNavId,
+        )
     val allItems =
         LibraryState.sidebarNavItems.mapNotNull { item ->
             if (item.id == NavigationId.LISTEN_TOGETHER && !Settings.shared.listenTogetherEnabled) return@mapNotNull null
@@ -196,6 +207,7 @@ private fun DesktopNavigationScaffold(
         layout = adaptiveLayout,
         items = allItems,
         selectedKey = selectedNavId,
+        bottomBar = natuneBottomBar,
         onSelect = { id ->
             val destination = screenForNavigationId(id) ?: return@AdaptiveNavigationScaffold
             val reselectLibrary =
@@ -261,7 +273,10 @@ private fun DesktopNavigationScaffold(
             LibraryState.saveSidebarNavItems(newList)
         },
     ) {
-        content()
+        // The bar is drawn over the page, and the desktop player sits below this scaffold.
+        Box(Modifier.fillMaxSize().padding(bottom = natuneBottomBar?.pageInset(0.dp, 0.dp, hasPlayer = false) ?: 0.dp)) {
+            content()
+        }
     }
 }
 
