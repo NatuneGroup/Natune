@@ -38,6 +38,7 @@ import com.metrolist.shared.backup.backupCategory
 import com.metrolist.shared.backup.checkpointBackupDatabase
 import com.metrolist.shared.backup.copyLegacyBackupTables
 import com.metrolist.shared.backup.isBackupFontEntry
+import com.metrolist.shared.backup.libraryBackupSettingKeys
 import com.metrolist.shared.backup.openBackupAccounts
 import com.metrolist.shared.backup.readBackupFont
 import com.metrolist.shared.backup.readBackupSettings
@@ -58,6 +59,7 @@ import com.metrolist.shared.db.getDatabaseBuilder
 import com.metrolist.shared.discord.DiscordTokenStore
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.settings.ArtistNameAliases
+import com.metrolist.shared.settings.PortableSetting
 import com.metrolist.shared.settings.PortableSettings
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.restoreDatabaseLikes
@@ -287,6 +289,7 @@ class BackupRestoreManager(
             runCatching {
                 val files = mutableMapOf<String, ByteArray>()
                 var hasDatabase = false
+                var hasWal = false
                 var entryCount = 0
                 var readBytes = 0L
                 context.contentResolver.openInputStream(uri)?.use { rawInput ->
@@ -295,17 +298,32 @@ class BackupRestoreManager(
                         while (entry != null) {
                             check(++entryCount <= BackupArchiveLimits.ENTRY_COUNT) { "Backup contains too many entries" }
                             when (entry.name) {
+                                // The same checks as a restore, so a backup offered here can be restored.
                                 BACKUP_DATABASE_ENTRY -> {
+                                    check(!hasDatabase) { "Backup contains duplicate database entries" }
                                     hasDatabase = true
                                     readBytes += zip.discard(BackupArchiveLimits.DATABASE_BYTES)
                                 }
 
-                                "$BACKUP_DATABASE_ENTRY-wal", "$BACKUP_DATABASE_ENTRY-shm" -> {
+                                "$BACKUP_DATABASE_ENTRY-wal" -> {
+                                    check(!hasWal) { "Backup contains duplicate WAL entries" }
+                                    hasWal = true
+                                    readBytes += zip.discard(BackupArchiveLimits.DATABASE_BYTES)
+                                }
+
+                                "$BACKUP_DATABASE_ENTRY-shm" -> {
                                     readBytes += zip.discard(BackupArchiveLimits.DATABASE_BYTES)
                                 }
 
                                 in inspectedEntries -> {
-                                    val bytes = zip.readLimited(BackupArchiveLimits.SETTINGS_BYTES)
+                                    check(entry.name !in files) { "Backup contains duplicate ${entry.name} entries" }
+                                    val limit =
+                                        if (entry.name == BACKUP_MANIFEST_ENTRY) {
+                                            BackupArchiveLimits.MANIFEST_BYTES
+                                        } else {
+                                            BackupArchiveLimits.SETTINGS_BYTES
+                                        }
+                                    val bytes = zip.readLimited(limit)
                                     readBytes += bytes.size
                                     files[entry.name] = bytes
                                 }
@@ -320,6 +338,7 @@ class BackupRestoreManager(
                         }
                     }
                 } ?: error("Could not open backup")
+                check(!hasWal || hasDatabase) { "Backup WAL has no database" }
                 val manifest =
                     files[BACKUP_MANIFEST_ENTRY]?.let { json.decodeFromString(BackupManifest.serializer(), it.decodeToString()) }
                 manifest?.requireSupportedFormat()
@@ -380,6 +399,7 @@ class BackupRestoreManager(
                     var foundDb = false
                     var foundSettings = false
                     var foundLegacySettings = false
+                    var foundWal = false
                     var natuneSettings: PortableSettings? = null
                     var accountVault: ByteArray? = null
                     val fonts = mutableMapOf<String, File>()
@@ -396,9 +416,14 @@ class BackupRestoreManager(
                                     BACKUP_DATABASE_ENTRY -> {
                                         check(!foundDb) { "Backup contains duplicate database entries" }
                                         foundDb = true
+                                        // A restore without the library only checks the database's size.
                                         extractedBytes +=
-                                            stagedDb.outputStream().buffered().use {
-                                                zip.copyTo(it, BackupArchiveLimits.DATABASE_BYTES)
+                                            if (selection.includes(BackupCategory.LIBRARY)) {
+                                                stagedDb.outputStream().buffered().use {
+                                                    zip.copyTo(it, BackupArchiveLimits.DATABASE_BYTES)
+                                                }
+                                            } else {
+                                                zip.discard(BackupArchiveLimits.DATABASE_BYTES)
                                             }
                                     }
 
@@ -450,10 +475,15 @@ class BackupRestoreManager(
                                     }
 
                                     "$BACKUP_DATABASE_ENTRY-wal" -> {
-                                        check(!stagedWal.exists()) { "Backup contains duplicate WAL entries" }
+                                        check(!foundWal) { "Backup contains duplicate WAL entries" }
+                                        foundWal = true
                                         extractedBytes +=
-                                            stagedWal.outputStream().buffered().use {
-                                                zip.copyTo(it, BackupArchiveLimits.DATABASE_BYTES)
+                                            if (selection.includes(BackupCategory.LIBRARY)) {
+                                                stagedWal.outputStream().buffered().use {
+                                                    zip.copyTo(it, BackupArchiveLimits.DATABASE_BYTES)
+                                                }
+                                            } else {
+                                                zip.discard(BackupArchiveLimits.DATABASE_BYTES)
                                             }
                                     }
 
@@ -485,7 +515,7 @@ class BackupRestoreManager(
                     if (!foundDb && !foundSettings && !foundLegacySettings && natuneSettings == null && aliasJson == null && !foundVault) {
                         error("Backup does not contain Metrolist data")
                     }
-                    check(!stagedWal.exists() || foundDb) { "Backup WAL has no database" }
+                    check(!foundWal || foundDb) { "Backup WAL has no database" }
                     manifest?.requireSupportedFormat()
 
                     restoreStage = RestoreStage.READING_SETTINGS
@@ -550,6 +580,9 @@ class BackupRestoreManager(
 
                     restoreStage = RestoreStage.INSTALLING_DATABASE
                     val font = backupFont?.takeIf { selection.includes(BackupCategory.SETTINGS) }
+                    check(selection == null || restoresDatabase || font != null || !restoredSettings?.entries.isNullOrEmpty()) {
+                        "Backup does not contain the selected data"
+                    }
                     // A backup restored on the same install can keep using the font file that is already there.
                     val hasFont = font != null && !font.alwaysSelected && AppFontManager.hasImportedFont(context, font.fileName)
                     // It is a new file, so the current font still works if the restore fails or is undone.
@@ -806,6 +839,15 @@ class BackupRestoreManager(
                     } else {
                         emptyList()
                     }
+                if (request.hasDatabase) {
+                    // Library settings left from the replaced library would describe songs it no longer has.
+                    val restoredKeys =
+                        request.settings
+                            ?.entries
+                            .orEmpty()
+                            .mapTo(mutableSetOf(), PortableSetting::key)
+                    Settings.shared.resetToDefaults(libraryBackupSettingKeys - restoredKeys)
+                }
                 if (request.settings == null) ArtistNameAliases.restore(emptyMap())
                 request.settings?.let(Settings.shared::importBackupSettings)
                 if (request.hasDatabase) {

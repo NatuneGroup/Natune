@@ -11,6 +11,9 @@ import com.metrolist.shared.constants.DownloadedCollectionSortKey
 import com.metrolist.shared.model.CollectionSort
 import com.metrolist.shared.model.LyricsProvider
 import com.metrolist.shared.model.SortDirection
+import com.metrolist.shared.settings.PortableSetting
+import com.metrolist.shared.settings.PortableSettings
+import com.metrolist.shared.settings.SettingType
 import com.russhwolf.settings.MapSettings
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -41,6 +44,8 @@ class LegacySettingsMigrationTest {
         assertEquals(NatunePlayerDesignStyle.LOOPER, settings.natunePlayerDesignStyle)
         assertEquals("SPOTIFY", settings.homeSource)
         assertEquals("local-test-session", settings.innerTubeCookie)
+        // Natune leaves update notifications off until they are turned on.
+        assertFalse(settings.updateNotifications)
         // Natune names the font file after the hash of its address.
         assertEquals(BackupFont("fonts/b34810c8.ttf", "Inter.ttf", alwaysSelected = true), readBackupFont(Json, json, manifest))
         val xml =
@@ -54,6 +59,42 @@ class LegacySettingsMigrationTest {
         assertEquals(NatunePlayerDesignStyle.V7, settings.natunePlayerDesignStyle)
         assertEquals(28.5f, settings.natuneLyricsFontSize)
         assertEquals("local-test-session", settings.innerTubeCookie)
+    }
+
+    @Test
+    fun navigationBarSettingsSavedBeforeThePortAreConverted() {
+        // Saved before the port: other names, the height in dp, the compact mode by position and settings now removed.
+        val old =
+            mapOf(
+                "natuneNavigationBarCompactBehavior" to 2,
+                "natuneNavigationBarHeight" to 72f,
+                "natuneNavigationBarShowLabels" to false,
+                "natuneNavigationBarIconSize" to 26f,
+                "mochyProfilePhotoUri" to "content://photo",
+            )
+        val backup =
+            PortableSettings(
+                entries =
+                    old.map { (key, value) ->
+                        val type =
+                            when (value) {
+                                is Int -> SettingType.INT
+                                is Float -> SettingType.FLOAT
+                                is Boolean -> SettingType.BOOLEAN
+                                else -> SettingType.STRING
+                            }
+                        PortableSetting(key, type, value.toString())
+                    } + PortableSetting("updateNotifications", SettingType.BOOLEAN, "false"),
+            )
+        val restored = Settings(MapSettings())
+        restored.importBackupSettings(restored.readBackupSettings(Json, Json.encodeToString(PortableSettings.serializer(), backup), null))
+        val upgraded = Settings(MapSettings(*old.toList().toTypedArray()))
+        for (settings in listOf(restored, upgraded)) {
+            assertEquals("ALWAYS_COMPACT", settings.natuneNavigationBarCompactBehavior)
+            assertEquals(1.125f, settings.natuneNavigationBarHeight)
+            assertTrue(settings.natuneHideNavigationBarLabels)
+        }
+        assertFalse(restored.updateNotifications)
     }
 
     @Test

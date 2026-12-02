@@ -65,6 +65,7 @@ object BackupAccountVault {
                 val iterations =
                     requireNotNull((root["iterations"] as? JsonPrimitive)?.intOrNull).also { require(it in 1..MAX_ITERATIONS) }
                 require(password.isNotEmpty() && root.text("format") == FORMAT)
+                require((root["version"] as? JsonPrimitive)?.intOrNull == VERSION)
                 val salt = Base64.decode(requireNotNull(root.text("salt")))
                 val nonce = Base64.decode(requireNotNull(root.text("nonce")))
                 val ciphertext = Base64.decode(requireNotNull(root.text("ciphertext")))

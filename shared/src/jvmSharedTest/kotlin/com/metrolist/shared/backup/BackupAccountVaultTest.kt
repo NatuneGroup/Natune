@@ -34,9 +34,10 @@ class BackupAccountVaultTest {
         assertFailsWith<BackupPasswordException> {
             settings.openBackupAccounts(natuneEnvelope.encodeToByteArray(), "wrong password")
         }
-        assertFailsWith<BackupPasswordException> {
-            val changed = natuneEnvelope.replace("\"iterations\":1000", "\"iterations\":1001")
-            settings.openBackupAccounts(changed.encodeToByteArray(), "fixture password")
+        for ((original, changed) in listOf("iterations\":1000" to "iterations\":1001", "version\":1" to "version\":2")) {
+            assertFailsWith<BackupPasswordException> {
+                settings.openBackupAccounts(natuneEnvelope.replace(original, changed).encodeToByteArray(), "fixture password")
+            }
         }
         val sealed = BackupAccountVault.seal(expected, "another password")
         assertEquals(expected, settings.openBackupAccounts(sealed, "another password"))

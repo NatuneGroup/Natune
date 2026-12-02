@@ -381,6 +381,7 @@ class Settings(
     private fun migrateInitialSettings() {
         migrateLegacySettings(settings)
         migrateAnimatedArtworkCacheSettings(settings)
+        settings.migrateOldNavigationSettings()
         settings.getFloatOrNull(SliderTrackThicknessDpKey)?.let { thickness ->
             if (thickness !in 2f..10f) settings.putFloat(SliderTrackThicknessDpKey, thickness.coerceIn(2f, 10f))
         }
@@ -1447,6 +1448,11 @@ class Settings(
             // A Natune settings-only export leaves the signed-in account and any uncopied settings alone.
             importSettings(normalized, nonPortableKeys, emptySet())
         }
+    }
+
+    /** Returns [keys] to their defaults. */
+    fun resetToDefaults(keys: Set<String>) {
+        importSettings(PortableSettings(entries = emptyList()), emptySet(), keys)
     }
 
     fun restoreBackupSettingsSnapshot(snapshot: PortableSettings) {

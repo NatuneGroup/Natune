@@ -112,10 +112,8 @@ internal fun OnboardingScreen(
     }
 
     val accounts = savedAccounts()
-    val permissions =
-        rememberOnboardingPermissions { permission, granted ->
-            if (permission == NOTIFICATIONS_PERMISSION) Settings.shared.updateNotifications = granted
-        }
+    // Natune's update notifications have their own switch, so allowing notifications does not turn them on.
+    val permissions = rememberOnboardingPermissions()
     NatuneOnboarding(
         pages = pages,
         pageIndex = pageIndex,
