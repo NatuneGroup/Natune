@@ -80,7 +80,7 @@ private fun SkiaImage.scaledTo(maxWidth: Int): SkiaImage {
     }
 }
 
-private data class ArtworkThemeData(
+internal data class ArtworkThemeData(
     val seedColor: Color,
 )
 
@@ -212,7 +212,7 @@ internal suspend fun updateArtworkTheme(
     UiState.artworkSeedColor = seedColor
 }
 
-private suspend fun loadArtworkTheme(
+internal suspend fun loadArtworkTheme(
     context: PlatformContext,
     url: String,
 ): ArtworkThemeData {
