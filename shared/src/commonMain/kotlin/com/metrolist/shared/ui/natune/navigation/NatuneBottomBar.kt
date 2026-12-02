@@ -104,7 +104,10 @@ class NatuneBottomBarState internal constructor(
     ): Dp =
         when {
             !tabsVisible -> {
-                systemInset + if (hasPlayer) playerHeight + playerSpacing else 0.dp
+                val player = if (hasPlayer) playerHeight + playerSpacing else 0.dp
+                // The compact buttons stay on the player's line when no song is loaded, so keep the page clear of them.
+                val controls = if (compact) compactCentre(playerHeight, playerSpacing) - systemInset + CompactControlSize / 2 else 0.dp
+                systemInset + maxOf(player, controls)
             }
 
             !hasPlayer -> {
