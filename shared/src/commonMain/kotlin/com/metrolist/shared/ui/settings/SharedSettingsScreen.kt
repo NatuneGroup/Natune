@@ -50,7 +50,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -102,7 +101,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.window.Popup
 import com.metrolist.shared.generated.resources.*
@@ -280,6 +278,7 @@ internal fun SharedSettingsRegistryScreen(
                     SettingsNavigationPane(
                         registry = registry,
                         selectedPageId = registry.pages.firstOrNull { it.id.name == pageStack.firstOrNull() }?.id ?: detailPageId,
+                        customPageIcons = host.customPageIcons,
                         bottomContentPadding = host.bottomContentPadding,
                         onPageSelected = { openPage(it) },
                         onSearchResultSelected = { pageId, itemId ->
@@ -293,7 +292,7 @@ internal fun SharedSettingsRegistryScreen(
                         modifier = Modifier.fillMaxSize().padding(end = 12.dp, bottom = 12.dp),
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().height(80.dp).padding(start = 32.dp, end = 8.dp),
+                            modifier = Modifier.fillMaxWidth().height(64.dp).padding(start = 32.dp, end = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (canNavigateBackFromSettings(pageStack, expanded = true)) {
@@ -308,11 +307,10 @@ internal fun SharedSettingsRegistryScreen(
                                 label = "desktopSettingsTitle",
                                 modifier = Modifier.weight(1f),
                             ) { pageId ->
+                                // The same title as the phone's settings header.
                                 Text(
                                     text = pageId?.let(registry::get)?.title.orEmpty(),
-                                    style = MaterialTheme.typography.headlineMediumEmphasized,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = (-0.02).em,
+                                    style = MaterialTheme.typography.titleLarge,
                                     maxLines = 1,
                                     modifier = Modifier.singleLineMarquee(),
                                 )
@@ -548,6 +546,7 @@ private fun CompactSettingsDetail(
 private fun SettingsNavigationPane(
     registry: SettingsUiRegistry,
     selectedPageId: SettingsPageId?,
+    customPageIcons: Map<SettingsPageId, @Composable (Color) -> Unit>,
     bottomContentPadding: Dp,
     onPageSelected: (SettingsPageId) -> Unit,
     onSearchResultSelected: (SettingsPageId, String?) -> Unit,
@@ -559,33 +558,33 @@ private fun SettingsNavigationPane(
         Spacer(Modifier.height(16.dp))
         if (query.isBlank()) {
             val navigationListState = rememberLazyListState()
+            // The settings home's groups and rows, with the page shown beside them selected.
             DragScrollableColumn(
                 state = navigationListState,
                 modifier = Modifier.fillMaxSize().desktopArrowScroll(navigationListState),
                 contentPadding = PaddingValues(bottom = bottomContentPadding),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 registry.rootGroups.filter { it.pages.isNotEmpty() }.forEach { group ->
                     item(group.title) {
-                        Text(
-                            text = group.title,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = (-0.01).em,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp),
-                        )
-                    }
-                    items(group.pages.size, key = { group.pages[it].name }) { index ->
-                        val pageId = group.pages[index]
-                        registry[pageId]?.let { page ->
-                            NavigationPaneItem(
-                                page = page,
-                                selected = pageId == selectedPageId,
-                                first = index == 0,
-                                last = index == group.pages.lastIndex,
-                                onClick = { onPageSelected(pageId) },
-                            )
+                        Column(Modifier.fillMaxWidth()) {
+                            NatuneSettingsSectionLabel(text = group.title, modifier = Modifier.padding(bottom = 6.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(NatuneRowGap)) {
+                                group.pages.forEachIndexed { index, pageId ->
+                                    registry[pageId]?.let { page ->
+                                        NatuneSettingsPageRow(
+                                            title = page.title,
+                                            subtitle = page.subtitle,
+                                            icon = page.icon,
+                                            customIcon = customPageIcons[pageId],
+                                            first = index == 0,
+                                            last = index == group.pages.lastIndex,
+                                            onClick = { onPageSelected(pageId) },
+                                            selected = pageId == selectedPageId,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -1408,57 +1407,6 @@ private fun SettingsItemRow(
                     onSettingValueChanged()
                 },
             )
-        }
-    }
-}
-
-@Composable
-private fun NavigationPaneItem(
-    page: SettingsPageRegistration,
-    selected: Boolean,
-    first: Boolean,
-    last: Boolean,
-    onClick: () -> Unit,
-) {
-    val background by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-        label = "settingsNavigationItem",
-    )
-    val shape = connectedShape(first, last, outer = 20.dp, inner = 5.dp)
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .clip(shape)
-                .background(background)
-                .border(0.75.dp, MaterialTheme.colorScheme.settingsRowOutlineColor(), shape)
-                .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = page.icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-        Spacer(Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                page.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            )
-            page.subtitle?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
 }

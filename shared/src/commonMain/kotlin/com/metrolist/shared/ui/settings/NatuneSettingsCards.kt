@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -143,7 +145,7 @@ internal fun NatuneRowIcon(
     }
 }
 
-/** One page on the settings home. */
+/** One page on the settings home. In the wide layout's page list, [selected] marks the page shown beside it. */
 @Composable
 internal fun NatuneSettingsPageRow(
     title: String,
@@ -153,6 +155,7 @@ internal fun NatuneSettingsPageRow(
     first: Boolean,
     last: Boolean,
     onClick: () -> Unit,
+    selected: Boolean? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val colors = MaterialTheme.colorScheme
@@ -161,10 +164,21 @@ internal fun NatuneSettingsPageRow(
             Modifier
                 .fillMaxWidth()
                 .natunePressScale(interactionSource)
-                .natuneGlass(first, last, colors)
+                .natuneGlass(first, last, colors, if (selected == true) colors.secondaryContainer else colors.natuneGlassColor)
                 .focusOutline(natuneRowShape(first, last))
-                .clickable(interactionSource = interactionSource, indication = natuneRowIndication(), onClick = onClick)
-                .heightIn(min = NatuneRowMinHeight)
+                .then(
+                    if (selected == null) {
+                        Modifier.clickable(interactionSource = interactionSource, indication = natuneRowIndication(), onClick = onClick)
+                    } else {
+                        Modifier.selectable(
+                            selected = selected,
+                            interactionSource = interactionSource,
+                            indication = natuneRowIndication(),
+                            role = Role.Tab,
+                            onClick = onClick,
+                        )
+                    },
+                ).heightIn(min = NatuneRowMinHeight)
                 .padding(NatuneRowPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
