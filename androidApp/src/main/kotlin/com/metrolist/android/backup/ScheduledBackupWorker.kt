@@ -208,14 +208,15 @@ class ScheduledBackupWorker(
                 directory,
                 if (overwrite) "$appName.zip" else "${appName}_${LocalDateTime.now().format(FILE_TIMESTAMP)}.zip",
             )
-        val result =
+        try {
             BackupRestoreManager(applicationContext, GlobalContext.get().get<MusicDatabase>())
                 .backup(destination, setOf(BackupCategory.LIBRARY, BackupCategory.SETTINGS), accountPassword = null)
-        if (result.isFailure && existing == null) {
-            // Otherwise every retry would leave an unfinished backup behind.
-            runCatching { DocumentsContract.deleteDocument(applicationContext.contentResolver, destination) }
+                .getOrThrow()
+        } catch (error: Throwable) {
+            // Also when cancelled, or every retry would leave an unfinished backup behind.
+            if (existing == null) runCatching { DocumentsContract.deleteDocument(applicationContext.contentResolver, destination) }
+            throw error
         }
-        result.getOrThrow()
     }
 
     private fun createDocument(

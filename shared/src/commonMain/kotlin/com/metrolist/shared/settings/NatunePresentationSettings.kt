@@ -1,5 +1,12 @@
 package com.metrolist.shared.settings
 
+import com.metrolist.shared.constants.NatuneHideNavigationBarLabelsKey
+import com.metrolist.shared.constants.NatuneNavigationBarCompactBehaviorKey
+import com.metrolist.shared.constants.NatuneNavigationBarCornerRadiusKey
+import com.metrolist.shared.constants.NatuneNavigationBarHeightKey
+import com.metrolist.shared.constants.NatuneNavigationBarWidthKey
+import com.russhwolf.settings.Settings as KmpSettings
+
 /**
  * Decodes a stored enum name strictly by exact name, falling back to [defaultValue].
  */
@@ -381,4 +388,100 @@ fun Settings.currentNatuneInterfaceStyle(): NatuneInterfaceStyle {
         surfaces.none { it } -> NatuneInterfaceStyle.MATERIAL_EXPRESSIVE
         else -> NatuneInterfaceStyle.CUSTOM
     }
+}
+
+// Saved by this app before its navigation bars used Natune's settings: other names, the height in dp around a 64 dp
+// default and the compact mode stored by position. The icon size and the Mochy settings have no replacement.
+private const val OLD_COMPACT_BEHAVIOR_KEY = "natuneNavigationBarCompactBehavior"
+private const val OLD_HEIGHT_KEY = "natuneNavigationBarHeight"
+private const val OLD_WIDTH_KEY = "natuneNavigationBarWidth"
+private const val OLD_CORNER_RADIUS_KEY = "natuneNavigationBarCornerRadius"
+private const val OLD_SHOW_LABELS_KEY = "natuneNavigationBarShowLabels"
+private const val OLD_DEFAULT_HEIGHT_DP = 64f
+private val droppedOldSettingKeys =
+    setOf("natuneNavigationBarIconSize", "mochyModulesCatalogUrl", "mochyModulesStateJson", "mochyProfilePhotoUri")
+private val oldNavigationSettingKeys =
+    setOf(OLD_COMPACT_BEHAVIOR_KEY, OLD_HEIGHT_KEY, OLD_WIDTH_KEY, OLD_CORNER_RADIUS_KEY, OLD_SHOW_LABELS_KEY) +
+        droppedOldSettingKeys
+
+/** The current setting for an old one, or null when it has no replacement or is damaged. */
+private fun currentNavigationSetting(
+    key: String,
+    value: Any,
+): PortableSetting? {
+    val number = (value as? Float)?.takeIf(Float::isFinite)
+    return when (key) {
+        OLD_COMPACT_BEHAVIOR_KEY -> {
+            (value as? Int)
+                ?.let(NatuneNavigationBarCompactBehavior.entries::getOrNull)
+                ?.let { PortableSetting(NatuneNavigationBarCompactBehaviorKey, SettingType.STRING, it.name) }
+        }
+
+        OLD_HEIGHT_KEY -> {
+            number?.let {
+                PortableSetting(
+                    NatuneNavigationBarHeightKey,
+                    SettingType.FLOAT,
+                    (it / OLD_DEFAULT_HEIGHT_DP).coerceIn(0.8f, 1.4f).toString(),
+                )
+            }
+        }
+
+        OLD_WIDTH_KEY -> {
+            number?.let { PortableSetting(NatuneNavigationBarWidthKey, SettingType.FLOAT, it.coerceIn(0.5f, 1f).toString()) }
+        }
+
+        OLD_CORNER_RADIUS_KEY -> {
+            number?.let { PortableSetting(NatuneNavigationBarCornerRadiusKey, SettingType.FLOAT, it.coerceIn(0f, 48f).toString()) }
+        }
+
+        OLD_SHOW_LABELS_KEY -> {
+            (value as? Boolean)?.let { PortableSetting(NatuneHideNavigationBarLabelsKey, SettingType.BOOLEAN, (!it).toString()) }
+        }
+
+        else -> {
+            null
+        }
+    }
+}
+
+private fun PortableSetting.typedValue(): Any? =
+    when (type) {
+        SettingType.STRING -> value
+        SettingType.BOOLEAN -> value.toBooleanStrictOrNull()
+        SettingType.INT -> value.toIntOrNull()
+        SettingType.LONG -> value.toLongOrNull()
+        SettingType.FLOAT -> value.toFloatOrNull()
+    }
+
+/** Converts navigation bar settings from a backup made before the port. A current setting in the same backup wins. */
+internal fun PortableSettings.withCurrentNavigationSettings(): PortableSettings {
+    if (entries.none { it.key in oldNavigationSettingKeys }) return this
+    val kept = entries.filterNot { it.key in oldNavigationSettingKeys }
+    val keys = kept.mapTo(mutableSetOf(), PortableSetting::key)
+    val converted =
+        entries
+            .mapNotNull { entry -> entry.typedValue()?.let { currentNavigationSetting(entry.key, it) } }
+            .filter { it.key !in keys }
+    return copy(entries = kept + converted)
+}
+
+/** The same conversion for an install upgraded from before the port. */
+internal fun KmpSettings.migrateOldNavigationSettings() {
+    val stored = oldNavigationSettingKeys.filterTo(mutableSetOf(), ::hasKey)
+    if (stored.isEmpty()) return
+    val converted =
+        stored.mapNotNull { key ->
+            val value =
+                runCatching {
+                    when (key) {
+                        OLD_COMPACT_BEHAVIOR_KEY -> getIntOrNull(key)
+                        OLD_SHOW_LABELS_KEY -> getBooleanOrNull(key)
+                        in droppedOldSettingKeys -> null
+                        else -> getFloatOrNull(key)
+                    }
+                }.getOrNull()
+            value?.let { currentNavigationSetting(key, it) }?.takeUnless { hasKey(it.key) }
+        }
+    applyBatch(converted, stored)
 }

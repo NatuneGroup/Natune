@@ -1,6 +1,17 @@
 package com.metrolist.shared.backup
 
 import com.metrolist.shared.constants.ArtistNameAliasesJsonKey
+import com.metrolist.shared.constants.DatabaseLikesRecoveryVersionKey
+import com.metrolist.shared.constants.DeletedPlaylistIdsJsonKey
+import com.metrolist.shared.constants.LastLibraryRefreshAccountKey
+import com.metrolist.shared.constants.LastLibraryRefreshEpochKey
+import com.metrolist.shared.constants.LastRemoteLibraryItemKeysJsonKey
+import com.metrolist.shared.constants.LikedSongsCustomOrdersJsonKey
+import com.metrolist.shared.constants.LikedSongsOrderAccountKey
+import com.metrolist.shared.constants.LikedSongsOrderCustomizedKey
+import com.metrolist.shared.constants.LikedSongsRecencyJsonKey
+import com.metrolist.shared.constants.PendingRemoteLibraryRemovalKeysJsonKey
+import com.metrolist.shared.constants.PendingSongVotesJsonKey
 import com.metrolist.shared.settings.PortableSetting
 import com.metrolist.shared.settings.PortableSettings
 import com.metrolist.shared.settings.secureSettingsKeys
@@ -32,13 +43,36 @@ private val youTubeSignInKeys =
         "accountThumbnail",
     )
 
+/**
+ * Settings that describe the library: likes and their order, votes not yet sent, blocked songs and artists, and what
+ * the last library sync saw. They are restored with the library they describe.
+ */
+val libraryBackupSettingKeys: Set<String> =
+    setOf(
+        LIKED_SONGS_SETTING_KEY,
+        "likedSongIds",
+        "dislikedSongIds",
+        LikedSongsRecencyJsonKey,
+        LikedSongsOrderCustomizedKey,
+        LikedSongsOrderAccountKey,
+        LikedSongsCustomOrdersJsonKey,
+        PendingSongVotesJsonKey,
+        DatabaseLikesRecoveryVersionKey,
+        "blockedSongIds",
+        "blockedSongsJson",
+        "blockedArtistIds",
+        "blockedArtistsJson",
+        LastLibraryRefreshEpochKey,
+        LastLibraryRefreshAccountKey,
+        LastRemoteLibraryItemKeysJsonKey,
+        PendingRemoteLibraryRemovalKeysJsonKey,
+        DeletedPlaylistIdsJsonKey,
+    )
+
 fun PortableSetting.backupCategory(): BackupCategory =
     when (key) {
-        // Likes are stored as a setting but belong to the library.
-        LIKED_SONGS_SETTING_KEY -> BackupCategory.LIBRARY
-
+        in libraryBackupSettingKeys -> BackupCategory.LIBRARY
         in secureSettingsKeys -> BackupCategory.ACCOUNT
-
         else -> BackupCategory.SETTINGS
     }
 

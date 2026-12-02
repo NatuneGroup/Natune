@@ -6,6 +6,7 @@ import com.metrolist.shared.settings.PortableSettings
 import com.metrolist.shared.settings.SettingType
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.secureSettingsKeys
+import com.metrolist.shared.settings.withCurrentNavigationSettings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -24,7 +25,7 @@ import kotlinx.serialization.json.putJsonArray
 const val NATUNE_SETTINGS_XML_ENTRY = "settings.xml"
 
 fun Settings.readNatuneSettingsXml(text: String): PortableSettings =
-    portableSettingsFromLegacy(natuneXmlValues(text) - secureSettingsKeys)
+    portableSettingsFromLegacy(natuneXmlValues(text).withNatuneUpdateDefault() - secureSettingsKeys)
         .copy(includesAccountData = false)
         .also(::validatePortableSettings)
 
@@ -88,12 +89,19 @@ fun Settings.readBackupSettings(
     manifest: BackupManifest?,
 ): PortableSettings {
     if (manifest?.format != "natune.android.backup") {
-        return json.decodeFromString(PortableSettings.serializer(), text).also(::validatePortableSettings)
+        return json
+            .decodeFromString(PortableSettings.serializer(), text)
+            .withCurrentNavigationSettings()
+            .also(::validatePortableSettings)
     }
     manifest.requireSupportedFormat()
-    val values = natuneSettingValues(json, text) - secureSettingsKeys
+    val values = natuneSettingValues(json, text).withNatuneUpdateDefault() - secureSettingsKeys
     return portableSettingsFromLegacy(values).copy(includesAccountData = false).also(::validatePortableSettings)
 }
+
+// Natune leaves update notifications off until they are turned on, while this app starts with them on.
+private fun Map<String, Any>.withNatuneUpdateDefault(): Map<String, Any> =
+    if ("enableUpdateNotification" in this) this else this + ("enableUpdateNotification" to false)
 
 /** Null when the value does not match its kind. Natune stores floats and doubles as raw bits. */
 private fun natuneSettingValue(row: JsonObject): Any? {
