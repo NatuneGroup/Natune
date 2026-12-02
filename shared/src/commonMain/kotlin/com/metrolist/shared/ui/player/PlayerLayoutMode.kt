@@ -3,12 +3,12 @@ package com.metrolist.shared.ui.player
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-internal enum class PlayerLayoutMode {
+enum class PlayerLayoutMode {
     PORTRAIT,
     LANDSCAPE,
 }
 
-internal fun playerLayoutMode(
+fun playerLayoutMode(
     width: Dp,
     height: Dp,
 ): PlayerLayoutMode =

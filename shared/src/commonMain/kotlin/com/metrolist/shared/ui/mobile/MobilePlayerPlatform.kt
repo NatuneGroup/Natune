@@ -66,8 +66,9 @@ import com.metrolist.shared.youtube.playback.PlaybackResource
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
+/** The player's platform hooks shared by iOS and desktop. */
 @OptIn(ExperimentalMaterial3Api::class)
-internal class MobilePlayerPlatform(
+class MobilePlayerPlatform(
     private val database: MusicDatabase,
     private val onDownloadSongs: (List<SongItem>) -> Unit,
     private val onRemoveDownloads: (List<String>) -> Unit,
