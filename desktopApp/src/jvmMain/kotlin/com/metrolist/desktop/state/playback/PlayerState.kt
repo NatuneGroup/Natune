@@ -4469,6 +4469,14 @@ object PlayerState {
         return true
     }
 
+    /** Loads the current song again from the same position, so a source picked in Play from is used now. */
+    fun reloadCurrentSource() {
+        val track = currentTrack ?: return
+        if (track.id.startsWith("local_") || castManager.state.value.isConnected || deviceConnect.isFollowing) return
+        pendingResumePosition = track.id to currentMediaPositionMs()
+        playTrackInternal(track, emptyList(), startPaused = !isPlaying)
+    }
+
     private fun cancelCrossfadeForManualAction() = transitions.cancel()
 
     fun seekRelative(deltaMs: Long) {
