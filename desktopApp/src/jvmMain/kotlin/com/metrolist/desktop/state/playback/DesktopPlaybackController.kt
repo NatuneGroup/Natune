@@ -231,6 +231,8 @@ class DesktopPlaybackController(
         }
     }
 
+    override fun reloadCurrentSource() = PlayerState.reloadCurrentSource()
+
     override fun startCastDiscovery() = PlayerState.startCastDiscovery()
 
     override fun stopCastDiscovery() = PlayerState.stopCastDiscovery()
