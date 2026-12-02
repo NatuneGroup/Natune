@@ -949,6 +949,8 @@ val testServerWithoutReflection =
         filter {
             reflectionFreeTestSuites.forEach(::includeTestsMatching)
         }
+        // A failure here has been intermittent, so print the assertion message and stack to show which check failed.
+        testLogging.exceptionFormat = TestExceptionFormat.FULL
     }
 tasks.named("desktopTest") { dependsOn(testServerWithoutReflection) }
 
