@@ -1,0 +1,8 @@
+{"fn":"normalizationBoostPcm16","args":[-32768,1.0000001192092896]}
+{"fn":"normalizationBoostPcm16","args":[32767,1.0000001192092896]}
+{"fn":"normalizationBoostPcm16","args":[14745,2.0]}
+{"fn":"normalizationBoostPcm16","args":[14746,2.0]}
+{"fn":"normalizationBoostPcm16","args":[-14745,2.0]}
+{"fn":"normalizationBoostPcm16","args":[-14746,2.0]}
+{"fn":"normalizationBoostPcm16","args":[-32768,8.0]}
+{"fn":"normalizationBoostPcm16","args":[32767,8.0]}

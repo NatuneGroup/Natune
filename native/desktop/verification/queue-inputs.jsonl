@@ -1,0 +1,12 @@
+{"fn":"finiteQueueNext","args":[0,1,0,true]}
+{"fn":"finiteQueueNext","args":[0,1,1,true]}
+{"fn":"finiteQueueNext","args":[0,1,2,true]}
+{"fn":"finiteQueueNext","args":[0,1,2,false]}
+{"fn":"finiteQueueNext","args":[0,2,2,true]}
+{"fn":"finiteQueueNext","args":[0,2,2,false]}
+{"fn":"finiteQueueNext","args":[3,4,1,false]}
+{"fn":"finiteQueuePrevious","args":[0,2,1,0]}
+{"fn":"finiteQueuePrevious","args":[0,1,1,0]}
+{"fn":"finiteQueuePrevious","args":[1,2,0,2999]}
+{"fn":"finiteQueuePrevious","args":[1,2,0,3000]}
+{"fn":"finiteQueuePrevious","args":[1,2,0,3001]}

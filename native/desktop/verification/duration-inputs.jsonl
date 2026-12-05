@@ -1,0 +1,12 @@
+{"fn":"formatDuration","args":[999,false]}
+{"fn":"formatDuration","args":[59000,true]}
+{"fn":"formatDuration","args":[60000,true]}
+{"fn":"formatDuration","args":[3599999,false]}
+{"fn":"formatDuration","args":[3600000,false]}
+{"fn":"formatDuration","args":[3600000,true]}
+{"fn":"formatDuration","args":[36000000,true]}
+{"fn":"formatDuration","args":[-1,true]}
+{"fn":"formatQueueDuration","args":[null]}
+{"fn":"formatQueueDuration","args":[0]}
+{"fn":"formatQueueDuration","args":[1]}
+{"fn":"formatQueueDuration","args":[3600000]}
