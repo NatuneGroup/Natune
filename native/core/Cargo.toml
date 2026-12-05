@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/natune-lyrics", "crates/natune-ffi", "crates/natune-settings"]
+members = ["crates/natune-lyrics", "crates/natune-ffi", "crates/natune-settings", "crates/natune-desktop"]
 resolver = "2"
 
 [workspace.package]
