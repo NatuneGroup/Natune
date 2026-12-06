@@ -170,6 +170,7 @@ import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.settings.getAutomotivePinnedPlaylists
 import com.metrolist.shared.source.PlaybackSources
+import com.metrolist.shared.source.canUseExternalSources
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.PodcastLibrary
 import com.metrolist.shared.state.PodcastPlaybackProgress
@@ -2232,10 +2233,29 @@ class MusicService :
             )
             return
         }
-        val connected = PlaybackNetworkStateStore.current.connected
-        val corruptSavedAudio = dropCorruptAudio(videoId, player.currentPlaybackResource.value, failure.cause)
-        // Without a connection nothing can replace a corrupt file, so the queue moves on instead of waiting.
-        val canRecover = PlaybackRecoveryPolicy.canRecover(failure) && (connected || !corruptSavedAudio)
+        val failedSource = player.currentPlaybackResource.value?.sourceStream
+        if (failedSource != null && failure.isMediaSourceFailure && failure.category != PlaybackFailureCategory.RENDERER &&
+            PlaybackNetworkStateStore.current.connected &&
+            player.queueState.value.let {
+                it.entries
+                    .getOrNull(it.currentIndex)
+                    ?.song
+                    ?.id == videoId
+            }
+        ) {
+            PlaybackSources.reject(videoId, failedSource.source)
+            if (player.reloadCurrentSong(failure.playbackPositionMs, resumePlayback = player.wantsPlayback)) return
+        }
+        if (isCorruptCachedAudioFailure(player.currentPlaybackResource.value, failure.cause)) {
+            val removed = audioCacheManager.removeCorruptCache(videoId)
+            PlaybackEventLog.warn(
+                PlaybackEventKind.RECOVERY,
+                "Android cached audio could not be parsed.",
+                videoId = videoId,
+                details = mapOf("cacheRemoved" to removed.toString()),
+                error = failure.cause,
+            )
+        }
         transitions.cancelAndroidCrossfade()
         transitions.cancelNextTrackPreload()
         if (!canRecover) {
@@ -2854,7 +2874,7 @@ class MusicService :
                     if (failedSource != null) {
                         // Another source's stream would not start: skip that source for this song and try the next.
                         PlaybackSources.reject(playbackSong.id, failedSource.source)
-                        val next = fetchPlaybackResource(playbackSong, wantVideo = false)
+                        val next = resolveWithinBudget(video = false)
                         playbackFailure = next.failure ?: currentFailure
                         errorReason = next.errorReason
                         resource = next.resource ?: break
@@ -3911,7 +3931,7 @@ class MusicService :
 
     /** Plays the current song again from where it is, so a changed "Play from" source takes effect now. */
     fun reloadCurrentSource() {
-        player.reloadCurrentSong(resumePlayback = player.isPlaying.value)
+        player.reloadCurrentSong(resumePlayback = player.wantsPlayback)
     }
 
     fun changeMusicVideoResolution(quality: MusicVideoQuality) = videoMode.changeMusicVideoResolution(quality)
@@ -3957,26 +3977,30 @@ class MusicService :
     ): PlaybackFetchResult =
         withContext(Dispatchers.IO) {
             val connected = PlaybackNetworkStateStore.current.connected
+            val hints = song.toAndroidContentHints(wantVideo = wantVideo)
+            val useSources =
+                song.canUseExternalSources && allowExternalSources && !wantVideo && hints.playbackClientOverrideId == null &&
+                    !castManager.state.value.isConnected && !AndroidDeviceConnect.manager.remote.isActive &&
+                    AndroidListenTogetherManager.currentManager?.hasActiveOrPendingRoom != true
+            val preferPin = useSources && PlaybackSources.hasActiveExternalPin(song)
             // Video mode stays on across songs, but a plain song has no video of its own, so its saved file wins.
             val skipSavedAudio = wantVideo && connected && (song.isVideoSong || song.isPodcast)
-            cachedAudioResource(skipSavedAudio) { audioCacheManager.getCachedPlaybackResource(song, readSpanProbe = readSpanProbe) }
-                ?.let { return@withContext PlaybackFetchResult(resource = it) }
-            if (
-                Settings.shared.devtoolsPlaybackClient == PlaybackClientCatalog.AUTOMATIC_ID ||
-                Settings.shared.devtoolsPlaybackClient == PlaybackClientCatalog.SABR_FIRST_ID
-            ) {
-                val sessionFingerprint = GlobalYouTube.innerTube.sessionSnapshot().playbackSessionIdentityFingerprint()
-                cachedAudioResource(skipSavedAudio) {
-                    audioCacheManager.getSessionPreCachedResource(song, playbackAudioQuality(), sessionFingerprint)
-                }?.let { return@withContext PlaybackFetchResult(resource = it) }
+            if (!preferPin) {
+                cachedAudioResource(skipSavedAudio) { audioCacheManager.getCachedPlaybackResource(song) }
+                    ?.let { return@withContext PlaybackFetchResult(resource = it) }
             }
             if (!connected && !song.isLocal && !song.id.startsWith("local_")) return@withContext PlaybackFetchResult()
-            val hints = song.toAndroidContentHints(wantVideo = wantVideo)
-            if (allowExternalSources && !wantVideo && hints.playbackClientOverrideId == null &&
-                !castManager.state.value.isConnected && !AndroidDeviceConnect.manager.remote.isActive &&
-                AndroidListenTogetherManager.currentManager?.hasActiveOrPendingRoom != true
-            ) {
+            if (useSources) {
                 PlaybackSources.resolve(song, supportsDash = false)?.let { return@withContext PlaybackFetchResult(resource = it) }
+                if (preferPin) {
+                    audioCacheManager.getCachedPlaybackResource(song)?.let { return@withContext PlaybackFetchResult(resource = it) }
+                }
+                PlaybackSources.youTubeFallbackFailure(song.id)?.let {
+                    return@withContext PlaybackFetchResult(
+                        errorReason = getString(it.playbackErrorResource(Settings.shared.innerTubeCookie.isNotBlank())),
+                        failure = it,
+                    )
+                }
             }
             Timber.tag(MUSIC_VIDEO_TAG).d(
                 "resource resolve start videoId=%s wantVideo=%s songIsVideo=%s quality=%s maxVideoHeight=%s",

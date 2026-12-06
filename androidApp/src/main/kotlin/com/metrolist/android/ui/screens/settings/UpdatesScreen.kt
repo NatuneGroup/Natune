@@ -352,7 +352,7 @@ fun UpdatesScreen(
                 items =
                     releases.map { release ->
                         SettingsSubScreenItem(
-                            title = release.version,
+                            title = release.displayVersion,
                             description =
                                 release.publishedAt?.let { publishedAt ->
                                     val rawDate = publishedAt.substringBefore('T')
@@ -778,7 +778,7 @@ fun UpdateDetailsScreen(
                     )
                 } else {
                     UpdateInfo(
-                        version = release.version,
+                        version = release.displayVersion,
                         versionLabel = stringResource(if (crashRecovery) Res.string.crash_updates_version else Res.string.updates_version),
                         details =
                             listOf(

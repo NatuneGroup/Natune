@@ -182,12 +182,11 @@ class CrashActivity : ComponentActivity() {
                         }
                     }
                     LaunchedEffect(Unit) {
-                        val _ =
-                            AppUpdateManager.check(
-                                this@CrashActivity,
-                                crashRecovery = true,
-                                preserveInstallError = true,
-                            )
+                        AppUpdateManager.check(
+                            this@CrashActivity,
+                            crashRecovery = true,
+                            preserveInstallError = true,
+                        )
                     }
                     val closeLogs = { if (intent.action == CrashHandler.ACTION_LOGS) finish() else showLogs = false }
                     if (showLogs) {

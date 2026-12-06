@@ -102,7 +102,9 @@ private object DesktopPlayerPlatformServices : PlayerPlatformServices {
     }
 
     // Desktop has no share sheet, so sharing copies the text.
-    override fun shareText(text: String) = AppState.copyToClipboard(text)
+    override fun shareText(text: String) {
+        AppState.copyToClipboard(text)
+    }
 
     override fun copyText(text: String) = AppState.copyToClipboard(text)
 

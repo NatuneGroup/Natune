@@ -55,6 +55,8 @@ data class PlaybackResource(
     val videoHeaders: Map<String, String>? = null,
     val videoClientName: String? = null,
     val videoProfileId: String? = null,
+    /** Set when another source served this song instead of YouTube, so a load failure can fall back. */
+    val sourceStream: DirectStream? = null,
 ) {
     val networkUrl: String?
         get() =

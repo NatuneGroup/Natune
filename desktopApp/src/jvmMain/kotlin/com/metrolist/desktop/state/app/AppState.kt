@@ -129,7 +129,7 @@ object AppState {
             Settings.shared.lastNotifiedUpdateVersion = release.updateKey
             val result =
                 snackbarHostState.showSnackbar(
-                    message = getString(Res.string.updates_available_title, release.version),
+                    message = getString(Res.string.updates_available_title, release.displayVersion),
                     actionLabel = getString(Res.string.updates_title),
                     withDismissAction = true,
                     duration = SnackbarDuration.Long,

@@ -46,6 +46,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -195,6 +196,7 @@ import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.generated.resources.now_playing
 import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.play
+import com.metrolist.shared.generated.resources.play_from
 import com.metrolist.shared.generated.resources.playback_reconnecting
 import com.metrolist.shared.generated.resources.previous
 import com.metrolist.shared.generated.resources.queue
@@ -207,7 +209,6 @@ import com.metrolist.shared.generated.resources.show_canvas
 import com.metrolist.shared.generated.resources.sleep_timer
 import com.metrolist.shared.generated.resources.small_album_art
 import com.metrolist.shared.generated.resources.song
-import com.metrolist.shared.generated.resources.source
 import com.metrolist.shared.generated.resources.switch_to_audio
 import com.metrolist.shared.generated.resources.switch_to_video
 import com.metrolist.shared.generated.resources.unknown
@@ -344,153 +345,55 @@ private const val ARTWORK_HANDOFF_SETTLE_FRAMES = 3
 /** Gap between adjacent artwork panes during a swipe. */
 private val ARTWORK_SWIPE_PANE_SPACING = 32.dp
 
-@Stable
-internal class FullscreenArtworkSwipeState {
-    var offsetFraction by mutableFloatStateOf(0f)
-    var holdSide by mutableIntStateOf(0)
-    var leftUrl by mutableStateOf<String?>(null)
-    var rightUrl by mutableStateOf<String?>(null)
-
-    fun reset() {
-        offsetFraction = 0f
-        holdSide = 0
-        leftUrl = null
-        rightUrl = null
-    }
-}
-
 @Composable
-private fun FullscreenSwipePreviewArtwork(url: String) {
-    Box(Modifier.fillMaxSize()) {
-        AsyncImage(
-            url = url,
-            contentDescription = null,
-            contentScale = PlayerArtworkCrop,
-            modifier = Modifier.fillMaxSize(),
+private fun Modifier.natuneArtworkSwipe(
+    enabled: Boolean,
+    sensitivity: Float,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+): Modifier {
+    if (!enabled) return this
+    val currentOnPrevious by rememberUpdatedState(onPrevious)
+    val currentOnNext by rememberUpdatedState(onNext)
+    var totalDrag by remember { mutableFloatStateOf(0f) }
+    var dragging by remember { mutableStateOf(false) }
+    val offset =
+        animateFloatAsState(
+            targetValue = totalDrag,
+            animationSpec =
+                if (dragging) {
+                    snap()
+                } else {
+                    spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
+                },
+            label = "artworkSwipe",
         )
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.35f),
-                        0.2f to Color.Black.copy(alpha = 0.08f),
-                        0.55f to Color.Black.copy(alpha = 0.25f),
-                        0.78f to Color.Black.copy(alpha = 0.65f),
-                        1f to Color.Black.copy(alpha = 0.82f),
-                    ),
-                ),
-        )
-    }
+    return graphicsLayer { translationX = offset.value }
+        .pointerInput(sensitivity) {
+            detectHorizontalDragGestures(
+                onDragStart = { dragging = true },
+                onHorizontalDrag = { change, dragAmount ->
+                    change.consume()
+                    totalDrag += dragAmount
+                },
+                onDragEnd = {
+                    val threshold = artworkSwipeThresholdPx(size.width.toFloat(), sensitivity)
+                    when {
+                        totalDrag >= threshold -> currentOnPrevious()
+                        totalDrag <= -threshold -> currentOnNext()
+                    }
+                    dragging = false
+                    totalDrag = 0f
+                },
+                onDragCancel = {
+                    dragging = false
+                    totalDrag = 0f
+                },
+            )
+        }
 }
 
-/** Share of the width the soft edge between the two covers spreads over. */
-private const val FULLSCREEN_SWIPE_FEATHER = 0.63f
-
-/**
- * Reveals the neighboring cover through a soft horizontal gradient that follows the finger, so the two covers blend
- * instead of meeting at a hard edge. [fromLeft] is the side the neighbor comes from and [reveal] is 0..1.
- */
-private fun Modifier.fullscreenSwipeReveal(
-    fromLeft: Boolean,
-    reveal: () -> Float,
-): Modifier =
-    graphicsLayer {
-        val t = reveal().coerceIn(0f, 1f)
-        compositingStrategy = if (t > 0f && t < 1f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
-    }.drawWithCache {
-        val feather = (size.width * FULLSCREEN_SWIPE_FEATHER).coerceAtLeast(1f)
-        val brush =
-            if (fromLeft) {
-                Brush.horizontalGradient(
-                    listOf(Color.Black, Color.Transparent),
-                    startX = -feather / 2f,
-                    endX = feather / 2f,
-                )
-            } else {
-                Brush.horizontalGradient(
-                    listOf(Color.Transparent, Color.Black),
-                    startX = -feather / 2f,
-                    endX = feather / 2f,
-                )
-            }
-        onDrawWithContent {
-            val t = reveal().coerceIn(0f, 1f)
-            if (t <= 0f) return@onDrawWithContent
-            drawContent()
-            if (t >= 1f) return@onDrawWithContent
-            // The edge starts and ends fully outside the screen so the cover is fully hidden at 0 and fully shown at 1.
-            val travel = -feather / 2f + t * (size.width + feather)
-            val edge = if (fromLeft) travel else size.width - travel
-            translate(left = edge) {
-                drawRect(
-                    brush = brush,
-                    topLeft = Offset(-edge, 0f),
-                    size = size,
-                    blendMode = BlendMode.DstIn,
-                )
-            }
-        }
-    }
-
-@Composable
-private fun FullscreenSwipeAdjacentOverlay(
-    state: FullscreenArtworkSwipeState,
-    previewContent: @Composable (url: String) -> Unit,
-) {
-    state.leftUrl?.let { url ->
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .zIndex(if (state.holdSide == -1) 1f else 0f)
-                    .graphicsLayer {
-                        val held = state.holdSide == -1
-                        alpha = if (held || state.offsetFraction > 0f) 1f else 0f
-                    }.fullscreenSwipeReveal(fromLeft = true) {
-                        if (state.holdSide == -1) 1f else state.offsetFraction
-                    },
-        ) {
-            previewContent(url)
-        }
-    }
-    state.rightUrl?.let { url ->
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .zIndex(if (state.holdSide == 1) 1f else 0f)
-                    .graphicsLayer {
-                        val held = state.holdSide == 1
-                        alpha = if (held || state.offsetFraction < 0f) 1f else 0f
-                    }.fullscreenSwipeReveal(fromLeft = false) {
-                        if (state.holdSide == 1) 1f else -state.offsetFraction
-                    },
-        ) {
-            previewContent(url)
-        }
-    }
-}
-
-/** Lets the modifiers after this one receive touches in the margins beside the element, without changing its layout. */
-internal fun Modifier.widenTouchArea(
-    start: Dp,
-    end: Dp,
-): Modifier =
-    layout { measurable, constraints ->
-        val startPx = start.roundToPx()
-        val extra = startPx + end.roundToPx()
-        val placeable = measurable.measure(constraints.offset(horizontal = extra))
-        val width = (placeable.width - extra).coerceAtLeast(0)
-        layout(width, placeable.height) { placeable.placeRelative(-startPx, 0) }
-    }
-
-/**
- * Shows neighboring artwork during swipes, respecting RTL and optional landscape padding.
- *
- * [startTouchMargin] and [endTouchMargin] are the empty space beside the artwork where a swipe may also start, so one
- * from the screen edge is not lost in the player's padding.
- */
+/** Shows neighboring artwork during swipes, respecting RTL and optional landscape padding. */
 @Composable
 internal fun ArtworkSwipeBox(
     enabled: Boolean,
@@ -1300,7 +1203,7 @@ fun PlayerScreen(
 
     var showPlayerMenu by remember { mutableStateOf(false) }
     var showSongDetails by remember { mutableStateOf(false) }
-    var showSourceDialog by remember { mutableStateOf(false) }
+    var showSourceDialog by remember(currentSong?.id) { mutableStateOf(false) }
     var showSleepTimerDialog by remember { mutableStateOf(false) }
     var showLyricsMenu by remember { mutableStateOf(false) }
     var showLyricsOffsetEditor by rememberSaveable(currentSong?.id) { mutableStateOf(false) }
@@ -3825,7 +3728,7 @@ fun PlayerScreen(
                             },
                             modifier = Modifier.fillMaxSize(),
                             artworkSwipeModifier =
-                                Modifier.artworkSwipe(
+                                Modifier.natuneArtworkSwipe(
                                     enabled = artworkSwipeEnabled,
                                     sensitivity = Settings.shared.swipeSensitivity,
                                     onPrevious = { viewModel.previous() },
@@ -3847,6 +3750,11 @@ fun PlayerScreen(
                         )
                     }
 
+                    val sourceSong =
+                        currentSong?.toSongItem()?.takeIf {
+                            it.canUseExternalSources && !isListenTogetherGuest && !castState.isConnected &&
+                                !isVideoModeActive && !isVideoModeResolving && playerConnection != null
+                        }
                     PopupVisibility(visible = showPlayerMenu) {
                         platform.PlayerMenu(
                             viewModel = viewModel,
@@ -3861,10 +3769,10 @@ fun PlayerScreen(
                             extraActions =
                                 landscapeMenuActions +
                                     listOfNotNull(
-                                        currentSong?.takeIf { it.toSongItem().canUseExternalSources }?.let {
+                                        sourceSong?.let {
                                             PlayerMenuAction(
                                                 icon = MetrolistIcons.Outlined.Tune,
-                                                title = stringResource(Res.string.source),
+                                                title = stringResource(Res.string.play_from),
                                                 onClick = {
                                                     showPlayerMenu = false
                                                     showSourceDialog = true
@@ -3875,10 +3783,9 @@ fun PlayerScreen(
                         )
                     }
 
-                    val sourceSong = currentSong
                     if (showSourceDialog && sourceSong != null) {
                         PlayFromSourceDialog(
-                            song = sourceSong.toSongItem(),
+                            song = sourceSong,
                             onDismiss = { showSourceDialog = false },
                             onReloadCurrent = { playerConnection?.reloadCurrentSource() },
                             onPlaySong = { picked -> playerConnection?.startRadio(picked) },

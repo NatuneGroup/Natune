@@ -6,8 +6,11 @@
 
 package com.metrolist.shared.ui.settings
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Indication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -59,6 +62,7 @@ import com.metrolist.shared.ui.components.singleLineMarquee
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.natune.kit.scaleAwareSpring
 import com.metrolist.shared.ui.theme.rememberReducedMotion
+import com.metrolist.shared.ui.utils.segmentedGroupShape
 import kotlin.math.absoluteValue
 
 internal val NatuneRowGap = 1.5.dp
@@ -71,6 +75,26 @@ private const val PRESSED_SCALE = 0.96f
 
 internal val ColorScheme.natuneGlassColor: Color
     get() = if (isDark) onSurface.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.65f)
+
+@Composable
+internal fun natuneCardColor(
+    interactionSource: InteractionSource,
+    selected: Boolean = false,
+): Color {
+    val pressed by interactionSource.collectIsPressedAsState()
+    val colors = MaterialTheme.colorScheme
+    val color by animateColorAsState(
+        targetValue =
+            when {
+                pressed -> colors.surfaceContainerHighest
+                selected -> colors.secondaryContainer
+                else -> colors.natuneGlassColor
+            },
+        animationSpec = if (rememberReducedMotion()) snap() else tween(120),
+        label = "settingsCard",
+    )
+    return color
+}
 
 internal fun natuneRowShape(
     first: Boolean,
@@ -86,8 +110,8 @@ internal fun Modifier.natuneGlass(
     last: Boolean,
     colors: ColorScheme,
     container: Color = colors.natuneGlassColor,
+    shape: Shape = natuneRowShape(first, last),
 ): Modifier {
-    val shape = natuneRowShape(first, last)
     val stroke =
         Brush.verticalGradient(
             listOf(
@@ -158,14 +182,17 @@ internal fun NatuneSettingsPageRow(
     selected: Boolean? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val reduceMotion = rememberReducedMotion()
+    val shape = segmentedGroupShape(first, last, pressed && !reduceMotion)
     val colors = MaterialTheme.colorScheme
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .natunePressScale(interactionSource)
-                .natuneGlass(first, last, colors, if (selected == true) colors.secondaryContainer else colors.natuneGlassColor)
-                .focusOutline(natuneRowShape(first, last))
+                .natuneGlass(first, last, colors, natuneCardColor(interactionSource, selected == true), shape)
+                .focusOutline(shape)
                 .then(
                     if (selected == null) {
                         Modifier.clickable(interactionSource = interactionSource, indication = natuneRowIndication(), onClick = onClick)

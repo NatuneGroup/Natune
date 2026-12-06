@@ -24,7 +24,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,7 +58,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -98,12 +96,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -128,11 +124,7 @@ import com.metrolist.desktop.deviceconnect.DesktopDeviceConnect
 import com.metrolist.desktop.spotifyimport.desktopSpotifyHomeLogin
 import com.metrolist.desktop.state.app.UiState
 import com.metrolist.desktop.state.auth.AuthState
-import com.metrolist.desktop.state.content.ArtistState
-import com.metrolist.desktop.state.content.BrowseState
 import com.metrolist.desktop.state.content.LibraryState
-import com.metrolist.desktop.state.content.PlaylistAlbumState
-import com.metrolist.desktop.state.content.PodcastState
 import com.metrolist.desktop.state.content.SearchState
 import com.metrolist.desktop.state.playback.ListenTogetherState
 import com.metrolist.desktop.state.playback.LyricsState
@@ -145,7 +137,6 @@ import com.metrolist.desktop.ui.layouts.LayoutUtils
 import com.metrolist.desktop.utils.WindowDragHandle
 import com.metrolist.desktop.window.DesktopWindowScope
 import com.metrolist.desktop.window.asComposeWindowScope
-import com.metrolist.desktop.window.jna.structure.isWindows10OrLater
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.cd_account_menu
 import com.metrolist.shared.generated.resources.cd_devtools
@@ -155,7 +146,6 @@ import com.metrolist.shared.generated.resources.completed_downloads
 import com.metrolist.shared.generated.resources.device_connect_title
 import com.metrolist.shared.generated.resources.dismiss
 import com.metrolist.shared.generated.resources.download_error_generic
-import com.metrolist.shared.generated.resources.downloading
 import com.metrolist.shared.generated.resources.downloading_count
 import com.metrolist.shared.generated.resources.downloads
 import com.metrolist.shared.generated.resources.errors
@@ -189,15 +179,16 @@ import com.metrolist.shared.generated.resources.search_placeholder
 import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.generated.resources.stop_downloading
 import com.metrolist.shared.model.RepeatMode
-import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.playlistimport.PlaylistImportProgressIndicator
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.ui.components.PlayerControlColors
 import com.metrolist.shared.ui.components.playbackMarquee
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.natune.home.HomeSourceToggleButton
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.LocalNavigator
+import com.metrolist.shared.ui.navigation.Screen
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.dimmed
 import com.metrolist.shared.ui.theme.spatialMotion
@@ -233,10 +224,6 @@ fun DesktopWindowScope.CustomTitleBar(
 
     val isMacOS = OsUtil.isMac
 
-    val navItems: @Composable () -> Unit = {
-        if (LocalNavigator.current.state.currentRoute == Screen.Home) HomeSourceToggleButton(desktopSpotifyHomeLogin)
-        TopBarRefreshButton(onRefresh)
-    }
     val titlebarContent: @Composable () -> Unit = {
         TitleBarLayout(
             background = colorScheme.surfaceContainer,
@@ -250,6 +237,7 @@ fun DesktopWindowScope.CustomTitleBar(
                     onBack = onBack,
                     onForward = onForward,
                 )
+                if (LocalNavigator.current.state.currentRoute == Screen.Home) HomeSourceToggleButton(desktopSpotifyHomeLogin)
                 DevtoolsButton(colorScheme)
             },
             center = {
@@ -314,11 +302,6 @@ fun DesktopWindowScope.TopBarWithPlayer(
     val swapControls = PlayerState.swapPlayerControls
     val isListenTogetherGuest = ListenTogetherState.isListenTogetherGuest()
     val isMacOS = OsUtil.isMac
-    var showAccountPanel by remember { mutableStateOf(false) }
-    val navItems: @Composable () -> Unit = {
-        if (LocalNavigator.current.state.currentRoute == Screen.Home) HomeSourceToggleButton(desktopSpotifyHomeLogin)
-        TopBarRefreshButton(onRefresh)
-    }
     val backInteractionSource = remember { MutableInteractionSource() }
     val nextInteractionSource = remember { MutableInteractionSource() }
     val playPauseInteractionSource = remember { MutableInteractionSource() }
@@ -348,6 +331,7 @@ fun DesktopWindowScope.TopBarWithPlayer(
                     onBack = onBack,
                     onForward = onForward,
                 )
+                if (LocalNavigator.current.state.currentRoute == Screen.Home) HomeSourceToggleButton(desktopSpotifyHomeLogin)
                 DevtoolsButton(colorScheme)
                 if (showSearchInTopBar) {
                     IconButton(

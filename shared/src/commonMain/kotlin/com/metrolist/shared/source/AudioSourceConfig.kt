@@ -16,11 +16,15 @@ object AudioSourceConfig {
         listOf(
             AudioSourceType.TIDAL,
             AudioSourceType.QOBUZ,
+            AudioSourceType.QOBUZ_BACKUP,
             AudioSourceType.DEEZER,
             AudioSourceType.APPLE,
+            AudioSourceType.AMAZON,
             AudioSourceType.JIOSAAVN,
             AudioSourceType.QQ,
             AudioSourceType.SPOTIFY,
+            AudioSourceType.MONOCHROME,
+            AudioSourceType.MODULES,
             AudioSourceType.YOUTUBE,
         )
 
@@ -65,7 +69,7 @@ data class PlaybackSourceSnapshot(
 object PlaybackSourceChain {
     /** The enabled sources in priority order, cut at YouTube. Empty when only YouTube is enabled. */
     fun baseChain(snapshot: PlaybackSourceSnapshot): List<AudioSourceType> =
-        snapshot.order.takeWhile { it != AudioSourceType.YOUTUBE }.filter { it in snapshot.enabled }
+        snapshot.order.filter { it in snapshot.enabled }.takeWhile { it != AudioSourceType.YOUTUBE }
 
     /**
      * The chain one resolution attempts: the per-song pin when it applies, otherwise [baseChain]. A pin whose source has

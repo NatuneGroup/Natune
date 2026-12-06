@@ -26,6 +26,7 @@ import com.metrolist.shared.backup.BACKUP_MANIFEST_ENTRY
 import com.metrolist.shared.backup.BACKUP_SETTINGS_ENTRY
 import com.metrolist.shared.backup.BackupAccountVault
 import com.metrolist.shared.backup.BackupArchiveLimits
+import com.metrolist.shared.backup.BackupDatabaseInfo
 import com.metrolist.shared.backup.BackupCategory
 import com.metrolist.shared.backup.BackupContents
 import com.metrolist.shared.backup.BackupFont
@@ -45,9 +46,18 @@ import com.metrolist.shared.backup.readLegacySettings
 import com.metrolist.shared.backup.readLimited
 import com.metrolist.shared.backup.requireBackupSize
 import com.metrolist.shared.backup.requireSupportedFormat
+import com.metrolist.shared.backup.verifyRestoredDatabaseOpens
+import com.metrolist.shared.backup.inspectBackup
+import com.metrolist.shared.backup.isBackupFontEntry
+import com.metrolist.shared.backup.libraryBackupSettingKeys
+import com.metrolist.shared.backup.openBackupAccounts
+import com.metrolist.shared.backup.readBackupFont
+import com.metrolist.shared.backup.readBackupSettings
+import com.metrolist.shared.backup.readNatuneSettingsXml
+import com.metrolist.shared.backup.readNatuneXmlBackupFont
 import com.metrolist.shared.backup.selectRestoredSettings
-import com.metrolist.shared.backup.shouldConvertRestoredDatabase
-import com.metrolist.shared.backup.validateAndMigrateBackupDatabase
+import com.metrolist.shared.backup.skippedBackupEntryLimit
+import com.metrolist.shared.backup.withAndroidFont
 import com.metrolist.shared.backup.withLegacyArtistNameAliases
 import com.metrolist.shared.backup.withoutAccounts
 import com.metrolist.shared.db.DATABASE_VERSION
@@ -187,7 +197,7 @@ class BackupRestoreManager(
             }
         }
 
-    /** Saves a backup to [destination]. Without [categories], it holds everything, as automatic backups do. */
+    /** Automatic backups include the library and settings, without sign-ins. */
     suspend fun backup(
         destination: File,
         categories: Set<BackupCategory>? = null,
@@ -229,7 +239,7 @@ class BackupRestoreManager(
                     val archive = File(staging, "backup.zip")
                     snapshot?.let { createDatabaseSnapshot(File(databasePath), it) }
                     val exported = Settings.shared.exportBackupSettings()
-                    val settings = if (selection == null) exported else exported.withoutAccounts(selection.categories)
+                    val settings = exported.withoutAccounts(selection?.categories)
                     ZipOutputStream(archive.outputStream().buffered()).use { zip ->
                         zip.putNextEntry(ZipEntry(BACKUP_MANIFEST_ENTRY))
                         zip.write(
@@ -257,7 +267,7 @@ class BackupRestoreManager(
                                 ?.let { AppFontManager.importedFontFile(context, it) }
                         if (font != null) {
                             zip.putNextEntry(ZipEntry(BACKUP_FONT_PREFIX + font.name))
-                            font.inputStream().buffered().use { it.copyTo(zip, BackupArchiveLimits.FONT_BYTES) }
+                            font.inputStream().buffered().use { it.copyLimited(zip, BackupArchiveLimits.FONT_BYTES) }
                             zip.closeEntry()
                         }
                         if (selection != null && BackupCategory.ACCOUNT in selection.categories) {
@@ -268,7 +278,7 @@ class BackupRestoreManager(
                         }
                         if (snapshot != null) {
                             zip.putNextEntry(ZipEntry(BACKUP_DATABASE_ENTRY))
-                            snapshot.inputStream().buffered().use { it.copyTo(zip, BackupArchiveLimits.DATABASE_BYTES) }
+                            snapshot.inputStream().buffered().use { it.copyLimited(zip, BackupArchiveLimits.DATABASE_BYTES) }
                             zip.closeEntry()
                         }
                     }
@@ -348,7 +358,7 @@ class BackupRestoreManager(
                                         extractedBytes +=
                                             if (selection.includes(BackupCategory.LIBRARY)) {
                                                 stagedDb.outputStream().buffered().use {
-                                                    zip.copyTo(it, BackupArchiveLimits.DATABASE_BYTES)
+                                                    zip.copyLimited(it, BackupArchiveLimits.DATABASE_BYTES)
                                                 }
                                             } else {
                                                 zip.discard(BackupArchiveLimits.DATABASE_BYTES)
@@ -399,7 +409,10 @@ class BackupRestoreManager(
                                         check(manifest == null) { "Backup contains duplicate manifests" }
                                         val bytes = zip.readLimited(BackupArchiveLimits.MANIFEST_BYTES)
                                         extractedBytes += bytes.size
-                                        manifest = json.decodeFromString(BackupManifest.serializer(), bytes.decodeToString())
+                                        manifest =
+                                            json
+                                                .decodeFromString(BackupManifest.serializer(), bytes.decodeToString())
+                                                .also { it.requireSupportedFormat() }
                                     }
 
                                     "$BACKUP_DATABASE_ENTRY-wal" -> {
@@ -408,7 +421,7 @@ class BackupRestoreManager(
                                         extractedBytes +=
                                             if (selection.includes(BackupCategory.LIBRARY)) {
                                                 stagedWal.outputStream().buffered().use {
-                                                    zip.copyTo(it, BackupArchiveLimits.DATABASE_BYTES)
+                                                    zip.copyLimited(it, BackupArchiveLimits.DATABASE_BYTES)
                                                 }
                                             } else {
                                                 zip.discard(BackupArchiveLimits.DATABASE_BYTES)
@@ -426,7 +439,7 @@ class BackupRestoreManager(
                                             if (isNewFont && selection.includes(BackupCategory.SETTINGS)) {
                                                 val font = File(stagedFonts.apply { mkdirs() }, fonts.size.toString())
                                                 fonts[entry.name] = font
-                                                font.outputStream().buffered().use { zip.copyTo(it, limit) }
+                                                font.outputStream().buffered().use { zip.copyLimited(it, limit) }
                                             } else {
                                                 zip.discard(limit)
                                             }
@@ -444,7 +457,6 @@ class BackupRestoreManager(
                         error("Backup does not contain Metrolist data")
                     }
                     check(!foundWal || foundDb) { "Backup WAL has no database" }
-                    manifest?.requireSupportedFormat()
 
                     restoreStage = RestoreStage.READING_SETTINGS
                     var restoredSettings =
@@ -566,36 +578,6 @@ class BackupRestoreManager(
         readDatabaseVersion(destination)
     }
 
-    private fun java.io.InputStream.copyTo(
-        output: java.io.OutputStream,
-        maxBytes: Long,
-    ): Long {
-        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-        var total = 0L
-        while (true) {
-            val read = read(buffer)
-            if (read < 0) break
-            total += read
-            check(total <= maxBytes) { "Backup entry is too large" }
-            output.write(buffer, 0, read)
-        }
-        return total
-    }
-
-    private fun java.io.InputStream.readLimited(maxBytes: Long): ByteArray =
-        java.io.ByteArrayOutputStream().use { output ->
-            copyTo(output, maxBytes)
-            output.toByteArray()
-        }
-
-    private fun java.io.InputStream.discard(maxBytes: Long): Long =
-        copyTo(
-            object : java.io.OutputStream() {
-                override fun write(value: Int) = Unit
-            },
-            maxBytes,
-        )
-
     private suspend fun readLegacySettings(bytes: ByteArray): PortableSettings {
         val directory = File(context.cacheDir, "inspect-backup-${UUID.randomUUID()}")
         check(directory.mkdir()) { "Could not create backup directory" }
@@ -603,21 +585,6 @@ class BackupRestoreManager(
             readLegacySettings(File(directory, LEGACY_SETTINGS_ENTRY).apply { writeBytes(bytes) })
         } finally {
             directory.deleteRecursively()
-        }
-    }
-
-    private suspend fun readLegacySettings(file: File): PortableSettings {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        return try {
-            val store = PreferenceDataStoreFactory.create(scope = scope) { file }
-            val values =
-                store.data
-                    .first()
-                    .asMap()
-                    .mapKeys { it.key.name }
-            Settings.shared.portableSettingsFromLegacy(values).also(Settings.shared::validatePortableSettings)
-        } finally {
-            scope.cancel()
         }
     }
 
@@ -629,7 +596,10 @@ class BackupRestoreManager(
         val converted = File(context.cacheDir, "converted-$BACKUP_DATABASE_ENTRY")
         try {
             createDatabaseSnapshot(current, converted)
-            AndroidSQLiteDriver().open(converted.path).use { copyLegacyBackupTables(it, legacy.absolutePath, legacyVersion) }
+            AndroidSQLiteDriver().open(converted.path).use {
+                copyLegacyBackupTables(it, legacy.absolutePath, legacyVersion)
+                checkpointBackupDatabase(it)
+            }
             check(readDatabaseVersion(converted) == DATABASE_VERSION) { "Legacy database conversion failed" }
             converted.copyTo(legacy, overwrite = true)
         } finally {
@@ -750,23 +720,7 @@ class BackupRestoreManager(
     )
 
     companion object {
-        private fun verifyRestoredDatabaseOpens(context: Context): List<SongItem> {
-            val restored = getDatabaseBuilder(context).build()
-            return try {
-                runBlocking {
-                    restored.dao().eventCount().first()
-                    restored
-                        .dao()
-                        .likedSongsByCreateDateAsc()
-                        .first()
-                        .map { it.toSongItem() }
-                }
-            } finally {
-                restored.close()
-            }
-        }
-
-        private val json = Json { ignoreUnknownKeys = true }
+        private val json by lazy { Json { ignoreUnknownKeys = true } }
 
         private fun pendingRestore(context: Context) = PendingRestore(File(context.noBackupFilesDir, "pending-restore"))
 

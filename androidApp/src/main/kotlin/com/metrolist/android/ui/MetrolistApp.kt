@@ -696,7 +696,7 @@ fun MetrolistApp(
         PopupContent(updatePrompt) { release ->
             AlertDialog(
                 onDismissRequest = { updatePrompt = null },
-                title = { Text(stringResource(Res.string.updates_available_title, release.version)) },
+                title = { Text(stringResource(Res.string.updates_available_title, release.displayVersion)) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(stringResource(Res.string.updates_available_message))
@@ -1680,7 +1680,10 @@ fun MetrolistApp(
                                                         emptyList()
                                                     }
                                                 val topBarActions: @Composable RowScope.() -> Unit = {
-                                                    if (displayedTopBarRoute in setOf(Screen.Home, Screen.Library) &&
+                                                    if (navigationState.currentRoute == Screen.Home) {
+                                                        HomeSourceToggleButton(androidSpotifyHomeLogin)
+                                                    }
+                                                    if (navigationState.topLevelRoute in setOf(Screen.Home, Screen.Library) &&
                                                         Screen.History !in railScreens
                                                     ) {
                                                         TopBarIconButton(
@@ -2522,7 +2525,7 @@ sealed class IncomingDestination {
 }
 
 fun Intent.toIncomingDestination(): IncomingDestination? {
-    if (action == MainActivity.ACTION_OPEN_WIDGET_TARGET) {
+    if (action == MainActivity.ACTION_OPEN_WIDGET_TARGET || action == "com.metrolist.music.action.OPEN_WIDGET_TARGET") {
         return widgetTargetDestination()
     }
 
@@ -2555,7 +2558,7 @@ fun Intent.toIncomingDestination(): IncomingDestination? {
             IncomingDestination.Search(null)
         }
 
-        MainActivity.ACTION_LIBRARY -> {
+        MainActivity.ACTION_LIBRARY, "com.metrolist.music.action.LIBRARY" -> {
             IncomingDestination.Library
         }
 
@@ -2563,30 +2566,22 @@ fun Intent.toIncomingDestination(): IncomingDestination? {
             IncomingDestination.PlaylistImport(getStringExtra(MainActivity.EXTRA_IMPORT_RESULT_MESSAGE))
         }
 
-        MainActivity.ACTION_DOWNLOADS -> {
+        MainActivity.ACTION_DOWNLOADS, "com.metrolist.music.action.DOWNLOADS" -> {
             IncomingDestination.Downloads
         }
 
-        MainActivity.ACTION_DOWNLOADS_CANCEL_ALL -> {
-            IncomingDestination.CancelAllDownloads
-        }
-
-        MainActivity.ACTION_LISTEN_TOGETHER -> {
+        MainActivity.ACTION_LISTEN_TOGETHER, "com.metrolist.music.action.LISTEN_TOGETHER" -> {
             IncomingDestination.ListenTogetherRoom
         }
 
-        MainActivity.ACTION_UPDATES -> {
-            if (BuildConfig.UPDATER_ENABLED) {
-                IncomingDestination.Updates(
-                    installError = getStringExtra(MainActivity.EXTRA_UPDATE_INSTALL_ERROR),
-                    attemptToken = getStringExtra(MainActivity.EXTRA_UPDATE_INSTALL_ATTEMPT),
-                )
-            } else {
-                null
-            }
+        MainActivity.ACTION_UPDATES, "com.metrolist.music.action.UPDATES" -> {
+            IncomingDestination.Updates(
+                installError = getStringExtra(MainActivity.EXTRA_UPDATE_INSTALL_ERROR),
+                attemptToken = getStringExtra(MainActivity.EXTRA_UPDATE_INSTALL_ATTEMPT),
+            )
         }
 
-        MainActivity.ACTION_LOGIN -> {
+        MainActivity.ACTION_LOGIN, "com.metrolist.music.action.LOGIN" -> {
             IncomingDestination.Login
         }
 
@@ -2594,15 +2589,15 @@ fun Intent.toIncomingDestination(): IncomingDestination? {
             IncomingDestination.Settings
         }
 
-        MainActivity.ACTION_BACKUP_RESTORE -> {
+        MainActivity.ACTION_BACKUP_RESTORE, "com.metrolist.music.action.BACKUP_RESTORE" -> {
             IncomingDestination.BackupRestore
         }
 
-        MainActivity.ACTION_RECOGNITION -> {
+        MainActivity.ACTION_RECOGNITION, "com.metrolist.music.action.RECOGNITION" -> {
             IncomingDestination.Recognition
         }
 
-        MainActivity.ACTION_LASTFM -> {
+        MainActivity.ACTION_LASTFM, "com.metrolist.music.action.LASTFM" -> {
             IncomingDestination.LastFm
         }
 

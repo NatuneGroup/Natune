@@ -8,11 +8,19 @@
 
 package com.metrolist.shared.source
 
+import com.metrolist.innertubex.extraction.StreamResolveException
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.isLive
 import com.metrolist.shared.model.isPodcast
 import com.metrolist.shared.model.isVideoSong
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.source.providers.AmazonSource
+import com.metrolist.shared.source.providers.AppleMusicSource
+import com.metrolist.shared.source.providers.DeezerSource
+import com.metrolist.shared.source.providers.QobuzBackupSource
+import com.metrolist.shared.source.providers.QobuzSource
+import com.metrolist.shared.source.providers.QqMusicSource
+import com.metrolist.shared.source.providers.TidalSource
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import com.metrolist.shared.youtube.playback.PlaybackResource
@@ -23,6 +31,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 private const val TAG = "PlaybackSources"
 
@@ -41,6 +52,9 @@ fun SongItem.toSourceTrackRequest(pinnedTrackId: String? = null): SourceTrackReq
     )
 
 object PlaybackSources {
+    private const val RESOLUTION_BUDGET_MS = 16_000L
+    private const val AUTOMATIC_SOURCE_BUDGET_MS = 8_000L
+    private const val SEARCH_BUDGET_MS = 10_000L
     private val providers = MutableStateFlow<Map<AudioSourceType, PlaybackSourceProvider>>(emptyMap())
 
     /** Sources a stream failed to load from, per song, for this run of the app. They are skipped until restart. */
@@ -49,7 +63,15 @@ object PlaybackSources {
     val registered: StateFlow<Map<AudioSourceType, PlaybackSourceProvider>> = providers.asStateFlow()
 
     init {
+        register(TidalSource())
+        register(QobuzSource())
+        register(QobuzBackupSource())
+        register(DeezerSource())
+        register(AppleMusicSource())
+        register(AmazonSource())
         register(JioSaavnSource())
+        register(QqMusicSource())
+        register(MonochromeSource())
     }
 
     fun register(provider: PlaybackSourceProvider) {
@@ -66,11 +88,15 @@ object PlaybackSources {
         when (type) {
             AudioSourceType.TIDAL -> settings.tidalEnabled
             AudioSourceType.QOBUZ -> settings.qobuzEnabled
+            AudioSourceType.QOBUZ_BACKUP -> settings.qobuzBackupEnabled
             AudioSourceType.DEEZER -> settings.deezerEnabled
             AudioSourceType.APPLE -> settings.appleMusicSourceEnabled
+            AudioSourceType.AMAZON -> settings.amazonEnabled
             AudioSourceType.JIOSAAVN -> settings.enableSaavnStreaming
             AudioSourceType.QQ -> settings.qqMusicEnabled
             AudioSourceType.SPOTIFY -> settings.spotifyLibrespotEnabled
+            AudioSourceType.MONOCHROME -> settings.monochromeEnabled
+            AudioSourceType.MODULES -> settings.modulesEnabled
             AudioSourceType.YOUTUBE -> settings.youtubeSourceEnabled
         }
 
@@ -82,11 +108,15 @@ object PlaybackSources {
         when (type) {
             AudioSourceType.TIDAL -> settings.tidalEnabled = enabled
             AudioSourceType.QOBUZ -> settings.qobuzEnabled = enabled
+            AudioSourceType.QOBUZ_BACKUP -> settings.qobuzBackupEnabled = enabled
             AudioSourceType.DEEZER -> settings.deezerEnabled = enabled
             AudioSourceType.APPLE -> settings.appleMusicSourceEnabled = enabled
+            AudioSourceType.AMAZON -> settings.amazonEnabled = enabled
             AudioSourceType.JIOSAAVN -> settings.enableSaavnStreaming = enabled
             AudioSourceType.QQ -> settings.qqMusicEnabled = enabled
             AudioSourceType.SPOTIFY -> settings.spotifyLibrespotEnabled = enabled
+            AudioSourceType.MONOCHROME -> settings.monochromeEnabled = enabled
+            AudioSourceType.MODULES -> settings.modulesEnabled = enabled
             AudioSourceType.YOUTUBE -> settings.youtubeSourceEnabled = enabled
         }
     }
@@ -117,10 +147,27 @@ object PlaybackSources {
         return snapshot.order.filter { it in snapshot.enabled }
     }
 
+    fun searchableSources(sources: List<AudioSourceType>): List<AudioSourceType> =
+        sources.filter { it == AudioSourceType.YOUTUBE || providers.value[it]?.supportsSearch == true }
+
     fun override(
         songId: String,
         settings: Settings = Settings.shared,
     ): AudioSourceType? = SongSourceOverride.get(settings.songSourceOverride, songId)
+
+    fun hasActiveExternalPin(song: SongItem): Boolean {
+        if (!song.canUseExternalSources || !PlaybackNetworkStateStore.current.connected) return false
+        val source = override(song.id) ?: return false
+        return source != AudioSourceType.YOUTUBE && source !in rejected.value[song.id].orEmpty() &&
+            enabledFlag(source) && providers.value[source]?.isReady() == true
+    }
+
+    fun youTubeFallbackFailure(songId: String): StreamResolveException? =
+        if (PlaybackSourceChain.youTubeTerminalAllowed(snapshot(), rejected.value[songId].orEmpty())) {
+            null
+        } else {
+            StreamResolveException(StreamResolveException.Reason.NO_PLAYABLE_STREAM, "No enabled source could play this song")
+        }
 
     /** Pins [source] for this song (null clears the pin), and the source's own track id when the user picked a row. */
     fun setOverride(
@@ -144,7 +191,7 @@ object PlaybackSources {
 
     /**
      * Resolves [song] from the first enabled source that has a confident match, in the user's order or from its pin.
-     * Returns null when none does, so the caller plays it from YouTube.
+     * Returns null when none does, so the caller can try a saved file or its allowed YouTube fallback.
      */
     suspend fun resolve(
         song: SongItem,
@@ -156,27 +203,31 @@ object PlaybackSources {
         val pinned = override(song.id)?.takeUnless { it in rejectedForSong }
         val chain = PlaybackSourceChain.configuredChain(snapshot, pinned, rejectedForSong).filter { it !in rejectedForSong }
         val pinnedTrackId = SongSourceTrackId.get(Settings.shared.songSourceTrackId, song.id)
-        for (type in chain) {
-            val provider = providers.value[type] ?: continue
-            val request = song.toSourceTrackRequest(pinnedTrackId.takeIf { pinned == type })
-            val stream =
-                try {
-                    provider.resolve(request)
-                } catch (cancellation: CancellationException) {
-                    throw cancellation
-                } catch (error: Exception) {
-                    Logger.w(TAG, "${type.name} failed to resolve ${song.id}", error)
-                    null
-                } ?: continue
-            if (!supportsDash && stream.mimeType == "application/dash+xml") continue
-            val match = TitleMatch.evaluate(request.title, request.artists, request.album, request.durationMs, stream)
-            if (!match.accepted) {
-                Logger.w(TAG, "${type.name} match rejected for ${song.id}: ${match.reason}")
-                continue
+        return withTimeoutOrNull(RESOLUTION_BUDGET_MS) {
+            for (type in chain) {
+                val provider = providers.value[type] ?: continue
+                val request = song.toSourceTrackRequest(pinnedTrackId.takeIf { pinned == type })
+                val budget = if (pinned == type) RESOLUTION_BUDGET_MS else AUTOMATIC_SOURCE_BUDGET_MS
+                val stream =
+                    try {
+                        withTimeoutOrNull(budget) { provider.resolve(request) }
+                    } catch (cancellation: CancellationException) {
+                        throw cancellation
+                    } catch (error: Exception) {
+                        Logger.w(TAG, "${type.name} failed to resolve ${song.id}", error)
+                        null
+                    } ?: continue
+                if (!supportsDash && stream.mimeType == "application/dash+xml") continue
+                if (stream.expiresAtEpochMs?.let { it <= Clock.System.now().toEpochMilliseconds() } == true) continue
+                val match = TitleMatch.evaluate(request.title, request.artists, request.album, request.durationMs, stream)
+                if (!match.accepted) {
+                    Logger.w(TAG, "${type.name} match rejected for ${song.id}: ${match.reason}")
+                    continue
+                }
+                return@withTimeoutOrNull stream.toPlaybackResource(song)
             }
-            return stream.toPlaybackResource(song)
+            null
         }
-        return null
     }
 
     /** Searches every enabled source except YouTube at once, for "Play from". A failing source contributes nothing. */
@@ -188,11 +239,11 @@ object PlaybackSources {
         coroutineScope {
             sources
                 .filter { it != AudioSourceType.YOUTUBE }
-                .mapNotNull { providers.value[it] }
+                .mapNotNull { providers.value[it]?.takeIf(PlaybackSourceProvider::supportsSearch) }
                 .map { provider ->
                     async {
                         try {
-                            provider.search(query, limit)
+                            withTimeoutOrNull(SEARCH_BUDGET_MS) { provider.search(query, limit) }.orEmpty()
                         } catch (cancellation: CancellationException) {
                             throw cancellation
                         } catch (error: Exception) {
@@ -210,7 +261,7 @@ private fun DirectStream.toPlaybackResource(song: SongItem): PlaybackResource =
         url = uri,
         headers = headers,
         loudnessDb = null,
-        expiresAt = null,
+        expiresAt = expiresAtEpochMs?.let { Instant.fromEpochMilliseconds(it) },
         contentLengthBytes = contentLength,
         // Progressive files leave the type to the player, as the stream itself says what it is.
         mimeType = mimeType.takeIf { it == "application/dash+xml" || it == "application/x-mpegURL" },

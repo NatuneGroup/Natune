@@ -96,8 +96,8 @@ import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.localizedYouTubeRequestError
-import com.metrolist.shared.ui.menu.MediaMenuModel
-import com.metrolist.shared.ui.menu.MediaMenuSheetContent
+import com.metrolist.shared.ui.natune.home.SpotifyHomeContent
+import com.metrolist.shared.ui.natune.home.showingSpotifyHome
 import com.metrolist.shared.ui.navigation.LocalRootContentActive
 import com.metrolist.shared.ui.requestErrorMessage
 import com.metrolist.shared.ui.screens.HomeContent
@@ -299,11 +299,10 @@ fun HomeScreen(
                     is BrowseItem -> currentOnNavigateToVideoBrowse(item.id, item.params, item.title)
                     else -> Unit
                 }
-            }
-        }
-    val onSpeedDialItemClick: (YTItem) -> Unit =
-        remember(onHomeItemClick) {
-            { item ->
+            },
+            onItemClick = onHomeItemClick,
+            onTogglePlayPause = { playerConnection?.togglePlayPause() },
+            onSpeedDialItemClick = { item ->
                 if (item is SongItem) {
                     currentPlayerConnection?.startRadio(item)
                 } else {

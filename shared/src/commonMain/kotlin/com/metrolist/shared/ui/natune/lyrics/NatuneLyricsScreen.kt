@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -101,7 +100,6 @@ import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.previous
-import com.metrolist.shared.model.lyricsProviderLabel
 import com.metrolist.shared.settings.NatuneLyricsBackgroundStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
@@ -621,7 +619,7 @@ private fun LyricsFooter(
     foreground: Color,
     modifier: Modifier = Modifier,
 ) {
-    val providerName = lyricsProviderLabel(scope.uiState.lyricsProvider).orEmpty()
+    val providerName = scope.uiState.lyricsProvider.orEmpty()
     Row(
         modifier = modifier.padding(top = 4.dp),
         verticalAlignment = Alignment.CenterVertically,

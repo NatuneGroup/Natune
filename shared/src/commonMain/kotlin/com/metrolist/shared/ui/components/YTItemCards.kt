@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
@@ -421,7 +422,9 @@ fun SongListItem(
         }
 
         if (hasArtwork) {
-            val hasRotation by remember(isCurrent, artworkRotation) { derivedStateOf { isCurrent || artworkRotation.value != 0f } }
+            val hasRotation by remember(isCurrent, natuneStyle, artworkRotation) {
+                derivedStateOf { (isCurrent && !natuneStyle) || artworkRotation.value != 0f }
+            }
             Box(
                 modifier =
                     Modifier
@@ -432,25 +435,23 @@ fun SongListItem(
                                 else -> 48.dp
                             },
                             if (isCurrent) 1f else song.previewAspectRatio,
-                        ).graphicsLayer { rotationZ = artworkRotation.value }
+                        ).then(if (hasRotation) Modifier.turn { artworkRotation.value } else Modifier)
                         .clip(artworkShape)
                         .background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { rotationZ = -artworkRotation.value },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AsyncImage(
-                        url = song.previewThumbnailUrl,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
-                    )
-                }
+                val imageModifier =
+                    if (hasRotation) {
+                        Modifier.fillMaxSize().graphicsLayer { rotationZ = -artworkRotation.value }
+                    } else {
+                        Modifier.fillMaxSize()
+                    }
+                AsyncImage(
+                    url = song.previewThumbnailUrl,
+                    contentDescription = null,
+                    modifier = imageModifier,
+                    contentScale = ContentScale.Crop,
+                )
                 if (natuneStyle) NatunePlayingOverlay(isCurrent, isPlaying)
             }
             Spacer(
@@ -884,6 +885,7 @@ fun YTListItem(
     enabled: Boolean = !item.isUnavailable,
     compactSongSubtitle: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+    menuIcon: DrawableResource? = null,
 ) {
     val displayedSong = (item as? SongItem)?.let { SongMetadataState.displayed(it) }
     val pageArtwork = rememberAlbumArtworkSource(item, onClick)
@@ -926,22 +928,25 @@ fun YTListItem(
                 if (item is ArtistItem) artistArtworkShape(item.id) else gridCellShape(),
             )
         val artworkRotation = rememberCurrentSongArtworkRotation(currentSong, isPlaying)
+        val hasRotation by remember(currentSong, artworkRotation) { derivedStateOf { currentSong || artworkRotation.value != 0f } }
 
         Box(
             modifier =
                 Modifier
                     .then(pageArtwork?.modifier(12.dp, includePageSource = false) ?: Modifier)
                     .squareArtworkSlot(48.dp, if (currentSong) 1f else item.thumbnailAspectRatio)
-                    .graphicsLayer { rotationZ = artworkRotation.value }
+                    .then(if (hasRotation) Modifier.turn { artworkRotation.value } else Modifier)
                     .clip(shape)
                     .background(MaterialTheme.colorScheme.secondaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Box(
                 modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { rotationZ = -artworkRotation.value },
+                    if (hasRotation) {
+                        Modifier.fillMaxSize().graphicsLayer { rotationZ = -artworkRotation.value }
+                    } else {
+                        Modifier.fillMaxSize()
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 if (item is PlaylistItem) {
@@ -1068,7 +1073,7 @@ fun YTListItem(
         } else if (onShowMenu != null) {
             IconButton(modifier = Modifier.navigationPopupSource(), onClick = onShowMenu, shapes = IconButtonDefaults.shapes()) {
                 Icon(
-                    MetrolistIcons.Default.MoreVert,
+                    painter = if (menuIcon != null) painterResource(menuIcon) else rememberVectorPainter(MetrolistIcons.Default.MoreVert),
                     contentDescription = stringResource(Res.string.more_options),
                     tint = if (currentSong) contentColor else LocalContentColor.current,
                 )
@@ -1342,21 +1347,24 @@ fun Artwork(
 ) {
     val artworkShape = animatedCurrentSongArtworkShape(isCurrent, shape)
     val artworkRotation = rememberCurrentSongArtworkRotation(isCurrent, isPlaying)
+    val hasRotation by remember(isCurrent, artworkRotation) { derivedStateOf { isCurrent || artworkRotation.value != 0f } }
     Box(modifier) {
         Box(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .graphicsLayer { rotationZ = artworkRotation.value }
+                    .then(if (hasRotation) Modifier.turn { artworkRotation.value } else Modifier)
                     .clip(artworkShape)
                     .background(MaterialTheme.colorScheme.secondaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Box(
                 modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { rotationZ = -artworkRotation.value },
+                    if (hasRotation) {
+                        Modifier.fillMaxSize().graphicsLayer { rotationZ = -artworkRotation.value }
+                    } else {
+                        Modifier.fillMaxSize()
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 if (cover != null) {

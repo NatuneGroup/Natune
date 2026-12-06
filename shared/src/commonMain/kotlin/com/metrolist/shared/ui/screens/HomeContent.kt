@@ -88,6 +88,7 @@ import com.metrolist.shared.constants.currentGridThumbnailHeight
 import com.metrolist.shared.constants.gridCaptionHeight
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.artist_play_all
+import com.metrolist.shared.generated.resources.natune_solar_more_horiz_linear
 import com.metrolist.shared.generated.resources.refreshing
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.ArtistItem
@@ -103,6 +104,7 @@ import com.metrolist.shared.model.isPodcast
 import com.metrolist.shared.model.isVideoShelf
 import com.metrolist.shared.settings.LibraryFilterType
 import com.metrolist.shared.settings.NatuneHomeScreenStyle
+import com.metrolist.shared.settings.NatuneQuickPicksDisplayMode
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.ui.LocalIsTv
@@ -116,6 +118,8 @@ import com.metrolist.shared.ui.components.YTGridItem
 import com.metrolist.shared.ui.components.YTListItem
 import com.metrolist.shared.ui.components.carouselArtworkShape
 import com.metrolist.shared.ui.components.rememberItemPlayback
+import com.metrolist.shared.ui.natune.home.NatuneQuickPicksHero
+import com.metrolist.shared.ui.natune.home.NatuneSectionHeader
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.navigation.prefersHorizontalShelves
@@ -130,9 +134,8 @@ import com.metrolist.shared.utils.isDesktop
 import com.metrolist.shared.viewmodels.HomePaginationTrigger
 import com.metrolist.shared.viewmodels.HomeViewModel.HomeUiState
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
-
-private const val QUICK_PICKS_KEY = "quick_picks"
 
 enum class HomeShelfStyle {
     CAROUSEL,
@@ -177,6 +180,7 @@ data class HomeShelf(
     val feedChip: Chip? = null,
     val chipTitle: String? = null,
     val excludedItemIds: Set<String> = emptySet(),
+    val isQuickPicks: Boolean = false,
 )
 
 @Immutable
@@ -228,11 +232,15 @@ fun HomeContent(
     header: (LazyListScope.(horizontalShelves: Boolean) -> Unit)? = null,
     shelfCache: HomeShelfCache? = null,
     onPlaySongs: ((List<SongItem>) -> Unit)? = null,
+    onTogglePlayPause: () -> Unit,
 ) {
     val activeSongId =
         remember(currentSongId) {
             derivedStateOf<String?> { null }
         }
+    val onQuickPicksItemClick: (YTItem) -> Unit = { item ->
+        if (item is SongItem && item.id == currentSongId.value) onTogglePlayPause() else onItemClick(item)
+    }
     val localShelfCache = remember { HomeShelfCache() }
     val offlineMode by PlaybackNetworkStateStore.blocked.collectAsState()
     val scrollConnection = rememberHomePagination(uiState, listState, onLoadMore)
@@ -246,25 +254,50 @@ fun HomeContent(
         val contentWidth = if (isWide) minOf(maxWidth, ContentMaxWidth) else maxWidth
         val horizontalShelves = prefersHorizontalShelves(maxWidth, maxHeight)
         val effectiveShelves =
-            shelves ?: (shelfCache ?: localShelfCache).build(uiState, text, maxWidth)
-        // The Natune style lifts quick picks into the hero carousel on top; everything else is Metrolist's home.
-        val natuneHome = Settings.shared.natuneHomeScreenStyle == NatuneHomeScreenStyle.NATUNE
-        val heroSongs =
-            remember(effectiveShelves, natuneHome) {
-                if (natuneHome) {
-                    effectiveShelves
-                        .firstOrNull { it.key == QUICK_PICKS_KEY }
-                        ?.items
-                        ?.filterIsInstance<SongItem>()
-                        .orEmpty()
-                        .distinctBy { it.id }
+            (shelves ?: (shelfCache ?: localShelfCache).build(uiState, text)).let { built ->
+                // Without its endpoint, a shelf's own page lists only the saved items.
+                if (offlineMode) {
+                    built.map { it.copy(browseId = null, params = null, continuation = null) }
                 } else {
-                    emptyList()
+                    built
                 }
             }
+        val natuneHome = Settings.shared.natuneHomeScreenStyle == NatuneHomeScreenStyle.NATUNE
+        val quickPicksMode = Settings.shared.natuneQuickPicksDisplayMode.takeIf { natuneHome }
+        val heroShelf =
+            remember(effectiveShelves, quickPicksMode) {
+                if (quickPicksMode == NatuneQuickPicksDisplayMode.CARD) {
+                    effectiveShelves.firstOrNull { it.isQuickPicks && it.items.any { item -> item is SongItem } }
+                } else {
+                    null
+                }
+            }
+        val heroSongs =
+            remember(heroShelf) {
+                heroShelf
+                    ?.items
+                    ?.filterIsInstance<SongItem>()
+                    .orEmpty()
+                    .distinctBy(SongItem::id)
+            }
         val listedShelves =
-            remember(effectiveShelves, heroSongs) {
-                if (heroSongs.isEmpty()) effectiveShelves else effectiveShelves.filterNot { it.key == QUICK_PICKS_KEY }
+            remember(effectiveShelves, heroShelf, quickPicksMode) {
+                effectiveShelves.mapNotNull { shelf ->
+                    when {
+                        shelf === heroShelf -> {
+                            val nonSongs = shelf.items.filterNot { it is SongItem }
+                            shelf.copy(items = nonSongs).takeIf { nonSongs.isNotEmpty() }
+                        }
+
+                        quickPicksMode == NatuneQuickPicksDisplayMode.LIST && shelf.isQuickPicks && shelf.items.all { it is SongItem } -> {
+                            shelf.copy(style = HomeShelfStyle.SONG_GRID, rows = 4, compactRows = true)
+                        }
+
+                        else -> {
+                            shelf
+                        }
+                    }
+                }
             }
 
         DragScrollableColumn(
@@ -277,13 +310,17 @@ fun HomeContent(
         ) {
             header?.invoke(this, horizontalShelves)
 
-            if (heroSongs.isNotEmpty()) {
+            if (heroShelf != null && heroSongs.isNotEmpty()) {
+                item(key = "natune_home_hero_header", contentType = "section_header") {
+                    NatuneSectionHeader(heroShelf.title)
+                }
                 item(key = "natune_home_hero", contentType = "natune_home_hero") {
                     NatuneQuickPicksHero(
                         songs = heroSongs,
                         activeSongId = currentSongId.value,
                         isPlaying = isPlaying.value,
-                        onClick = onItemClick,
+                        isItemEnabled = isItemEnabled,
+                        onClick = onQuickPicksItemClick,
                         onLongClick = onItemLongClick?.let { callback -> { song -> callback(song) } },
                     )
                 }
@@ -293,6 +330,7 @@ fun HomeContent(
                 shelves = listedShelves,
                 shuffleLabel = text.shuffle,
                 onItemClick = onItemClick,
+                onQuickPicksItemClick = onQuickPicksItemClick,
                 onVideoItemClick = onVideoItemClick,
                 onSpeedDialItemClick = onSpeedDialItemClick,
                 onItemLongClick = onItemLongClick,
@@ -304,6 +342,7 @@ fun HomeContent(
                 onSpeedDialItemSecondaryClick = onSpeedDialItemSecondaryClick,
                 onArtistClick = onArtistClick,
                 currentSongId = activeSongId,
+                quickPicksCurrentSongId = currentSongId,
                 isPlaying = isPlaying,
                 isItemEnabled = isItemEnabled,
                 onShowSurpriseMenu = onShowSurpriseMenu,
@@ -448,6 +487,7 @@ fun LazyListScope.renderHomeShelves(
     shelves: List<HomeShelf>,
     shuffleLabel: String,
     onItemClick: (YTItem) -> Unit,
+    onQuickPicksItemClick: (YTItem) -> Unit = onItemClick,
     onVideoItemClick: (YTItem) -> Unit = onItemClick,
     onItemLongClick: ((YTItem) -> Unit)?,
     onSpeedDialItemClick: ((YTItem) -> Unit)? = null,
@@ -458,6 +498,7 @@ fun LazyListScope.renderHomeShelves(
     onSpeedDialItemSecondaryClick: ((YTItem) -> Unit)?,
     onArtistClick: ((String) -> Unit)? = null,
     currentSongId: State<String?>,
+    quickPicksCurrentSongId: State<String?> = currentSongId,
     isPlaying: State<Boolean>,
     isItemEnabled: (YTItem) -> Boolean = { true },
     onShowSurpriseMenu: (() -> Unit)? = null,
@@ -569,10 +610,11 @@ fun LazyListScope.renderHomeShelves(
                 contentAlignment = Alignment.TopCenter,
             ) {
                 Box(modifier = if (isWide) Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth() else Modifier.fillMaxWidth()) {
+                    val isQuickPicksList = shelf.isQuickPicks && shelf.compactRows
                     DefaultHomeShelf(
                         shelf = shelf,
                         shuffleLabel = shuffleLabel,
-                        onItemClick = onItemClick,
+                        onItemClick = if (isQuickPicksList) onQuickPicksItemClick else onItemClick,
                         onVideoItemClick = onVideoItemClick,
                         onSpeedDialItemClick = onSpeedDialItemClick,
                         onItemLongClick = onItemLongClick,
@@ -583,7 +625,7 @@ fun LazyListScope.renderHomeShelves(
                         onSpeedDialItemLongClick = onSpeedDialItemLongClick,
                         onSpeedDialItemSecondaryClick = onSpeedDialItemSecondaryClick,
                         onArtistClick = onArtistClick,
-                        currentSongId = currentSongId,
+                        currentSongId = if (isQuickPicksList) quickPicksCurrentSongId else currentSongId,
                         isPlaying = isPlaying,
                         isItemEnabled = isItemEnabled,
                         onShowSurpriseMenu = onShowSurpriseMenu,
@@ -970,6 +1012,7 @@ private fun HomeGridShelf(
                     onArtistClick,
                     currentSongId,
                     isPlaying,
+                    menuIcon = Res.drawable.natune_solar_more_horiz_linear.takeIf { shelf.isQuickPicks && shelf.compactRows },
                 )
             }
         }
@@ -995,6 +1038,7 @@ private fun GridShelfItem(
     onArtistClick: ((String) -> Unit)?,
     currentSongId: State<String?>,
     isPlaying: State<Boolean>,
+    menuIcon: DrawableResource?,
 ) {
     val playback by rememberItemPlayback(item.id, currentSongId, isPlaying)
     Box(Modifier.width(itemWidth).clipToBounds()) {
@@ -1010,6 +1054,7 @@ private fun GridShelfItem(
             isPlaying = playback.isPlaying,
             enabled = enabled,
             clickableMetadata = isWide && !LocalIsTv.current,
+            menuIcon = menuIcon,
         )
     }
 }

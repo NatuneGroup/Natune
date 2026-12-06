@@ -86,7 +86,7 @@ fun NatuneOnboarding(
     val focusRequester = remember { FocusRequester() }
     val pagerState = rememberPagerState(initialPage = pageIndex) { pages.size }
     LaunchedEffect(pageIndex, pages.size) {
-        if (pagerState.currentPage != pageIndex) pagerState.animateScrollToPage(pageIndex)
+        if (pagerState.currentPage != pageIndex || pagerState.settledPage != pageIndex) pagerState.animateScrollToPage(pageIndex)
     }
     LaunchedEffect(isTv, pagerState.settledPage, pageIndex, working) {
         if (isTv && !working && pagerState.settledPage == pageIndex) {
@@ -105,10 +105,11 @@ fun NatuneOnboarding(
             state = pagerState,
             modifier = Modifier.fillMaxSize().padding(padding),
             userScrollEnabled = false,
+            key = { pages[it].name },
         ) { index ->
             val page = pages.getOrNull(index) ?: return@HorizontalPager
             val isCurrent = index == pageIndex
-            val canAct = isCurrent && !working
+            val canAct = isCurrent && pagerState.settledPage == index && !working
             val next = { if (index < pages.lastIndex) onPageSelected(index + 1) else onFinish() }
             val progress =
                 NatuneOnboardingProgress(

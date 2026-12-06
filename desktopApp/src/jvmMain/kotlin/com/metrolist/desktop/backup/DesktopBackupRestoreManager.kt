@@ -29,10 +29,14 @@ import com.metrolist.shared.backup.readLimited
 import com.metrolist.shared.backup.requireBackupSize
 import com.metrolist.shared.backup.requireSupportedBackupDatabaseVersion
 import com.metrolist.shared.backup.requireSupportedFormat
+import com.metrolist.shared.backup.verifyRestoredDatabaseOpens
+import com.metrolist.shared.backup.inspectBackup
+import com.metrolist.shared.backup.libraryBackupSettingKeys
+import com.metrolist.shared.backup.openBackupAccounts
+import com.metrolist.shared.backup.readBackupSettings
+import com.metrolist.shared.backup.readNatuneSettingsXml
 import com.metrolist.shared.backup.selectRestoredSettings
-import com.metrolist.shared.backup.shouldConvertRestoredDatabase
-import com.metrolist.shared.backup.validateAndMigrateBackupDatabase
-import com.metrolist.shared.backup.validateBackupDatabaseTriggers
+import com.metrolist.shared.backup.skippedBackupEntryLimit
 import com.metrolist.shared.backup.withLegacyArtistNameAliases
 import com.metrolist.shared.backup.withoutAccounts
 import com.metrolist.shared.db.DATABASE_VERSION
@@ -104,8 +108,7 @@ object DesktopBackupRestoreManager {
     private val credentialRollback get() = File(restoreDir, "credential-rollback.json")
 
     /**
-     * Saves a backup to [destination]. Without [categories], it holds everything, as automatic backups do. Sign-ins are
-     * saved only when Account is chosen, encrypted with [accountPassword].
+     * Automatic backups include the library and settings. Choosing Account adds sign-ins encrypted with [accountPassword].
      */
     fun backup(
         destination: File,
@@ -154,7 +157,7 @@ object DesktopBackupRestoreManager {
                             json
                                 .encodeToString(
                                     PortableSettings.serializer(),
-                                    if (categories == null) exported else exported.withoutAccounts(categories),
+                                    exported.withoutAccounts(categories),
                                 ).toByteArray()
                                 .also {
                                     check(
@@ -171,7 +174,7 @@ object DesktopBackupRestoreManager {
                         }
                         if (includesLibrary) {
                             zip.putNextEntry(ZipEntry(BACKUP_DATABASE_ENTRY))
-                            snapshot.inputStream().buffered().use { it.copyTo(zip, BackupArchiveLimits.DATABASE_BYTES) }
+                            snapshot.inputStream().buffered().use { it.copyLimited(zip, BackupArchiveLimits.DATABASE_BYTES) }
                             zip.closeEntry()
                         }
                     }
@@ -237,7 +240,7 @@ object DesktopBackupRestoreManager {
                         extractedBytes += zip.discard(BackupArchiveLimits.MANIFEST_BYTES)
                     } else if (entry.name == BackupAccountVault.ENTRY_NAME) {
                         check(accountVault == null) { "Backup contains duplicate sign-ins" }
-                        val bytes = ByteArrayOutputStream().also { zip.copyTo(it, BackupArchiveLimits.SETTINGS_BYTES) }.toByteArray()
+                        val bytes = zip.readLimited(BackupArchiveLimits.SETTINGS_BYTES)
                         extractedBytes += bytes.size
                         accountVault = bytes
                         if (categories != null && BackupCategory.ACCOUNT in categories) foundData = true
@@ -281,7 +284,7 @@ object DesktopBackupRestoreManager {
                             xmlSettings.readText(),
                         )
                     } else {
-                        readLegacySettings(File(restoreDir, LEGACY_SETTINGS_ENTRY))
+                        runBlocking { readLegacySettings(File(restoreDir, LEGACY_SETTINGS_ENTRY)) }
                     }
                 File(restoreDir, BACKUP_SETTINGS_ENTRY).writeText(json.encodeToString(PortableSettings.serializer(), portable))
                 restrictToOwner(File(restoreDir, BACKUP_SETTINGS_ENTRY), directory = false)
@@ -799,7 +802,10 @@ object DesktopBackupRestoreManager {
         ensureCurrentDatabaseExists()
         val converted = File(restoreDir, "converted-$BACKUP_DATABASE_ENTRY")
         snapshotDatabase(databaseFile, converted)
-        JdbcSQLiteDriver().open(converted.absolutePath).use { copyLegacyBackupTables(it, legacy.absolutePath, legacyVersion) }
+        JdbcSQLiteDriver().open(converted.absolutePath).use {
+            copyLegacyBackupTables(it, legacy.absolutePath, legacyVersion)
+            checkpointBackupDatabase(it)
+        }
         check(validateDatabase(converted) == DATABASE_VERSION) { "Legacy database conversion failed" }
         Files.move(converted.toPath(), legacy.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }

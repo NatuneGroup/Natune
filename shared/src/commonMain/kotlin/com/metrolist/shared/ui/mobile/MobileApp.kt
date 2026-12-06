@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
@@ -1299,6 +1298,7 @@ fun MobileApp(
                                                 shelfCache = homeViewModel.shelfCache,
                                                 text = text,
                                                 onItemClick = ::openItem,
+                                                onTogglePlayPause = playbackController::togglePlayPause,
                                                 onLocalShelfClick = { shelf ->
                                                     open(MobileRoute.LocalShelf(shelf.pageKey, shelf.toHomeSection()))
                                                 },
@@ -2426,7 +2426,8 @@ fun MobileApp(
                                 val miniPlayerActive = !sheetState.isExpanded && lifecycleState == Lifecycle.State.RESUMED
                                 val positionMs = playerSession.currentPosition.collectWhilePlayerActive(miniPlayerActive)
                                 val song = playbackState.currentSong
-                                val displayedSong = SongMetadataState.displayed(song)
+                                val revision by SongMetadataState.revision.collectAsState()
+                                val presentation = remember(song, revision) { SongMetadataState.apply(song) }
                                 val isLiked = SongLikeState.isLikedAsState(song.id)
                                 val artist = displayedSong.artists.firstOrNull { !it.id.isNullOrBlank() }
                                 val artistId = artist?.id

@@ -1,12 +1,15 @@
-# Discord Social SDK on Android
+# Discord Rich Presence on Android
 
-The Android integration uses the official Discord Social SDK 1.10.19337 with
-OAuth PKCE. The SDK owns its connection and callback processing; the app does
-not use a user token or a direct Gateway IDENTIFY connection.
+Natune's Nightly, stable and IzzyOnDroid APKs use Metrolist's browser OAuth
+flow with PKCE. The app exchanges the authorization code for OAuth tokens and
+uses them for Rich Presence. If you linked Discord in a previous Nightly that
+bundled the native SDK, sign out in Natune's Discord settings and link your
+account again. The two flows use different OAuth clients.
 
-## Default, debug and pull-request builds
+## Optional Discord Social SDK
 
-The SDK is strictly opt-in. A build includes it only when both conditions hold:
+The official Discord Social SDK 1.10.19337 handles its own OAuth and presence
+connection. A build includes it only when both conditions hold:
 
 - Gradle is invoked with `-Pnatune.discordSdk=true`;
 - the licensed AAR exists at
@@ -68,12 +71,11 @@ callback reflectively invokes `DiscordSocialSdkInit.setEngineActivity` for
 
 ## CI and verification
 
-The existing fetch action downloads the pinned AAR from the private
+When a caller opts in, the fetch action downloads the pinned AAR from the private
 `NatuneGroup/discord-social-sdk` mirror and verifies its SHA-256. Pull-request
-and debug jobs do not fetch the private SDK or receive its token. Nightly and
-the primary release Android job opt in; the IzzyOnDroid release job remains
-SDK-free. Shipping APK verification runs
-`scripts/check_discord_sdk_apk.py`, which requires both
+and debug jobs do not fetch the private SDK or receive its token. For
+SDK-enabled builds, APK verification runs `scripts/check_discord_sdk_apk.py`,
+which requires both
 `libdiscord_partner_sdk.so` and `libnatune_discord_social.so` for every
 packaged ABI.
 

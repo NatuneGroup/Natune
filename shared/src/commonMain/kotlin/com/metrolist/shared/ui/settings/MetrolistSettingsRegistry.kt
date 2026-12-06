@@ -314,6 +314,7 @@ fun rememberMetrolistSettingsRegistry(
         stringResource(Res.string.settings_section_player_content),
         SettingsPageId.APPEARANCE,
         SettingsPageId.PLAYER,
+        SettingsPageId.NATUNE_SOURCES,
         SettingsPageId.CONTENT,
         SettingsPageId.PRIVACY,
     )

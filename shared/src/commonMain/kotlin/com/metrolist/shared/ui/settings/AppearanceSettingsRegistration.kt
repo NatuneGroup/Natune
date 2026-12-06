@@ -12,11 +12,9 @@
 package com.metrolist.shared.ui.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.settings.AndroidRefreshRateMode
 import com.metrolist.shared.settings.AnimatedCoverResolution
@@ -277,6 +275,12 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(
                     description = stringResource(Res.string.disable_animations_desc),
                     checked = settings.disableAnimations,
                 ) { settings.disableAnimations = it }
+                switch(
+                    id = "splashOverlayEnabled",
+                    title = stringResource(Res.string.natune_launch_animation),
+                    checked = settings.splashOverlayEnabled,
+                    enabled = !settings.disableAnimations,
+                ) { settings.splashOverlayEnabled = it }
                 switch(
                     id = "followSystemAnimations",
                     title = stringResource(Res.string.follow_system_animations),

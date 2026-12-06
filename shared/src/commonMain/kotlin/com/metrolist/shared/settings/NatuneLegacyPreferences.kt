@@ -1,5 +1,6 @@
 package com.metrolist.shared.settings
 
+import com.metrolist.shared.constants.NatuneAppFontKey
 import com.metrolist.shared.constants.NatuneAppleMusicExperienceKey
 import com.metrolist.shared.constants.NatuneAppleMusicMenusChosenKey
 import com.metrolist.shared.constants.NatuneAppleMusicMenusKey
@@ -30,6 +31,7 @@ import com.metrolist.shared.constants.NatunePlayerBackgroundStyleKey
 import com.metrolist.shared.constants.NatunePlayerDesignStyleKey
 import com.metrolist.shared.constants.NatunePlayerMenuStyleKey
 import com.metrolist.shared.constants.NatunePlayerSliderStyleKey
+import com.metrolist.shared.constants.NatuneQuickPicksDisplayModeKey
 import com.metrolist.shared.constants.NatuneSearchBarPositionKey
 import com.metrolist.shared.constants.NatuneStyleBeforeAppleMusicKey
 import com.metrolist.shared.constants.PauseOnMuteKey
@@ -80,6 +82,11 @@ internal fun mappedNatunePreferences(read: (String) -> Any?): Map<String, Any> =
             listOf("EXPRESSIVE", "BITCHORD", "MUZO", "CLASSIC").associateWith { NatuneHomeScreenStyle.NATUNE.name },
         )
         choice("player_menu_style", NatunePlayerMenuStyleKey, NatunePlayerMenuStyle.entries)
+        choice("quickPicksDisplayMode", NatuneQuickPicksDisplayModeKey, NatuneQuickPicksDisplayMode.entries)
+        choice("fontPreference", NatuneAppFontKey, NatuneAppFontPreference.entries)
+        if (read("fontPreference") == null) {
+            add("useSystemFont", NatuneAppFontKey) { value -> NatuneAppFontPreference.SYSTEM.ordinal.takeIf { value == true } }
+        }
         choice("navigationBarStyle", NatuneNavigationBarStyleKey, NatuneNavigationBarStyle.entries)
         choice("searchBarPosition", NatuneSearchBarPositionKey, NatuneSearchBarPosition.entries)
         choice("libraryStyle", NatuneLibraryStyleKey, NatuneLibraryStyle.entries)

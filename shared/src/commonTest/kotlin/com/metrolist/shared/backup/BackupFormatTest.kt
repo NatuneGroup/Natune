@@ -45,8 +45,18 @@ class BackupFormatTest {
     @Test
     fun currentAndOlderFormatsAreSupported() {
         BackupManifest(1, BackupPlatform.ANDROID).requireSupportedFormat()
+        BackupManifest(1, BackupPlatform.ANDROID, 39, "natune.android.backup").requireSupportedFormat()
         BackupManifest(BackupManifest.CURRENT_FORMAT_VERSION, BackupPlatform.DESKTOP).requireSupportedFormat()
         BackupManifest(BackupManifest.CURRENT_FORMAT_VERSION, BackupPlatform.IOS).requireSupportedFormat()
+    }
+
+    @Test
+    fun natuneDesktopArchiveDoesNotAdvertiseAnIncompleteRestore() {
+        val manifest = BackupManifest(1, BackupPlatform.DESKTOP, format = "natune.desktop.backup")
+        assertEquals(
+            BackupValidationFailure.UNSUPPORTED_FORMAT,
+            assertFailsWith<BackupValidationException> { manifest.requireSupportedFormat() }.reason,
+        )
     }
 
     @Test

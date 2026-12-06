@@ -81,11 +81,14 @@ import com.metrolist.android.spotifyimport.SpotifyPlaylistPreviewSheet
 import com.metrolist.android.spotifyimport.androidSpotifyImportManager
 import com.metrolist.android.ui.component.TaskBottomSheet
 import com.metrolist.android.utils.displayName
+import com.metrolist.android.ui.component.AdaptiveModalBottomSheet
+import com.metrolist.android.ui.menu.CollectionExportDialog
 import com.metrolist.android.utils.launchSafely
 import com.metrolist.android.utils.startActivitySafely
 import com.metrolist.shared.amazonmusicimport.AmazonMusicImportManager
 import com.metrolist.shared.backup.ArtistRecoveryAccountMismatch
 import com.metrolist.shared.backup.AutoBackupFrequency
+import com.metrolist.shared.backup.LegacyArtistRecovery
 import com.metrolist.shared.backup.BackupCategory
 import com.metrolist.shared.backup.BackupContents
 import com.metrolist.shared.backup.BackupPasswordException
@@ -120,7 +123,13 @@ import com.metrolist.shared.generated.resources.backup_restore_busy
 import com.metrolist.shared.generated.resources.backup_restore_export_desc
 import com.metrolist.shared.generated.resources.backup_restore_import_desc
 import com.metrolist.shared.generated.resources.backup_restore_title
+import com.metrolist.shared.generated.resources.backup_sensitive_message
+import com.metrolist.shared.generated.resources.backup_sensitive_title
+import com.metrolist.shared.generated.resources.backup_share_desc
+import com.metrolist.shared.generated.resources.backup_share_title
+import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.close
+import com.metrolist.shared.generated.resources.deselect_all
 import com.metrolist.shared.generated.resources.export_playlist
 import com.metrolist.shared.generated.resources.export_playlist_picker_description
 import com.metrolist.shared.generated.resources.foreign_import_desc
@@ -897,48 +906,15 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
         }
     }
 
-    PopupVisibility(visible = showBackupWarning) {
-        AlertDialog(
-            onDismissRequest = { showBackupWarning = false },
-            title = { Text(stringResource(Res.string.backup_sensitive_title)) },
-            text = {
-                Text(
-                    stringResource(Res.string.backup_sensitive_message),
-                    color = MaterialTheme.colorScheme.error,
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = warningSeconds == 0,
-                    onClick = {
-                        showBackupWarning = false
-                        val fileName = "${defaultBackupFilename(backupFilenamePrefix)}.zip"
-                        if (shareBackupAfterWarning) {
-                            scope.launch {
-                                isBusy = true
-                                val shared = context.shareBackup(manager, fileName, shareBackupTitle)
-                                isBusy = false
-                                if (!shared) Toast.makeText(context, backupFailed, Toast.LENGTH_SHORT).show()
-                            }
-                        } else {
-                            createBackupLauncher.launchSafely(context, fileName)
-                        }
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(
-                        if (warningSeconds == 0) {
-                            stringResource(Res.string.action_backup)
-                        } else {
-                            "${stringResource(Res.string.action_backup)} ($warningSeconds)"
-                        },
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showBackupWarning = false
-                }, shapes = ButtonDefaults.shapes()) { Text(androidStringResource(android.R.string.cancel)) }
+    PopupVisibility(visible = showBackupOptions) {
+        BackupOptionsDialog(
+            title = stringResource(Res.string.backup_options_title),
+            confirmLabel = stringResource(Res.string.action_backup),
+            accountPassword = AccountPasswordMode.CREATE,
+            onConfirm = { categories, password ->
+                showBackupOptions = false
+                backupSelection = categories to password
+                createBackupLauncher.launchSafely(context, "${defaultBackupFilename(backupFilenamePrefix)}.zip")
             },
             onDismiss = { showBackupOptions = false },
         )

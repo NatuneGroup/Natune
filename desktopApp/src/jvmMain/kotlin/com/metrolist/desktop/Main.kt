@@ -190,6 +190,7 @@ import com.metrolist.desktop.youtube.DesktopPageBoundTokenHost
 import com.metrolist.desktop.youtube.DesktopPageBoundTokenRuntime
 import com.metrolist.shared.BuildConfig
 import com.metrolist.shared.api.lastfm.LastFM
+import com.metrolist.shared.archivepool.ArchivePoolRefresh
 import com.metrolist.shared.auth.YouTubeSessionState
 import com.metrolist.shared.crash.redactCrashReport
 import com.metrolist.shared.db.DatabaseDowngradeException
@@ -240,6 +241,7 @@ import com.metrolist.shared.settings.flushDesktopCredentialWarnings
 import com.metrolist.shared.settings.flushDesktopSettings
 import com.metrolist.shared.settings.recoverDesktopCredentials
 import com.metrolist.shared.settings.refreshRecoveredDesktopCredentials
+import com.metrolist.shared.source.MonochromeScrape
 import com.metrolist.shared.state.GlobalInnerTube
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.SongLikeState
@@ -690,11 +692,18 @@ private fun DesktopWindowScope.AppContent(
                 }
                 DesktopContentVisibility(obscured = settingsObscuresContent) {
                     DesktopPlayerVisibility(visible = isExpandedPlayerVisible, visibleState = playerVisibility) {
-                        FullscreenPlayerView(
-                            seedColor = UiState.seedColor,
-                            toggleFullscreen = { toggleWindowFullscreen() },
-                            onBackgroundFocusChanged = { isPlayerBackgroundFocused = it },
-                        )
+                        BoxWithConstraints {
+                            val natuneStyle = Settings.shared.natunePlayerDesignStyle != NatunePlayerDesignStyle.METROLIST_KMP
+                            if (natuneStyle && playerLayoutMode(maxWidth, maxHeight) == PlayerLayoutMode.PORTRAIT) {
+                                DesktopNatunePlayer(onClose = PlayerState::exitExpanded)
+                            } else {
+                                FullscreenPlayerView(
+                                    seedColor = UiState.seedColor,
+                                    toggleFullscreen = { toggleWindowFullscreen() },
+                                    onBackgroundFocusChanged = { isPlayerBackgroundFocused = it },
+                                )
+                            }
+                        }
                     }
                 }
                 // Inside the shortcut layer so focused overlay controls receive shortcuts on native Wayland.
@@ -820,15 +829,18 @@ private suspend fun startupRuntimeAvailable(): Boolean {
 
 private fun configureLinuxWindowIdentity() {
     if (!OsUtil.isLinux) return
-    System.setProperty("awt.app.id", "Natune")
+    val appId = NucleusApp.linuxDesktopEntryId ?: return
+    System.setProperty("awt.app.id", appId)
     if (WaylandScale.isNativeWaylandActive()) return
-    runCatching {
-        // XToolkit's constructor names the X11 class after the creating thread, so create it here and then rename it.
-        val toolkit = Toolkit.getDefaultToolkit()
-        if (toolkit.javaClass.name != "sun.awt.X11.XToolkit") return@runCatching
-        toolkit.javaClass.getDeclaredField("awtAppClassName").apply {
-            isAccessible = true
-            set(null, "Natune")
+    val _ =
+        runCatching {
+            // XToolkit's constructor names the X11 class after the creating thread, so create it here and then rename it.
+            val toolkit = Toolkit.getDefaultToolkit()
+            if (toolkit.javaClass.name != "sun.awt.X11.XToolkit") return@runCatching
+            toolkit.javaClass.getDeclaredField("awtAppClassName").apply {
+                isAccessible = true
+                set(null, appId)
+            }
         }
 }
 
@@ -1414,6 +1426,12 @@ private fun runDesktopApp(args: Array<String>) {
         }
         applicationScope.launch {
             observeDiscordInitialization { DiscordRpcManager.init(GlobalYouTube.client) }
+        }
+        applicationScope.launch(Dispatchers.IO) {
+            if (settings.archivePoolEnabled) ArchivePoolRefresh.refreshIfDue()
+        }
+        applicationScope.launch(Dispatchers.IO) {
+            MonochromeScrape.maintain()
         }
         SkiaCacheCleaner.initialize()
         NativeMemoryTrimmer.initialize()

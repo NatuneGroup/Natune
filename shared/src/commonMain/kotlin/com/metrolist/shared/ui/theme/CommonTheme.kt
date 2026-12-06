@@ -10,6 +10,7 @@ package com.metrolist.shared.ui.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -97,6 +98,7 @@ fun MetrolistTheme(
     seedFromArtwork: Boolean = false,
     colorScheme: ColorScheme? = null,
     playerDarkColorScheme: ColorScheme? = null,
+    typography: Typography? = null,
     content: @Composable () -> Unit,
 ) {
     val baseColorScheme = colorScheme ?: rememberDynamicColorScheme(seedColor, darkTheme, seedFromArtwork)
@@ -124,15 +126,17 @@ fun MetrolistTheme(
     val motionScheme = rememberAppMotionScheme()
     val animatedColorScheme = animateColorScheme(colorScheme, motionScheme)
 
-    IosAppearanceProvider {
-        ProvideNatuneThemeContext {
-            MaterialExpressiveTheme(
-                colorScheme = animatedColorScheme,
-                typography = MetrolistTypography(),
-                shapes = MetrolistShapes,
-                motionScheme = motionScheme,
-                content = { MetrolistHapticsProvider(content) },
-            )
+    CompositionLocalProvider(LocalPlayerDarkThemeColorScheme provides darkPlayerColorScheme) {
+        IosAppearanceProvider {
+            ProvideNatuneThemeContext {
+                MaterialExpressiveTheme(
+                    colorScheme = animatedColorScheme,
+                    typography = typography ?: MetrolistTypography(),
+                    shapes = MetrolistShapes,
+                    motionScheme = motionScheme,
+                    content = { AppMotionProvider { MetrolistHapticsProvider(content) } },
+                )
+            }
         }
     }
 }
