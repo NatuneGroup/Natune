@@ -478,7 +478,6 @@ fun SpatialFlowPlayerContent(
                     contentSecondary = contentSecondary,
                     isDark = isDark,
                     quality = scope.quality.takeIf { presentation.showCodec },
-                    onQualityClick = actions.showSongDetails,
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))

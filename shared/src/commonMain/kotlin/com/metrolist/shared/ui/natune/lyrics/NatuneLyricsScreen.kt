@@ -527,11 +527,13 @@ private fun LyricsControls(
                     color = foreground.copy(alpha = 0.54f),
                 )
             }
-            LosslessOrStats(
-                quality = scope.quality,
-                contentColor = foreground,
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = 8.dp),
-            )
+            if (LocalPlayerPresentation.current.showCodec) {
+                LosslessOrStats(
+                    quality = scope.quality,
+                    contentColor = foreground,
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 8.dp),
+                )
+            }
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 14.dp),

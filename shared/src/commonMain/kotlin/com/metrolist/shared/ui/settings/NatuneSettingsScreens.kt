@@ -38,7 +38,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -73,23 +72,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.metrolist.shared.archivepool.ArchivePoolConfig
+import com.metrolist.shared.archivepool.ArchivePoolClient
 import com.metrolist.shared.archivepool.ArchivePoolRefresh
-import com.metrolist.shared.constants.ArchivePoolCustomBaseUrlKey
-import com.metrolist.shared.constants.ArchivePoolCustomReadKeyKey
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.app_font_inter
 import com.metrolist.shared.generated.resources.app_font_system
-import com.metrolist.shared.generated.resources.archivepool_custom_base_url
-import com.metrolist.shared.generated.resources.archivepool_custom_base_url_description
 import com.metrolist.shared.generated.resources.archivepool_enable
 import com.metrolist.shared.generated.resources.archivepool_enable_description
-import com.metrolist.shared.generated.resources.archivepool_read_key
+import com.metrolist.shared.generated.resources.archivepool_public_servers_description
 import com.metrolist.shared.generated.resources.archivepool_refresh_now
 import com.metrolist.shared.generated.resources.archivepool_settings
 import com.metrolist.shared.generated.resources.audio_quality
@@ -240,6 +232,7 @@ import com.metrolist.shared.generated.resources.natune_style_spatialflow
 import com.metrolist.shared.generated.resources.natune_style_tiktok
 import com.metrolist.shared.generated.resources.ok
 import com.metrolist.shared.generated.resources.playback_sources
+import com.metrolist.shared.generated.resources.preferred_source_disabled
 import com.metrolist.shared.generated.resources.preferred_sources
 import com.metrolist.shared.generated.resources.refreshing
 import com.metrolist.shared.generated.resources.saavn_quality_160
@@ -252,19 +245,13 @@ import com.metrolist.shared.generated.resources.slim
 import com.metrolist.shared.generated.resources.source_amazon_enable
 import com.metrolist.shared.generated.resources.source_amazon_enable_description
 import com.metrolist.shared.generated.resources.source_amazon_music
-import com.metrolist.shared.generated.resources.source_amazon_operator_token
 import com.metrolist.shared.generated.resources.source_apple_unavailable
 import com.metrolist.shared.generated.resources.source_apple_unavailable_description
 import com.metrolist.shared.generated.resources.source_backup_base_url
-import com.metrolist.shared.generated.resources.source_credential_configured
-import com.metrolist.shared.generated.resources.source_credential_empty
-import com.metrolist.shared.generated.resources.source_custom_instances
-import com.metrolist.shared.generated.resources.source_custom_instances_description
 import com.metrolist.shared.generated.resources.source_deezer
 import com.metrolist.shared.generated.resources.source_deezer_enable
 import com.metrolist.shared.generated.resources.source_deezer_enable_description
 import com.metrolist.shared.generated.resources.source_none_ready
-import com.metrolist.shared.generated.resources.source_pool_https_required
 import com.metrolist.shared.generated.resources.source_qobuz
 import com.metrolist.shared.generated.resources.source_qobuz_backup
 import com.metrolist.shared.generated.resources.source_qobuz_backup_enable
@@ -273,12 +260,7 @@ import com.metrolist.shared.generated.resources.source_qobuz_enable
 import com.metrolist.shared.generated.resources.source_qobuz_enable_description
 import com.metrolist.shared.generated.resources.source_qq_enable
 import com.metrolist.shared.generated.resources.source_qq_enable_description
-import com.metrolist.shared.generated.resources.source_qq_key
-import com.metrolist.shared.generated.resources.source_qq_login_qq
-import com.metrolist.shared.generated.resources.source_qq_login_type
-import com.metrolist.shared.generated.resources.source_qq_login_wechat
 import com.metrolist.shared.generated.resources.source_qq_music
-import com.metrolist.shared.generated.resources.source_qq_uin
 import com.metrolist.shared.generated.resources.source_quality_flac
 import com.metrolist.shared.generated.resources.source_quality_hd
 import com.metrolist.shared.generated.resources.source_quality_hi_res
@@ -289,9 +271,6 @@ import com.metrolist.shared.generated.resources.source_refresh_complete
 import com.metrolist.shared.generated.resources.source_refresh_failed
 import com.metrolist.shared.generated.resources.source_settings
 import com.metrolist.shared.generated.resources.source_tidal
-import com.metrolist.shared.generated.resources.source_tidal_access_token
-import com.metrolist.shared.generated.resources.source_tidal_country_code
-import com.metrolist.shared.generated.resources.source_tidal_country_code_description
 import com.metrolist.shared.generated.resources.source_tidal_enable
 import com.metrolist.shared.generated.resources.source_tidal_enable_description
 import com.metrolist.shared.generated.resources.source_youtube
@@ -321,7 +300,6 @@ import com.metrolist.shared.source.AudioSourceType
 import com.metrolist.shared.source.MonochromeScrape
 import com.metrolist.shared.source.PlaybackSources
 import com.metrolist.shared.source.SaavnAudioQuality
-import com.metrolist.shared.source.providers.httpsEndpointOrNull
 import com.metrolist.shared.spotifyimport.spotifyHomeCatalog
 import com.metrolist.shared.ui.components.ExpressiveSwitch
 import com.metrolist.shared.ui.components.ReorderMenu
@@ -426,7 +404,7 @@ private fun NatuneGlassRow(
 }
 
 @Composable
-private fun NatuneSwitchRow(
+internal fun NatuneSwitchRow(
     title: String,
     description: String? = null,
     checked: Boolean,
@@ -1476,39 +1454,19 @@ private enum class QqSourceQuality(
     STANDARD(Res.string.slider_standard),
 }
 
-private enum class QqLoginType(
-    val value: Int,
-) {
-    QQ(1),
-    WECHAT(2),
-}
-
-/** A source credential or endpoint edited in a dialog, with secrets never repeated on the settings row. */
 @Composable
-private fun NatuneSourceTextRow(
+private fun NatuneBackupEndpointRow(
     title: String,
     value: String,
-    description: String?,
-    first: Boolean = false,
-    last: Boolean = false,
-    secret: Boolean = false,
-    multiline: Boolean = false,
-    inputError: ((String) -> String?)? = null,
     onSave: (String) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     var draft by remember(open) { mutableStateOf(if (open) value else "") }
-    val summary =
-        when {
-            secret -> stringResource(if (value.isBlank()) Res.string.source_credential_empty else Res.string.source_credential_configured)
-            value.isNotBlank() && !multiline -> value
-            else -> description
-        }
     NatuneGlassRow(
         title = title,
-        description = summary,
-        first = first,
-        last = last,
+        description = value.takeIf(String::isNotBlank),
+        first = false,
+        last = true,
         interaction = { source ->
             Modifier.clickable(interactionSource = source, indication = natuneRowIndication(), onClick = { open = true })
         },
@@ -1516,7 +1474,6 @@ private fun NatuneSourceTextRow(
         Text(stringResource(Res.string.edit), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
     }
     if (open) {
-        val error = inputError?.invoke(draft.trim())
         NatuneDefaultDialog(
             onDismiss = { open = false },
             modifier = Modifier.widthIn(max = 560.dp),
@@ -1529,7 +1486,6 @@ private fun NatuneSourceTextRow(
                         onSave(draft.trim())
                         open = false
                     },
-                    enabled = error == null,
                     shapes = ButtonDefaults.shapes(),
                 ) {
                     Text(stringResource(Res.string.save))
@@ -1541,12 +1497,7 @@ private fun NatuneSourceTextRow(
                 onValueChange = { draft = it },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(title) },
-                singleLine = !multiline,
-                minLines = if (multiline) 4 else 1,
-                isError = error != null,
-                supportingText = if (error == null) null else ({ Text(error) }),
-                visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
-                keyboardOptions = if (secret) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default,
+                singleLine = true,
             )
         }
     }
@@ -1610,12 +1561,19 @@ fun NatuneSourcesSettingsScreen(modifier: Modifier = Modifier) {
         remember(savedOrder, registered) {
             savedOrder.filter { it == AudioSourceType.YOUTUBE || (it in registered && it != AudioSourceType.APPLE) }
         }
-    val preferred = PlaybackSources.availableSources(settings).firstOrNull()
+    val preferred = order.firstOrNull()
+    val preferredDescription =
+        if (preferred == null) {
+            stringResource(Res.string.source_none_ready)
+        } else {
+            val name = stringResource(preferred.labelRes())
+            if (PlaybackSources.enabledFlag(preferred, settings)) name else stringResource(Res.string.preferred_source_disabled, name)
+        }
     NatuneSettingsPage(title = stringResource(Res.string.source_settings), modifier = modifier) {
         NatuneSectionLabel(stringResource(Res.string.playback_sources))
         NatuneGlassRow(
             title = stringResource(Res.string.preferred_sources),
-            description = stringResource(preferred?.labelRes() ?: Res.string.source_none_ready),
+            description = preferredDescription,
             first = true,
             last = false,
             interaction = { source ->
@@ -1652,28 +1610,8 @@ fun NatuneSourcesSettingsScreen(modifier: Modifier = Modifier) {
                     else -> settings.tidalAudioQuality.toNatuneEnum(TidalSourceQuality.LOSSLESS)
                 },
             labels = TidalSourceQuality.entries.associateWith { stringResource(it.label) },
-            onSelect = { settings.tidalAudioQuality = it.name },
-        )
-        NatuneSourceTextRow(
-            title = stringResource(Res.string.source_tidal_access_token),
-            value = settings.tidalAccessToken,
-            description = null,
-            secret = true,
-            onSave = { settings.tidalAccessToken = it },
-        )
-        NatuneSourceTextRow(
-            title = stringResource(Res.string.source_tidal_country_code),
-            value = settings.tidalCountryCode,
-            description = stringResource(Res.string.source_tidal_country_code_description),
-            onSave = { settings.tidalCountryCode = it.uppercase() },
-        )
-        NatuneSourceTextRow(
-            title = stringResource(Res.string.source_custom_instances),
-            value = settings.tidalCustomInstances,
-            description = stringResource(Res.string.source_custom_instances_description),
             last = true,
-            multiline = true,
-            onSave = { settings.tidalCustomInstances = it },
+            onSelect = { settings.tidalAudioQuality = it.name },
         )
         Spacer(Modifier.height(12.dp))
         NatuneSectionLabel(stringResource(Res.string.source_qobuz))
@@ -1689,15 +1627,8 @@ fun NatuneSourcesSettingsScreen(modifier: Modifier = Modifier) {
             description = null,
             current = settings.qobuzAudioQuality.toNatuneEnum(QobuzSourceQuality.FLAC),
             labels = QobuzSourceQuality.entries.associateWith { stringResource(it.label) },
-            onSelect = { settings.qobuzAudioQuality = it.name },
-        )
-        NatuneSourceTextRow(
-            title = stringResource(Res.string.source_custom_instances),
-            value = settings.qobuzCustomInstances,
-            description = stringResource(Res.string.source_custom_instances_description),
             last = true,
-            multiline = true,
-            onSave = { settings.qobuzCustomInstances = it },
+            onSelect = { settings.qobuzAudioQuality = it.name },
         )
         Spacer(Modifier.height(12.dp))
         NatuneSectionLabel(stringResource(Res.string.source_qobuz_backup))
@@ -1708,11 +1639,9 @@ fun NatuneSourcesSettingsScreen(modifier: Modifier = Modifier) {
             first = true,
             onCheckedChange = { PlaybackSources.setEnabled(AudioSourceType.QOBUZ_BACKUP, it, settings) },
         )
-        NatuneSourceTextRow(
+        NatuneBackupEndpointRow(
             title = stringResource(Res.string.source_backup_base_url),
             value = settings.qobuzBackupBaseUrl,
-            description = null,
-            last = true,
             onSave = { settings.qobuzBackupBaseUrl = it },
         )
         Spacer(Modifier.height(12.dp))
@@ -1722,15 +1651,8 @@ fun NatuneSourcesSettingsScreen(modifier: Modifier = Modifier) {
             description = stringResource(Res.string.source_deezer_enable_description),
             checked = settings.deezerEnabled,
             first = true,
-            onCheckedChange = { PlaybackSources.setEnabled(AudioSourceType.DEEZER, it, settings) },
-        )
-        NatuneSourceTextRow(
-            title = stringResource(Res.string.source_custom_instances),
-            value = settings.deezerCustomInstances,
-            description = stringResource(Res.string.source_custom_instances_description),
             last = true,
-            multiline = true,
-            onSave = { settings.deezerCustomInstances = it },
+            onCheckedChange = { PlaybackSources.setEnabled(AudioSourceType.DEEZER, it, settings) },
         )
         Spacer(Modifier.height(12.dp))
         NatuneSectionLabel(stringResource(Res.string.source_amazon_music))
@@ -1746,22 +1668,8 @@ fun NatuneSourcesSettingsScreen(modifier: Modifier = Modifier) {
             description = null,
             current = settings.amazonAudioQuality.toNatuneEnum(AmazonSourceQuality.HD),
             labels = AmazonSourceQuality.entries.associateWith { stringResource(it.label) },
-            onSelect = { settings.amazonAudioQuality = it.name },
-        )
-        NatuneSourceTextRow(
-            title = stringResource(Res.string.source_custom_instances),
-            value = settings.amazonCustomInstances,
-            description = stringResource(Res.string.source_custom_instances_description),
-            multiline = true,
-            onSave = { settings.amazonCustomInstances = it },
-        )
-        NatuneSourceTextRow(
-            title = stringResource(Res.string.source_amazon_operator_token),
-            value = settings.amazonOperatorToken,
-            description = null,
             last = true,
-            secret = true,
-            onSave = { settings.amazonOperatorToken = it },
+            onSelect = { settings.amazonAudioQuality = it.name },
         )
         Spacer(Modifier.height(12.dp))
         NatuneSectionLabel(stringResource(Res.string.source_qq_music))
@@ -1777,32 +1685,8 @@ fun NatuneSourcesSettingsScreen(modifier: Modifier = Modifier) {
             description = null,
             current = settings.qqMusicAudioQuality.toNatuneEnum(QqSourceQuality.LOSSLESS),
             labels = QqSourceQuality.entries.associateWith { stringResource(it.label) },
-            onSelect = { settings.qqMusicAudioQuality = it.name },
-        )
-        NatuneSourceTextRow(
-            title = stringResource(Res.string.source_qq_uin),
-            value = settings.qqMusicUin,
-            description = null,
-            onSave = { settings.qqMusicUin = it },
-        )
-        NatuneSourceTextRow(
-            title = stringResource(Res.string.source_qq_key),
-            value = settings.qqMusicKey,
-            description = null,
-            secret = true,
-            onSave = { settings.qqMusicKey = it },
-        )
-        NatuneEnumChoice(
-            title = stringResource(Res.string.source_qq_login_type),
-            description = null,
-            current = QqLoginType.entries.firstOrNull { it.value == settings.qqMusicLoginType } ?: QqLoginType.QQ,
-            labels =
-                mapOf(
-                    QqLoginType.QQ to stringResource(Res.string.source_qq_login_qq),
-                    QqLoginType.WECHAT to stringResource(Res.string.source_qq_login_wechat),
-                ),
             last = true,
-            onSelect = { settings.qqMusicLoginType = it.value },
+            onSelect = { settings.qqMusicAudioQuality = it.name },
         )
         Spacer(Modifier.height(12.dp))
         NatuneGlassRow(
@@ -1859,38 +1743,19 @@ fun NatuneSourcesSettingsScreen(modifier: Modifier = Modifier) {
         NatuneSectionLabel(stringResource(Res.string.archivepool_settings))
         NatuneSwitchRow(
             title = stringResource(Res.string.archivepool_enable),
-            description = stringResource(Res.string.archivepool_enable_description),
+            description =
+                stringResource(
+                    if (ArchivePoolClient.resolveConfiguredReadKey().isNotEmpty()) {
+                        Res.string.archivepool_enable_description
+                    } else {
+                        Res.string.archivepool_public_servers_description
+                    },
+                ),
             checked = settings.archivePoolEnabled,
             first = true,
             onCheckedChange = { enabled ->
                 settings.archivePoolEnabled = enabled
                 if (enabled) refreshScope.launch(Dispatchers.IO) { ArchivePoolRefresh.refreshIfDue() }
-            },
-        )
-        val poolUrlError = stringResource(Res.string.source_pool_https_required)
-        NatuneSourceTextRow(
-            title = stringResource(Res.string.archivepool_custom_base_url),
-            value = settings.archivePoolCustomBaseUrl,
-            description = stringResource(Res.string.archivepool_custom_base_url_description, ArchivePoolConfig.DEFAULT_PRIMARY),
-            inputError = { if (it.isNotEmpty() && httpsEndpointOrNull(it) == null) poolUrlError else null },
-            onSave = { input ->
-                val base = httpsEndpointOrNull(input).orEmpty()
-                if (base != httpsEndpointOrNull(settings.archivePoolCustomBaseUrl).orEmpty()) {
-                    settings.applyStringBatch(mapOf(ArchivePoolCustomReadKeyKey to "", ArchivePoolCustomBaseUrlKey to base))
-                    if (settings.archivePoolEnabled) refreshScope.launch(Dispatchers.IO) { ArchivePoolRefresh.refreshIfDue() }
-                }
-            },
-        )
-        NatuneSourceTextRow(
-            title = stringResource(Res.string.archivepool_read_key),
-            value = settings.archivePoolCustomReadKey,
-            description = null,
-            secret = true,
-            onSave = { key ->
-                if (key != settings.archivePoolCustomReadKey) {
-                    settings.archivePoolCustomReadKey = key
-                    if (settings.archivePoolEnabled) refreshScope.launch(Dispatchers.IO) { ArchivePoolRefresh.refreshIfDue() }
-                }
             },
         )
         NatuneSourceRefreshRow(

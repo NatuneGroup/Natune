@@ -18,7 +18,9 @@ The portrait full-screen artwork continuation starts before a wide thumbnail's b
 
 Android mini-player video crops to its artwork slot. Expanded-player video fits its aspect ratio within the available space, with the player background outside the frame and controls inside it. The loading artwork keeps its crop through the first-frame fade. Fullscreen video uses fit, including letterboxing when the screen and video have different aspect ratios. PiP has its own scaling.
 
-Android full-player artwork uses software bitmaps so Compose and image decoding can share pixels. Export code copies hardware images when a software canvas requires it.
+Android full-player artwork uses software bitmaps so Compose and image decoding can share pixels. Export code copies hardware images when a software canvas requires it. The decoded artwork cache is limited to one eighth of the app's managed heap limit, capped at 48 MiB. Evicting a decoded image leaves the disk cache intact.
+
+Portrait playback uses the selected player only. A Natune style supplies its own artwork, backdrop and controls, so opening it does not also render the Metrolist portrait player below it. Flamingo draws its flat and gradient scrims directly instead of allocating full-size layers for their opacity.
 
 Official YouTube artwork hosts keep system DNS results, including VPN mappings; arbitrary artwork hosts still require public addresses. Android and desktop share the network interceptor that requires HTTPS on port 443, rejects URL credentials and limits artwork responses to 12 MiB. HTTPS certificate checks remain in place.
 

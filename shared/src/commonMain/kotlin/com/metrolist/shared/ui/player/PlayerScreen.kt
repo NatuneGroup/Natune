@@ -1290,6 +1290,9 @@ fun PlayerScreen(
                     playerLayoutMode(screenWidth, maxHeight) == PlayerLayoutMode.LANDSCAPE
                 }
             val useTabletLayout = isTv && useLandscapeLayout && minOf(screenWidth, maxHeight) >= 600.dp
+            val natuneDesignStyle = Settings.shared.natunePlayerDesignStyle
+            val useNatunePortraitPlayer =
+                !isFullscreen && !useLandscapeLayout && natuneDesignStyle != NatunePlayerDesignStyle.METROLIST_KMP
             val compactPortraitHeight = !useLandscapeLayout && maxHeight < 560.dp
             // Short split-screen windows shrink the centred artwork to a sliver; show it beside the title as lyrics do.
             val artworkBesideTitle = !useLandscapeLayout && !isTv && !usesFullscreenThumbnail && maxHeight < ArtworkBesideTitleMaxHeight
@@ -1519,7 +1522,8 @@ fun PlayerScreen(
                                 .background(backgroundColor),
                     )
 
-                    if (isPlayerContentVisible && !isInPipMode && !isFullscreen) {
+                    // Natune renders its own portrait backdrop and artwork, including animated covers.
+                    if (isPlayerContentVisible && !isInPipMode && !isFullscreen && !useNatunePortraitPlayer) {
                         Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (queueCoversPlayer) 0f else 1f }) {
                             if (playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK && currentSong?.displayThumbnail != null) {
                                 PlayerBackgroundArtwork(currentSong.displayThumbnail!!, artworkCrossfade) { backgroundUrl ->
@@ -1825,7 +1829,7 @@ fun PlayerScreen(
                                     usesCanvasThumbnail = usesCanvasThumbnail,
                                 )
                             }
-                        } else {
+                        } else if (!useNatunePortraitPlayer) {
                             // Split-screen windows can be shorter than the controls; scroll instead of overlapping them.
                             val portraitScroll = rememberScrollState()
                             val scrollsPortrait = maxHeight < MinPortraitPlayerHeight
@@ -3146,13 +3150,7 @@ fun PlayerScreen(
                         }
                     }
 
-                    val natuneDesignStyle = Settings.shared.natunePlayerDesignStyle
-                    if (
-                        !isFullscreen &&
-                        !useLandscapeLayout &&
-                        playerContentState.isVisible &&
-                        natuneDesignStyle != NatunePlayerDesignStyle.METROLIST_KMP
-                    ) {
+                    if (useNatunePortraitPlayer && playerContentState.isVisible) {
                         val natunePosition = viewModel.currentPosition.collectAsState()
                         NatunePlayerHost(
                             style = natuneDesignStyle,
@@ -3209,7 +3207,7 @@ fun PlayerScreen(
                             onAlbumClick = {
                                 currentSong?.albumId?.let(onNavigateToAlbum)
                             },
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize().focusRequester(playPauseFocusRequester).focusGroup(),
                             artworkSwipeModifier =
                                 Modifier.natuneArtworkSwipe(
                                     enabled = artworkSwipeEnabled,

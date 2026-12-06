@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.metrolist.desktop.crash.DesktopCrashRecovery
 import com.metrolist.desktop.state.app.UiState
+import com.metrolist.desktop.state.playback.PlayerState
 import com.metrolist.desktop.utils.DesktopRenderBackend
 import com.metrolist.desktop.utils.desktopRenderBackends
 import com.metrolist.innertubex.extraction.strategy.PlaybackClientCatalog
@@ -55,6 +56,7 @@ import com.metrolist.shared.ui.settings.CapabilityStatusKey
 import com.metrolist.shared.ui.settings.ClientAccessKey
 import com.metrolist.shared.ui.settings.ClientAccessLabel
 import com.metrolist.shared.ui.settings.ClientCapabilityChips
+import com.metrolist.shared.ui.settings.DevtoolsPlaybackDiagnostics
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import org.jetbrains.compose.resources.stringResource
 
@@ -147,6 +149,12 @@ fun DevtoolsSettingsScreen(colorScheme: ColorScheme) {
         }
         item {
             PlaybackEventLogSection()
+        }
+        item {
+            DevtoolsPlaybackDiagnostics(
+                currentSong = PlayerState.player.currentSong,
+                playbackResource = PlayerState.player.currentPlaybackResource,
+            )
         }
         item {
             Material3SettingsGroup(

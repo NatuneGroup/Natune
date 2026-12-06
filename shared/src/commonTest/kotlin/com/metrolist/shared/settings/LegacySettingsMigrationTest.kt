@@ -14,6 +14,7 @@ import com.metrolist.shared.constants.ArchivePoolCustomBaseUrlKey
 import com.metrolist.shared.constants.ArchivePoolCustomReadKeyKey
 import com.metrolist.shared.constants.DownloadedCollectionSortDirectionKey
 import com.metrolist.shared.constants.DownloadedCollectionSortKey
+import com.metrolist.shared.constants.QobuzTokensKey
 import com.metrolist.shared.constants.QqMusicKeyKey
 import com.metrolist.shared.model.CollectionSort
 import com.metrolist.shared.model.LyricsProvider
@@ -32,16 +33,19 @@ import com.russhwolf.settings.Settings as KmpSettings
 class LegacySettingsMigrationTest {
     @Test
     fun sourceCredentialsStayOutOfSettingsBackupsAndPoolCacheStaysOnTheDevice() {
+        val qobuzAccounts = """[{"token":"test-user-auth","appId":"test-app","appSecret":"test-app-secret"}]"""
         val settings =
             Settings(MapSettings()).apply {
                 archivePoolEnabled = true
                 archivePoolCustomReadKey = "test-pool-credential"
                 archivePoolCacheJson = """{"accounts":[{"token":"test-cached-session"}]}"""
                 qqMusicKey = "test-music-credential"
+                qobuzTokens = qobuzAccounts
             }
         val export = settings.exportBackupSettings()
         val public = export.withoutAccounts(BackupCategory.entries.toSet())
-        assertFalse(public.entries.any { it.key == ArchivePoolCustomReadKeyKey || it.key == QqMusicKeyKey })
+        assertFalse(public.entries.any { it.key in setOf(ArchivePoolCustomReadKeyKey, QqMusicKeyKey, QobuzTokensKey) })
+        assertEquals(qobuzAccounts, export.entries.single { it.key == QobuzTokensKey }.value)
         assertFalse(export.entries.any { it.key == ArchivePoolCacheJsonKey })
 
         val restored = Settings(MapSettings()).apply { archivePoolCustomReadKey = "existing-test-credential" }

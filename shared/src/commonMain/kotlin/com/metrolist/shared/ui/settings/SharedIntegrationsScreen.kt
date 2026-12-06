@@ -776,6 +776,7 @@ private fun buildIntegrationsRegistry(
             SettingsPageId.CAR_LIGHTS.takeIf { host.carLightsSettings != null },
         ).toTypedArray(),
     )
+    builder.registerSourceIntegrations()
     return builder.build()
 }
 

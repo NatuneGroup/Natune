@@ -758,7 +758,6 @@ fun BitChordPlayerContent(
                         shownFraction = shownFraction,
                         duration = duration,
                         quality = scope.quality,
-                        onQualityClick = actions.showSongDetails,
                         modifier = Modifier.offset(y = (-9).dp),
                     )
 
@@ -1066,7 +1065,6 @@ private fun BitChordScrubTimes(
     shownFraction: () -> Float,
     duration: Long,
     quality: StreamQuality?,
-    onQualityClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -1074,7 +1072,7 @@ private fun BitChordScrubTimes(
             ScrubTime { makeTimeString((shownFraction() * duration).toLong()) }
         }
         if (LocalPlayerPresentation.current.showCodec) {
-            LosslessOrStats(quality = quality, modifier = Modifier.padding(horizontal = 8.dp), onClick = onQualityClick)
+            LosslessOrStats(quality = quality, modifier = Modifier.padding(horizontal = 8.dp))
         }
         Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             ScrubTime { "-" + makeTimeString(duration - (shownFraction() * duration).toLong()) }

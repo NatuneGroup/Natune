@@ -225,6 +225,11 @@
     <string name="bitrate">Bitrate</string>
     <!-- Translators: Label for sample rate in the song details. -->
     <string name="sample_rate">Sample rate</string>
+    <string name="stream_details">Audio stream details</string>
+    <string name="stream_details_loading">Resolving the audio stream…</string>
+    <string name="stream_details_unavailable">No audio stream is available. Start playback to see its format.</string>
+    <string name="stream_bit_depth">Bit depth</string>
+    <string name="stream_bit_depth_value">%1$d bit</string>
     <!-- Translators: Label for loudness in the song details. -->
     <string name="loudness">Loudness</string>
     <!-- Translators: Label for loudness value in the song details. %1$s is the loudness value. -->
@@ -966,6 +971,9 @@
     <string name="devtools_playback_client_legend_access" translatable="false">Account access</string>
     <!-- Translators: Heading for the application failure log in the developer tools. -->
     <string name="devtools_playback_log_title">Application event log</string>
+    <string name="devtools_stream_diagnostics_description">Show details of the audio stream currently in use</string>
+    <string name="devtools_discord_diagnostics">Discord diagnostics</string>
+    <string name="devtools_discord_diagnostics_description">Show Rich Presence connection status and errors</string>
     <!-- Translators: Supporting text beneath the application failure log. -->
     <!-- Translators: Empty-state message for the application failure log. -->
     <!-- Translators: Label for the application failure log count. %1$d is the captured event count. -->
@@ -2751,15 +2759,15 @@
     <string name="monochrome_refresh_now">Refresh servers now</string>
     <string name="source_refresh_complete">Refresh complete</string>
     <string name="source_refresh_failed">Could not refresh. Try again.</string>
-    <string name="source_pool_https_required">Enter an HTTPS server address without credentials, a query, or a fragment.</string>
     <string name="source_search_in_progress">Searching…</string>
     <string name="archivepool_settings">ArchivePool</string>
     <string name="archivepool_enable">Use ArchivePool accounts</string>
     <string name="archivepool_enable_description">Fetch source accounts and servers from ArchivePool once a day. When the pool is unavailable, sources use their own server addresses</string>
+    <string name="archivepool_public_servers_description">Use public servers from ArchivePool. This build has no key for pool accounts.</string>
     <string name="source_tidal_enable">Stream from Tidal</string>
     <string name="source_tidal_enable_description">Use your account, Playback Pool accounts or public Tidal instances</string>
     <string name="source_qobuz_enable">Stream from Qobuz</string>
-    <string name="source_qobuz_enable_description">Use Playback Pool accounts or Qobuz proxy instances</string>
+    <string name="source_qobuz_enable_description">Use your Qobuz account, ArchivePool accounts, or Qobuz proxy instances</string>
     <string name="source_qobuz_backup_enable">Stream from Qobuz backup</string>
     <string name="source_qobuz_backup_enable_description">Use the configured backup mirror and verify its audio responses</string>
     <string name="source_deezer_enable">Stream from Deezer</string>
@@ -2776,6 +2784,12 @@
     <string name="source_tidal_access_token">Tidal access token</string>
     <string name="source_tidal_country_code">Tidal country code</string>
     <string name="source_tidal_country_code_description">Two-letter catalog country; blank uses the system country</string>
+    <string name="source_qobuz_add_account">Add Qobuz account</string>
+    <string name="source_qobuz_app_id">Application ID</string>
+    <string name="source_qobuz_app_secret">Application secret</string>
+    <string name="source_qobuz_auth_token">User auth token</string>
+    <string name="source_qobuz_manual_account">Qobuz account %1$d</string>
+    <string name="source_qobuz_remove_account">Remove %1$s from this device?</string>
     <string name="source_amazon_operator_token">Amazon operator token</string>
     <string name="source_qq_uin">QQ Music UIN</string>
     <string name="source_qq_key">QQ Music key</string>
@@ -2784,12 +2798,10 @@
     <string name="source_qq_login_wechat">WeChat</string>
     <string name="source_credential_configured">Saved. Tap to replace or clear it.</string>
     <string name="source_credential_empty">Not configured</string>
-    <string name="archivepool_custom_base_url">Custom pool URL</string>
-    <string name="archivepool_custom_base_url_description">Leave empty to use %1$s</string>
-    <string name="archivepool_read_key">Pool read key</string>
     <string name="archivepool_refresh_now">Refresh pool now</string>
     <string name="playback_sources">Sources</string>
     <string name="preferred_sources">Preferred sources</string>
+    <string name="preferred_source_disabled">%1$s (disabled)</string>
     <string name="set_source_priority">Source priority</string>
     <string name="audio_source_disabled">Disabled</string>
     <string name="jiosaavn_specific">JioSaavn</string>

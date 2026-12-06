@@ -51,7 +51,6 @@ import com.metrolist.shared.generated.resources.album
 import com.metrolist.shared.generated.resources.artist
 import com.metrolist.shared.generated.resources.bitrate
 import com.metrolist.shared.generated.resources.bitrate_value
-import com.metrolist.shared.generated.resources.cached_audio
 import com.metrolist.shared.generated.resources.client
 import com.metrolist.shared.generated.resources.codecs
 import com.metrolist.shared.generated.resources.description
@@ -99,6 +98,7 @@ import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.loadingShimmer
 import com.metrolist.shared.ui.components.playbackMarquee
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.natune.kit.streamSourceName
 import com.metrolist.shared.ui.screens.statisticsDuration
 import com.metrolist.shared.ui.statistics.StatisticsFormatter
 import com.metrolist.shared.ui.theme.currentAppLocaleList
@@ -169,7 +169,7 @@ fun SongDetailsContent(
             }
         }
         val storedSong = localSong?.song
-        val storedFormat = localSong?.format
+        val storedFormat = localSong?.format.takeIf { runtimeResource?.sourceStream == null }
         val title = storedSong?.customTitle ?: storedSong?.title ?: song.title
         val artistText =
             storedSong?.customArtist?.takeIf(String::isNotBlank)
@@ -198,7 +198,7 @@ fun SongDetailsContent(
                         if (song.isLocal) {
                             stringResource(Res.string.local_file)
                         } else {
-                            runtimeResource?.let { streamSource(it) }
+                            runtimeResource?.streamSourceName()
                                 ?: stringResource(Res.string.youtube_music)
                         },
                 )
@@ -213,9 +213,11 @@ fun SongDetailsContent(
                     )
                 }
                 (runtimeResource?.itag ?: storedFormat?.itag)?.let { add(stringResource(Res.string.itag) to it.toString()) }
-                (runtimeResource?.mimeType ?: storedFormat?.mimeType)?.takeIf { it.isNotBlank() }?.let {
-                    add(stringResource(Res.string.mime_type) to it)
-                }
+                (runtimeResource?.sourceStream?.mimeType ?: runtimeResource?.mimeType ?: storedFormat?.mimeType)
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let {
+                        add(stringResource(Res.string.mime_type) to it)
+                    }
                 (runtimeResource?.codecs ?: storedFormat?.codecs)?.takeIf { it.isNotBlank() }?.let {
                     add(stringResource(Res.string.codecs) to it)
                 }
@@ -432,11 +434,3 @@ private fun SongDetailsSection(
         }
     }
 }
-
-@Composable
-private fun streamSource(resource: PlaybackResource): String =
-    when {
-        resource.profileId == "cached-audio" -> stringResource(Res.string.cached_audio)
-        resource.url.startsWith("file:") -> stringResource(Res.string.local_file)
-        else -> stringResource(Res.string.youtube_music)
-    }

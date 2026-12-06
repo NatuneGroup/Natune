@@ -380,7 +380,6 @@ private fun V8PlaybackProgress(scope: NatunePlayerScope) {
                 CodecBadge(
                     quality = scope.quality,
                     contentColor = V8Foreground,
-                    onClick = scope.actions.showSongDetails,
                     modifier = Modifier.align(Alignment.Center),
                 )
             }

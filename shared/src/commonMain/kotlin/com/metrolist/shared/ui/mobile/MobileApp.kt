@@ -261,6 +261,7 @@ import com.metrolist.shared.ui.screens.pageKey
 import com.metrolist.shared.ui.screens.searchScreenText
 import com.metrolist.shared.ui.screens.toHomeSection
 import com.metrolist.shared.ui.settings.DevtoolsEnabledSwitch
+import com.metrolist.shared.ui.settings.DevtoolsPlaybackDiagnostics
 import com.metrolist.shared.ui.settings.IntegrationPlaybackState
 import com.metrolist.shared.ui.settings.IosPlayerVisibilityEffect
 import com.metrolist.shared.ui.settings.LocalSettingsPageBottomPadding
@@ -1570,6 +1571,11 @@ fun MobileApp(
                                                             },
                                                         )
                                                         if (devtoolsEnabled) {
+                                                            DevtoolsPlaybackDiagnostics(
+                                                                currentSong = playerSession.currentSong,
+                                                                playbackResource = playerSession.currentPlaybackResource,
+                                                                playbackLoading = playerSession.isPlaybackLoading,
+                                                            )
                                                             PlaybackEventLogSection(
                                                                 formatTimestamp = { Instant.fromEpochMilliseconds(it).toString() },
                                                                 onCopy = {

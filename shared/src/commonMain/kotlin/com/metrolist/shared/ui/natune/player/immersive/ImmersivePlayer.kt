@@ -416,7 +416,7 @@ private fun ProgressSection(scope: NatunePlayerScope) {
         Text(text = makeTimeString(displayPosition), color = ImmersiveSecondaryContentColor, style = MaterialTheme.typography.bodyMedium)
         Spacer(modifier = Modifier.weight(1f))
         if (quality != null && LocalPlayerPresentation.current.showCodec) {
-            CodecBadge(quality = quality, contentColor = ImmersiveContentColor, onClick = scope.actions.showSongDetails)
+            CodecBadge(quality = quality, contentColor = ImmersiveContentColor)
             Spacer(modifier = Modifier.weight(1f))
         }
         Text(
