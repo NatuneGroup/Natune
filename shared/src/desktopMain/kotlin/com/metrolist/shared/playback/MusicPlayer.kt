@@ -20,12 +20,11 @@ import com.metrolist.shared.playback.ffmpeg.CapturedPlaybackStream
 import com.metrolist.shared.playback.ffmpeg.DirectPlaybackCache
 import com.metrolist.shared.playback.ffmpeg.Frame
 import com.metrolist.shared.playback.ffmpeg.HttpRangeInputStream
+import com.metrolist.shared.playback.ffmpeg.rangeHttpClient
 import com.metrolist.shared.playback.ffmpeg.SabrInputStream
 import com.metrolist.shared.playback.ffmpeg.audioOutputDeviceReconnects
 import com.metrolist.shared.playback.ffmpeg.directMediaHttpClient
 import com.metrolist.shared.playback.ffmpeg.isAudioOutputUnavailable
-import com.metrolist.shared.playback.ffmpeg.rangeHttpClient
-import com.metrolist.shared.playback.playbackFailureCategoryFromSabr
 import com.metrolist.shared.playback.sponsorblock.SponsorBlockClient
 import com.metrolist.shared.playback.sponsorblock.SponsorBlockSegment
 import com.metrolist.shared.playback.sponsorblock.canSkipPodcastSegments
@@ -1677,15 +1676,7 @@ class MusicPlayer(
             currentVolume,
             sleepTimerGain,
             transition,
-            resource.normalizationGain().coerceAtMost(1f),
-        )
-
-    private fun PlaybackResource?.normalizationGain(): Float =
-        playbackNormalizationGain(
-            this?.loudnessDb,
-            Settings.shared.playbackNormalizationEnabled,
-            Settings.shared.loudnessLevel,
-            this?.perceptualLoudnessDb,
+            normalization.coerceAtMost(1f),
         )
 
     private fun applyPlaybackGains() {

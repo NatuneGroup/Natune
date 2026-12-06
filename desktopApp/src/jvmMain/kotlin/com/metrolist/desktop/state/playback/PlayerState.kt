@@ -97,6 +97,7 @@ import com.metrolist.shared.playback.VideoFrame
 import com.metrolist.shared.playback.VideoPlayerStats
 import com.metrolist.shared.playback.asManuallyAddedQueueItem
 import com.metrolist.shared.playback.audioQualityOf
+import com.metrolist.shared.playback.automix.AUTOMIX_PREPARATION_LEAD_MS
 import com.metrolist.shared.playback.automix.Automix
 import com.metrolist.shared.playback.enqueueOrStartQueue
 import com.metrolist.shared.playback.enqueueSongs
@@ -886,10 +887,13 @@ object PlayerState {
     private val localQueueRemovalPlaybackIntents = mutableListOf<Pair<WeakReference<QueueRemoval>, Boolean>>()
     var currentTrack: SongItem? by mutableStateOf(null)
         private set
+    var currentTrackOccurrenceId: String? by mutableStateOf(null)
+        private set
     val displayedTrack: SongItem? by derivedStateOf { currentTrack }
     private val artwork = DesktopAnimatedArtwork(scope)
     val animatedCoverSongId: String? get() = artwork.animatedCoverSongId
     val animatedCoverUrl: String? get() = artwork.animatedCoverUrl
+
     val currentArtworkUrl: String? get() = displayedTrack?.previewThumbnailUrl
     internal var artworkPreview by mutableStateOf(PlayerArtworkPreview())
         private set
@@ -1828,6 +1832,8 @@ object PlayerState {
                             currentTrack ?: return@collect
                         }
                 val videoId = track.id
+                val incompleteCachedAudio = failure.cause is IncompleteCachedAudioException
+                if (incompleteCachedAudio) withContext(Dispatchers.IO) { SongCacheManager.discardCachedSong(videoId) }
                 val failedSource = player.currentPlaybackResource.value?.sourceStream
                 if (failedSource != null && failure.isMediaSourceFailure && failure.category != PlaybackFailureCategory.RENDERER &&
                     playbackSourcesAvailable(track) && PlaybackNetworkStateStore.current.connected &&
@@ -2647,7 +2653,11 @@ object PlayerState {
                 player.playbackStateChanges,
                 snapshotFlow {
                     Triple(
-                        Triple(crossfadeEnabled, crossfadeDuration, mixedPlaylist),
+                        Triple(
+                            Settings.shared.automixEnabled to Settings.shared.crossfadeEnabled,
+                            Settings.shared.playbackTransitionDurationMs,
+                            mixedPlaylist,
+                        ),
                         Settings.shared.crossfadeGapless to repeatMode,
                         Triple(sleepTimerStopAfterCurrentSong, sleepTimerFadeOut, deviceConnect.isActive),
                     )
@@ -2673,22 +2683,24 @@ object PlayerState {
                         Settings.shared.crossfadeGapless && songsShareAlbum(currentTrack, next)
                     val origin = mixingOriginFor(next)
                     val threshold =
-                        if (crossfadeEnabled && origin == null) {
+                        if (Settings.shared.playbackTransitionsEnabled && origin == null) {
                             playbackCrossfadeDurationMs(
                                 enabled = true,
                                 preserveSameAlbumGapless = Settings.shared.crossfadeGapless,
                                 sameAlbum = gapless,
-                                configuredDurationMs = (crossfadeDuration * 1000f).toLong(),
+                                configuredDurationMs = Settings.shared.playbackTransitionDurationMs,
                                 outgoingDurationMs = (dur / speed).toLong(),
                                 incomingDurationMs = ((next.duration?.times(1000L) ?: dur) / speed).toLong(),
                             )
                         } else {
                             0L
                         }
-                    player.setTransitionSampling(player.currentPlaybackInstanceId, threshold, threshold + TRANSITION_PREPARATION_LEAD_MS)
+                    val preparationLead =
+                        if (origin == null && Settings.shared.automixEnabled) AUTOMIX_PREPARATION_LEAD_MS else TRANSITION_PREPARATION_LEAD_MS
+                    player.setTransitionSampling(player.currentPlaybackInstanceId, threshold, threshold + preparationLead)
                     // A mix renders ahead, so it takes the next song as soon as this one is underway.
                     val leadThreshold =
-                        if (origin != null) Long.MAX_VALUE else threshold + TRANSITION_PREPARATION_LEAD_MS
+                        if (origin != null) Long.MAX_VALUE else threshold + preparationLead
                     player.currentPosition.collect { pos ->
                         if (transitions.isCrossfading) return@collect
                         val remaining = desktopRemainingOutputMs(pos, dur, speed)
@@ -3546,6 +3558,59 @@ object PlayerState {
         )
     }
 
+    /**
+     * Resolves [song] for playback. When the network is what stops it, keeps trying while [isCurrent] and
+     * [wantsPlayback] hold, as recovery does for a song that already plays, and only then reports the failure.
+     */
+    private suspend fun fetchPlaybackResourceWhenReachable(
+        song: SongItem,
+        isCurrent: () -> Boolean,
+        wantsPlayback: () -> Boolean = { playbackTransitions.playbackIntent(desiredPlayback.value) },
+        onFailure: (Throwable) -> Unit = {},
+    ): PlaybackResource? {
+        var failure: Throwable? = null
+
+        fun isNetworkFailure() = failure?.let { PlaybackNetworkRecovery.handles(PlaybackFailureClassifier.fromThrowable(it)) } == true
+
+        suspend fun fetch(): PlaybackResource? {
+            failure = null
+            return fetchPlaybackResource(song, onFailure = { failure = it })
+        }
+        fetch()?.let { return it }
+        var resource: PlaybackResource? = null
+        // Offline mode lasts until the user turns it off, so waiting for a connection would never end.
+        if (isNetworkFailure() && !PlaybackNetworkStateStore.blocked.value && isCurrent() && wantsPlayback()) {
+            var retryable = true
+            PlaybackNetworkRecovery.recover(
+                isCurrent = { retryable && !PlaybackNetworkStateStore.blocked.value && isCurrent() && wantsPlayback() },
+                connected = { PlaybackNetworkStateStore.current.connected },
+                wantsPlayback = wantsPlayback,
+                positionMs = { 0L },
+                onReconnecting = { isReconnecting = it },
+                stateChanges = merge(desiredPlayback.map { Unit }, PlaybackNetworkStateStore.state.map { Unit }),
+                stallLimitMs = PlaybackNetworkRecovery.START_STALL_LIMIT_MS,
+                attemptTimeoutMs = PlaybackNetworkRecovery.START_STALL_LIMIT_MS,
+            ) {
+                GlobalYouTubeRepository.streamResolver?.invalidateNetworkScope(PlaybackNetworkStateStore.current)
+                val previousFailure = failure
+                try {
+                    resource = fetch()
+                } finally {
+                    // A cancelled attempt reports nothing, so the failure that started the wait still explains it.
+                    if (resource == null && failure == null) failure = previousFailure
+                }
+                if (resource == null) retryable = isNetworkFailure()
+                resource != null
+            }
+        }
+        resource?.let { return it }
+        failure?.let {
+            onFailure(it)
+            reportPlaybackFetchFailure(it, song.id, song, isCurrent)
+        }
+        return null
+    }
+
     internal fun playbackSourcesAvailable(song: SongItem): Boolean =
         song.canUseExternalSources && forcedPlaybackClientId() == null && !keepsCanonicalMedia() && !castManager.state.value.isConnected
 
@@ -3553,18 +3618,36 @@ object PlayerState {
         song: SongItem,
         showError: Boolean = false,
         onFailure: (Throwable) -> Unit = {},
+        canShowError: () -> Boolean = { true },
     ): PlaybackResource? {
         val useSources = playbackSourcesAvailable(song)
         val preferPin = useSources && PlaybackSources.hasActiveExternalPin(song)
 
         suspend fun savedAudio(): PlaybackResource? =
             withContext(Dispatchers.IO) {
+                val wantVideo =
+                    shouldRequestDesktopVideo(
+                        showVideoViewer = UiState.showVideoViewer,
+                        showVideoFullscreen = UiState.showVideoFullscreen,
+                        isVideoSong = song.isVideoSong,
+                        synchronizedPlayback = keepsCanonicalMedia(),
+                        videoPlaybackEnabled = Settings.shared.musicVideoPlaybackEnabled,
+                    )
                 DownloadManager.getLocalPlaybackResource(song.id, song)
                     ?: try {
                         SongCacheManager.getCachedPlaybackResource(song.id, song)
                     } catch (error: CancellationException) {
                         throw error
                     } catch (_: Exception) {
+                        null
+                    }
+                    ?: if (!wantVideo || !PlaybackNetworkStateStore.current.connected) {
+                        SongCacheManager.getSessionPreCachedResource(
+                            song.id,
+                            playbackAudioQuality(),
+                            GlobalYouTube.innerTube.sessionSnapshot().playbackSessionIdentityFingerprint(),
+                        )
+                    } else {
                         null
                     }
             }
@@ -3580,15 +3663,17 @@ object PlayerState {
             storedAudio = { if (preferPin) null else savedAudio() },
             fetchByHints = { hints, reportError ->
                 if (!hints.wantVideo && useSources) {
-                    PlaybackSources.resolve(song)?.let { return@selectDesktopPlaybackResource it }
+                    if (PlaybackNetworkStateStore.current.connected) {
+                        PlaybackSources.resolve(song)?.let { return@selectDesktopPlaybackResource it }
+                    }
                     if (preferPin) savedAudio()?.let { return@selectDesktopPlaybackResource it }
-                    PlaybackSources.youTubeFallbackFailure(song.id)?.let {
+                    PlaybackSources.youTubeFallbackFailure(song.id)?.takeIf { PlaybackNetworkStateStore.current.connected }?.let {
                         onFailure(it)
-                        if (reportError) withContext(Dispatchers.Main) { showPlaybackFetchError(it) }
+                        if (reportError) reportPlaybackFetchFailure(it, song.id, song, canShowError)
                         return@selectDesktopPlaybackResource null
                     }
                 }
-                fetchPlaybackResource(song.id, hints, reportError, song, onFailure = onFailure)
+                fetchPlaybackResource(song.id, hints, reportError, song, onFailure = onFailure, canShowError = canShowError)
             },
         )
     }

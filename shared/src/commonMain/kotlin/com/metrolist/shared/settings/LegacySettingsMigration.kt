@@ -9,6 +9,7 @@ import com.metrolist.shared.constants.AppleMusicArtistVideoResolutionKey
 import com.metrolist.shared.constants.AppleMusicArtistVideosKey
 import com.metrolist.shared.constants.ArtistFilter
 import com.metrolist.shared.constants.ArtistFilterKey
+import com.metrolist.shared.constants.AutomixPerformanceModeKey
 import com.metrolist.shared.constants.CanvasCacheSizeKey
 import com.metrolist.shared.constants.DensityScaleKey
 import com.metrolist.shared.constants.DownloadedCollectionSortDirectionKey
@@ -28,6 +29,7 @@ import com.metrolist.shared.model.CollectionSort
 import com.metrolist.shared.model.PlaylistSongSort
 import com.metrolist.shared.model.SortDirection
 import com.russhwolf.settings.Settings as MultiplatformSettings
+import com.metrolist.shared.playback.automix.AutomixPerformanceMode
 
 private const val LEGACY_MIGRATION_VERSION_KEY = "settingsMigrationVersion"
 private const val LEGACY_VALUE_MIGRATION_VERSION = 2
@@ -169,6 +171,7 @@ private val enumTypes =
     mapOf(
         LoudnessLevelKey to LoudnessLevel.entries.map { it.name },
         DspClarityPresetKey to ClarityPreset.entries.map { it.name },
+        AutomixPerformanceModeKey to AutomixPerformanceMode.entries.map { it.name },
         "themeMode" to ThemeMode.entries.map { it.name },
         "appLayout" to AppLayout.entries.map { it.name },
         "sliderStyle" to SliderStyle.entries.map { it.name },
@@ -334,7 +337,8 @@ private val floatKeys =
         "swipeSensitivity",
     )
 
-internal fun migrateLegacySettings(settings: KmpSettings) {
+internal fun migrateLegacySettings(settings: MultiplatformSettings) {
+    settings.remove(RETIRED_YOUTUBE_CANVAS_MODE_KEY)
     val migrationVersion = settings.readIntOrNull(LEGACY_MIGRATION_VERSION_KEY) ?: 0
     if (migrationVersion < LEGACY_MIGRATION_VERSION) {
         mappedNatunePreferences { key -> if (settings.hasKey(key)) rawLegacyValue(settings, key) else null }

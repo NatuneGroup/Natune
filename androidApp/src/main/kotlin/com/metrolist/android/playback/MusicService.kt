@@ -753,6 +753,7 @@ class MusicService :
                 player = player,
                 scope = serviceScope,
                 audioCacheManager = audioCacheManager,
+                automixAnalyzer = AndroidAutomixAnalyzer(this),
                 musicVideoResolver = musicVideoResolver,
                 queue = queueCoordinator,
                 isCasting = { pendingCastHandoffs > 0 || castManager.state.value.status != CastConnectionStatus.DISCONNECTED },
