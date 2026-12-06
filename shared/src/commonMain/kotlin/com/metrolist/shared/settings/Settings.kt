@@ -58,6 +58,7 @@ import com.metrolist.shared.constants.ArchivePoolLastAttemptMsKey
 import com.metrolist.shared.constants.ArchivePoolLastSuccessMsKey
 import com.metrolist.shared.constants.ArtistNameAliasesJsonKey
 import com.metrolist.shared.constants.AudioBoostDbKey
+import com.metrolist.shared.constants.AudioProcessingEnabledKey
 import com.metrolist.shared.constants.AudioSourceOrderKey
 import com.metrolist.shared.constants.AudioTrackPlaybackParamsKey
 import com.metrolist.shared.constants.AutoBackupEnabledKey
@@ -116,6 +117,13 @@ import com.metrolist.shared.constants.DiscordPendingAuthSessionKey
 import com.metrolist.shared.constants.DownloadQueueJsonKey
 import com.metrolist.shared.constants.DownloadedCollectionSortDirectionKey
 import com.metrolist.shared.constants.DownloadedCollectionSortKey
+import com.metrolist.shared.constants.DspClarityPresetKey
+import com.metrolist.shared.constants.DspDcBlockerKey
+import com.metrolist.shared.constants.DspDitherBitsKey
+import com.metrolist.shared.constants.DspDitherKey
+import com.metrolist.shared.constants.DspDitherSeedKey
+import com.metrolist.shared.constants.DspLimiterCeilingDbKey
+import com.metrolist.shared.constants.DspLimiterKey
 import com.metrolist.shared.constants.EnableHapticFeedbackKey
 import com.metrolist.shared.constants.EnableLandscapeScalingKey
 import com.metrolist.shared.constants.EnableSaavnStreamingKey
@@ -387,6 +395,10 @@ import com.metrolist.shared.constants.WrappedCardV141ResetKey
 import com.metrolist.shared.constants.YouTubeCanvasModeKey
 import com.metrolist.shared.constants.YouTubeCanvasQualityKey
 import com.metrolist.shared.constants.YouTubeSourceEnabledKey
+import com.metrolist.shared.equalizer.ClarityPreset
+import com.metrolist.shared.equalizer.DEFAULT_DSP_DITHER_BITS
+import com.metrolist.shared.equalizer.DEFAULT_DSP_DITHER_SEED
+import com.metrolist.shared.equalizer.DEFAULT_DSP_LIMITER_CEILING_DB
 import com.metrolist.shared.model.CollectionSort
 import com.metrolist.shared.model.LyricsProvider
 import com.metrolist.shared.model.PlaylistPickerSort
@@ -682,6 +694,14 @@ class Settings(
     var equalizerActiveProfileId by preference(EqualizerActiveProfileIdKey, "")
     var equalizerEnabled by preference(EqualizerEnabledKey, false)
     var audioBoostDb by preference(AudioBoostDbKey, 0f)
+    var audioProcessingEnabled by preference(AudioProcessingEnabledKey, true)
+    var dspClarityPreset by preference(DspClarityPresetKey, ClarityPreset.OFF)
+    var dspDcBlocker by preference(DspDcBlockerKey, false)
+    var dspLimiter by preference(DspLimiterKey, false)
+    var dspLimiterCeilingDb by preference(DspLimiterCeilingDbKey, DEFAULT_DSP_LIMITER_CEILING_DB)
+    var dspDither by preference(DspDitherKey, false)
+    var dspDitherBits by preference(DspDitherBitsKey, DEFAULT_DSP_DITHER_BITS)
+    var dspDitherSeed by preference(DspDitherSeedKey, DEFAULT_DSP_DITHER_SEED)
     var playerType by preference(PlayerType.MODERN)
     var miniPlayerType by preference(MiniPlayerType.NATUNE)
     var useRoundedRectPlayButton by preference(false)
@@ -712,6 +732,7 @@ class Settings(
 
     var audioQuality by preference("AUTO")
     var audioNormalization by preference(false)
+    val playbackNormalizationEnabled: Boolean get() = audioProcessingEnabled && audioNormalization
     var loudnessLevel by preference(LoudnessLevelKey, LoudnessLevel.BALANCED)
     var volume by preference(0.7f)
 

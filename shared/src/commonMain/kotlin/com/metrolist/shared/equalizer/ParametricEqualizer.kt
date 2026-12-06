@@ -49,6 +49,26 @@ class ParametricEqualizer(
     var gainReductionDb = 0.0
         private set
     private var processingBuffer = DoubleArray((sampleRate / 10 * channelCount).coerceAtLeast(1))
+    private var effects = DspEffects()
+    private val clarity = ClarityStage(sampleRate, channelCount)
+    private val dcBlocker = DcBlocker(sampleRate, channelCount)
+    private val softKneeLimiter = SoftKneeLimiter(sampleRate, channelCount)
+    private val dither = TpdfDither()
+
+    fun update(configuration: EqualizerConfiguration) {
+        update(configuration.profile)
+        val next = configuration.effects
+        if (next == effects) return
+        clarity.setPreset(next.clarity)
+        if (next.dcBlocker != effects.dcBlocker) dcBlocker.reset()
+        if (next.limiter != effects.limiter) {
+            softKneeLimiter.reset()
+            resetPeakProtection()
+        }
+        softKneeLimiter.setCeiling(next.limiterCeilingDb)
+        if (next.dither && (!effects.dither || next.ditherSeed != effects.ditherSeed)) dither.reset(next.ditherSeed)
+        effects = next
+    }
 
     fun update(profile: EqualizerProfile?): Boolean {
         if (profile !== this.profile) {
@@ -78,7 +98,7 @@ class ParametricEqualizer(
             coefficients =
                 bands
                     .mapIndexed { index, band ->
-                        if (previousBands.getOrNull(index) == band) previousCoefficients[index] else coefficientsFor(band)
+                        if (previousBands.getOrNull(index) == band) previousCoefficients[index] else equalizerCoefficients(sampleRate, band)
                     }.toTypedArray()
             appliedBands = bands
             preampGain = 10.0.pow((profile?.preamp ?: 0.0) / 20.0)
@@ -127,7 +147,7 @@ class ParametricEqualizer(
     /** PCM16 cannot overshoot full scale, but an existing limiter hold or release must finish. */
     fun canBypassPcm16(outputGainDb: Double = 0.0): Boolean =
         activeFilters.isEmpty() && preampGain == 1.0 && outputGainDb == 0.0 &&
-            peakEnvelope <= LIMITER_CEILING && sustainedOverloadRatio == 0.0
+            effects.isIdentity && peakEnvelope <= LIMITER_CEILING && sustainedOverloadRatio == 0.0
 
     fun processPcm16(
         samples: ShortArray,
@@ -135,12 +155,9 @@ class ParametricEqualizer(
         outputGainDb: Double = 0.0,
     ) {
         if (canBypassPcm16(outputGainDb)) return
-        val outputGain = 10.0.pow(outputGainDb.coerceIn(MIN_AUDIO_PREAMP_DB, MAX_AUDIO_BOOST_DB) / 20.0)
-        val identityConfig = activeFilters.isEmpty() && preampGain == 1.0 && outputGain == 1.0
         if (processingBuffer.size < count) processingBuffer = DoubleArray(count)
         for (i in 0 until count) processingBuffer[i] = samples[i] / 32768.0
-        filterBuffer(count)
-        limitFrames(count, outputGain, identityConfig)
+        processBuffer(count, outputGainDb, outputBits = 16)
         for (i in 0 until count) {
             val y = processingBuffer[i] * 32768.0
             samples[i] = y.coerceIn(-32768.0, 32767.0).roundToInt().toShort()
@@ -152,16 +169,34 @@ class ParametricEqualizer(
         count: Int = samples.size,
         outputGainDb: Double = 0.0,
     ) {
-        val outputGain = 10.0.pow(outputGainDb.coerceIn(MIN_AUDIO_PREAMP_DB, MAX_AUDIO_BOOST_DB) / 20.0)
-        val identityConfig = activeFilters.isEmpty() && preampGain == 1.0 && outputGain == 1.0
         if (processingBuffer.size < count) processingBuffer = DoubleArray(count)
         for (i in 0 until count) processingBuffer[i] = samples[i].toDouble()
-        filterBuffer(count)
-        limitFrames(count, outputGain, identityConfig)
+        processBuffer(count, outputGainDb, outputBits = 32)
         for (i in 0 until count) {
             val y = processingBuffer[i]
             samples[i] = y.coerceIn(-1.0, 1.0).toFloat()
         }
+    }
+
+    private fun processBuffer(
+        count: Int,
+        outputGainDb: Double,
+        outputBits: Int,
+    ) {
+        val outputGain = 10.0.pow(outputGainDb.coerceIn(MIN_AUDIO_PREAMP_DB, MAX_AUDIO_BOOST_DB) / 20.0)
+        val identityEq = activeFilters.isEmpty() && preampGain == 1.0 && outputGain == 1.0
+        filterBuffer(count)
+        if (outputGain != 1.0) {
+            for (index in 0 until count) processingBuffer[index] *= outputGain
+        }
+        clarity.process(processingBuffer, count)
+        if (effects.dcBlocker) dcBlocker.process(processingBuffer, count)
+        if (effects.limiter) {
+            gainReductionDb = softKneeLimiter.process(processingBuffer, count)
+        } else {
+            limitFrames(count, identityEq && effects.clarity == ClarityPreset.OFF && !effects.dcBlocker)
+        }
+        if (effects.dither) dither.process(processingBuffer, count, effects.ditherBits.coerceIn(8, outputBits))
     }
 
     private fun filterBuffer(count: Int) {
@@ -201,7 +236,6 @@ class ParametricEqualizer(
 
     private fun limitFrames(
         count: Int,
-        outputGain: Double,
         identityConfig: Boolean,
     ) {
         var frameStart = 0
@@ -211,8 +245,7 @@ class ParametricEqualizer(
             var rawPeak = 0.0
             var saturatedPeak = 0.0
             for (i in frameStart until frameEnd) {
-                val x = processingBuffer[i] * outputGain
-                processingBuffer[i] = x
+                val x = processingBuffer[i]
                 rawPeak = maxOf(rawPeak, abs(x))
                 saturatedPeak =
                     maxOf(saturatedPeak, abs(if (identityConfig) saturateOvershoot(x) else softClip(x)))
@@ -280,51 +313,18 @@ class ParametricEqualizer(
 
     fun reset() {
         state.forEach { it.fill(0.0) }
+        clarity.reset()
+        dcBlocker.reset()
+        softKneeLimiter.reset()
+        dither.reset(effects.ditherSeed)
+        resetPeakProtection()
+    }
+
+    private fun resetPeakProtection() {
         peakEnvelope = 0.0
         peakHoldFrames = 0
         sustainedOverloadRatio = 0.0
         gainReductionDb = 0.0
-    }
-
-    private fun coefficientsFor(band: ParametricEqBand): DoubleArray {
-        val a = 10.0.pow(band.gain / 40.0)
-        val w = 2.0 * PI * band.frequency / sampleRate
-        val cosW = cos(w)
-        val alpha = sin(w) / (2.0 * band.q)
-        val shelf = 2.0 * sqrt(a) * alpha
-        val (b, aCoeffs) =
-            when (band.filterType) {
-                FilterType.PK -> {
-                    doubleArrayOf(1 + alpha * a, -2 * cosW, 1 - alpha * a) to
-                        doubleArrayOf(1 + alpha / a, -2 * cosW, 1 - alpha / a)
-                }
-
-                FilterType.LSC -> {
-                    doubleArrayOf(
-                        a * ((a + 1) - (a - 1) * cosW + shelf),
-                        2 * a * ((a - 1) - (a + 1) * cosW),
-                        a * ((a + 1) - (a - 1) * cosW - shelf),
-                    ) to doubleArrayOf((a + 1) + (a - 1) * cosW + shelf, -2 * ((a - 1) + (a + 1) * cosW), (a + 1) + (a - 1) * cosW - shelf)
-                }
-
-                FilterType.HSC -> {
-                    doubleArrayOf(
-                        a * ((a + 1) + (a - 1) * cosW + shelf),
-                        -2 * a * ((a - 1) + (a + 1) * cosW),
-                        a * ((a + 1) + (a - 1) * cosW - shelf),
-                    ) to doubleArrayOf((a + 1) - (a - 1) * cosW + shelf, 2 * ((a - 1) - (a + 1) * cosW), (a + 1) - (a - 1) * cosW - shelf)
-                }
-
-                FilterType.LPQ -> {
-                    doubleArrayOf((1 - cosW) / 2, 1 - cosW, (1 - cosW) / 2) to doubleArrayOf(1 + alpha, -2 * cosW, 1 - alpha)
-                }
-
-                FilterType.HPQ -> {
-                    doubleArrayOf((1 + cosW) / 2, -(1 + cosW), (1 + cosW) / 2) to doubleArrayOf(1 + alpha, -2 * cosW, 1 - alpha)
-                }
-            }
-        val a0 = aCoeffs[0]
-        return doubleArrayOf(b[0] / a0, b[1] / a0, b[2] / a0, aCoeffs[1] / a0, aCoeffs[2] / a0)
     }
 
     private companion object {
@@ -336,4 +336,48 @@ class ParametricEqualizer(
         const val LIMITER_RELEASE_SECONDS = 0.10
         const val LIMITER_STATE_EPSILON = 1e-9
     }
+}
+
+internal fun equalizerCoefficients(
+    sampleRate: Int,
+    band: ParametricEqBand,
+): DoubleArray {
+    val a = 10.0.pow(band.gain / 40.0)
+    val w = 2.0 * PI * band.frequency / sampleRate
+    val cosW = cos(w)
+    val alpha = sin(w) / (2.0 * band.q)
+    val shelf = 2.0 * sqrt(a) * alpha
+    val (b, aCoeffs) =
+        when (band.filterType) {
+            FilterType.PK -> {
+                doubleArrayOf(1 + alpha * a, -2 * cosW, 1 - alpha * a) to
+                    doubleArrayOf(1 + alpha / a, -2 * cosW, 1 - alpha / a)
+            }
+
+            FilterType.LSC -> {
+                doubleArrayOf(
+                    a * ((a + 1) - (a - 1) * cosW + shelf),
+                    2 * a * ((a - 1) - (a + 1) * cosW),
+                    a * ((a + 1) - (a - 1) * cosW - shelf),
+                ) to doubleArrayOf((a + 1) + (a - 1) * cosW + shelf, -2 * ((a - 1) + (a + 1) * cosW), (a + 1) + (a - 1) * cosW - shelf)
+            }
+
+            FilterType.HSC -> {
+                doubleArrayOf(
+                    a * ((a + 1) + (a - 1) * cosW + shelf),
+                    -2 * a * ((a - 1) + (a + 1) * cosW),
+                    a * ((a + 1) + (a - 1) * cosW - shelf),
+                ) to doubleArrayOf((a + 1) - (a - 1) * cosW + shelf, 2 * ((a - 1) - (a + 1) * cosW), (a + 1) - (a - 1) * cosW - shelf)
+            }
+
+            FilterType.LPQ -> {
+                doubleArrayOf((1 - cosW) / 2, 1 - cosW, (1 - cosW) / 2) to doubleArrayOf(1 + alpha, -2 * cosW, 1 - alpha)
+            }
+
+            FilterType.HPQ -> {
+                doubleArrayOf((1 + cosW) / 2, -(1 + cosW), (1 + cosW) / 2) to doubleArrayOf(1 + alpha, -2 * cosW, 1 - alpha)
+            }
+        }
+    val a0 = aCoeffs[0]
+    return doubleArrayOf(b[0] / a0, b[1] / a0, b[2] / a0, aCoeffs[1] / a0, aCoeffs[2] / a0)
 }

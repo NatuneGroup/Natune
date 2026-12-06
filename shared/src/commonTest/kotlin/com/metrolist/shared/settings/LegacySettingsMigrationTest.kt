@@ -16,6 +16,8 @@ import com.metrolist.shared.constants.DownloadedCollectionSortDirectionKey
 import com.metrolist.shared.constants.DownloadedCollectionSortKey
 import com.metrolist.shared.constants.QobuzTokensKey
 import com.metrolist.shared.constants.QqMusicKeyKey
+import com.metrolist.shared.equalizer.ClarityPreset
+import com.metrolist.shared.equalizer.EqualizerProfile
 import com.metrolist.shared.model.CollectionSort
 import com.metrolist.shared.model.LyricsProvider
 import com.metrolist.shared.model.SortDirection
@@ -138,6 +140,52 @@ class LegacySettingsMigrationTest {
                 assertEquals(expectedEngine, settings.natuneLyricsEngine)
                 assertFalse(settings.exportBackupSettings().entries.any { it.key == "natuneLyricsMode" })
             }
+        }
+    }
+
+    @Test
+    fun natuneEqualizerProfilesSurviveUpgradeAndBackupRestore() {
+        val legacy =
+            mapOf(
+                "equalizerCustomProfilesJson" to
+                    """
+                    {"profiles":[
+                        {"id":"commute","name":"Train","bandCenterFreqHz":[60,2400],"bandLevelsMb":[-200,350],
+                         "outputGainMb":-650,"outputGainEnabled":true},
+                        {"id":"damaged","name":"Damaged","bandCenterFreqHz":[80],"bandLevelsMb":[]},
+                        {"id":"night","name":"Quiet","bandCenterFreqHz":[400],"bandLevelsMb":[-25],
+                         "outputGainMb":700,"outputGainEnabled":false}
+                    ]}
+                    """.trimIndent(),
+                "equalizerSelectedProfileId" to "profile:commute",
+                "equalizerEnabled" to false,
+                "audioProcessingEnabled" to false,
+                "dspSettingsJson" to
+                    """
+                    {"version":1,"clarity":"headphone","dcBlocker":true,"limiter":true,"limiterCeilingDb":-2.5,
+                    "dither":{"enabled":true,"bitDepth":24,"seed":199}}
+                    """.trimIndent(),
+            )
+        val upgraded = Settings(MapSettings("settingsMigrationVersion" to 15, *legacy.toList().toTypedArray()))
+        val restored = Settings(MapSettings())
+        restored.importBackupSettings(restored.portableSettingsFromLegacy(legacy))
+
+        for (settings in listOf(upgraded, restored)) {
+            val profiles = Json.decodeFromString<List<EqualizerProfile>>(settings.equalizerProfilesJson)
+            val active = profiles.single { it.id == settings.equalizerActiveProfileId }
+            assertEquals("Train", active.name)
+            assertEquals(listOf(60.0 to -2.0, 2400.0 to 3.5), active.bands.map { it.frequency to it.gain })
+            assertEquals(-6.5, active.outputGainDb)
+            assertEquals(0.0, profiles.single { it.name == "Quiet" }.outputGainDb)
+            assertFalse(settings.equalizerEnabled)
+            assertFalse(settings.audioProcessingEnabled)
+            assertEquals(ClarityPreset.HEADPHONE, settings.dspClarityPreset)
+            assertTrue(settings.dspDcBlocker)
+            assertTrue(settings.dspLimiter)
+            assertEquals(-2.5f, settings.dspLimiterCeilingDb)
+            assertTrue(settings.dspDither)
+            assertEquals(24, settings.dspDitherBits)
+            assertEquals(199, settings.dspDitherSeed)
         }
     }
 
@@ -362,7 +410,7 @@ class LegacySettingsMigrationTest {
             assertEquals("OpenRouter", backing.getString("lyricsAiProvider", ""))
             assertEquals("~google/gemini-flash-latest", backing.getString("lyricsAiModel", ""))
             assertEquals("google/gemini-flash-latest", backing.getString("lyricsAiDetectorModel", ""))
-            assertEquals(15, backing.getInt("settingsMigrationVersion", 0))
+            assertEquals(16, backing.getInt("settingsMigrationVersion", 0))
         }
     }
 
@@ -382,7 +430,7 @@ class LegacySettingsMigrationTest {
             assertTrue(settings.forceBottomNavBar)
             migrateLegacySettings(backing)
             assertEquals(0.85f, backing.getFloat("density_scale_factor", 1f))
-            assertEquals(15, backing.getInt("settingsMigrationVersion", 0))
+            assertEquals(16, backing.getInt("settingsMigrationVersion", 0))
         }
     }
 
@@ -486,7 +534,7 @@ class LegacySettingsMigrationTest {
         assertEquals(PlayerThumbnailStyle.COMPACT, settings.playerThumbnailStyle)
         assertEquals(PlayerBackgroundStyle.SOLID, settings.playerBackgroundStyle)
         assertFalse(settings.enableAnimatedCovers)
-        assertEquals(15, backing.getInt("settingsMigrationVersion", 0))
+        assertEquals(16, backing.getInt("settingsMigrationVersion", 0))
     }
 
     @Test
@@ -502,7 +550,7 @@ class LegacySettingsMigrationTest {
         assertTrue(settings.enableAnimatedCovers)
         assertTrue(settings.playerCanvasEnabled)
         assertEquals(PlayerThumbnailStyle.COMPACT, settings.playerThumbnailStyle)
-        assertEquals(15, backing.getInt("settingsMigrationVersion", 0))
+        assertEquals(16, backing.getInt("settingsMigrationVersion", 0))
     }
 
     @Test
@@ -585,7 +633,7 @@ class LegacySettingsMigrationTest {
 
         assertEquals(ThemeMode.PURE_BLACK, settings.themeMode)
         assertFalse(backing.hasKey("pureBlack"))
-        assertEquals(15, backing.getInt("settingsMigrationVersion", 0))
+        assertEquals(16, backing.getInt("settingsMigrationVersion", 0))
     }
 
     @Test
@@ -783,7 +831,7 @@ class LegacySettingsMigrationTest {
 
         migrateLegacySettings(backing)
 
-        assertEquals(15, backing.getInt("settingsMigrationVersion", 0))
+        assertEquals(16, backing.getInt("settingsMigrationVersion", 0))
         assertTrue(listOf("desktopSidebarExpanded", "discordRpcAppId", "lastLibraryItemsJson").none(backing::hasKey))
         assertTrue(backing.getBoolean("enableDiscordIntegration", false))
     }
@@ -811,7 +859,7 @@ class LegacySettingsMigrationTest {
 
         migrateLegacySettings(backing)
 
-        assertEquals(15, backing.getInt("settingsMigrationVersion", 0))
+        assertEquals(16, backing.getInt("settingsMigrationVersion", 0))
         assertTrue(
             listOf(
                 "enableMusicVideos",

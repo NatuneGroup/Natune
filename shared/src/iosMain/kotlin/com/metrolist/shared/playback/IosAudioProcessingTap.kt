@@ -81,7 +81,7 @@ internal class IosAudioTapState(
     fun process(sampleCount: Int) {
         val eq = equalizer ?: return
         val current = configuration
-        eq.update(current.profile)
+        eq.update(current)
         val gainDb = current.preampDb.coerceIn(MIN_AUDIO_PREAMP_DB, MAX_AUDIO_BOOST_DB)
         val gain = normalizationGain.value
         for (index in 0 until sampleCount) samples[index] *= gain
@@ -289,7 +289,8 @@ private fun processIosAudioTap(
     }
     val frames = framesOut.pointed.value.toInt()
     if (!state.supportsFloat32 || frames <= 0 || frames > state.maxFrames) return
-    if (state.equalizer == null) return
+    val equalizer = state.equalizer ?: return
+    if (processingFlags and kMTAudioProcessingTapFlag_StartOfStream != 0u) equalizer.reset()
     processIosFloatAudioBuffers(buffers, frames, state.channelCount, state.samples) { _, sampleCount -> state.process(sampleCount) }
 }
 

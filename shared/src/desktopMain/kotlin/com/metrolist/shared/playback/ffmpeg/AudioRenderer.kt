@@ -134,7 +134,7 @@ class AudioRenderer internal constructor(
                 if (!isCurrent()) return
                 reopenOutputLineIfClosed()
                 val current = configuration()
-                equalizer.update(current.profile)
+                equalizer.update(current)
                 val boostDb = current.preampDb.coerceIn(MIN_AUDIO_PREAMP_DB, MAX_AUDIO_BOOST_DB)
                 val equalized = equalize(data, boostDb)
                 val (enabled, instant) = silenceSettings()
@@ -243,9 +243,8 @@ class AudioRenderer internal constructor(
                         }
                         // Scale only the span the line accepts now; waits and partial writes must not rescale the chunk.
                         val currentVol = if (volume == 0f || !hardwareVolumeApplied) volume else 1f
-                        val boost = normalizationGain
-                        val scaled = currentVol != 1f || boost > 1f
-                        val outputData = if (scaled) applyVolume(data, offset, writableBytes, currentVol, boost) else data
+                        val scaled = currentVol != 1f
+                        val outputData = if (scaled) applyVolume(data, offset, writableBytes, currentVol) else data
                         try {
                             line.write(outputData, if (scaled) 0 else offset, writableBytes)
                         } catch (error: Exception) {
@@ -402,9 +401,8 @@ class AudioRenderer internal constructor(
         val writableBytes = minOf(chunk.size - replayOutputChunkOffset, availableBytes) / audioFormat.frameSize * audioFormat.frameSize
         if (writableBytes <= 0) return 0
         val currentVol = if (volume == 0f || !hardwareVolumeApplied) volume else 1f
-        val boost = normalizationGain
-        val scaled = currentVol != 1f || boost > 1f
-        val outputData = if (scaled) applyVolume(chunk, replayOutputChunkOffset, writableBytes, currentVol, boost) else chunk
+        val scaled = currentVol != 1f
+        val outputData = if (scaled) applyVolume(chunk, replayOutputChunkOffset, writableBytes, currentVol) else chunk
         val writtenBytes =
             try {
                 line.write(outputData, if (scaled) 0 else replayOutputChunkOffset, writableBytes)
@@ -469,14 +467,16 @@ class AudioRenderer internal constructor(
         outputBoostDb: Double,
     ): ByteArray {
         val count = data.size / 2
-        if (equalizer.canBypassPcm16(outputBoostDb)) {
+        val normalization = normalizationGain
+        if (normalization == 1f && equalizer.canBypassPcm16(outputBoostDb)) {
             AudioSpectrumMeter.accept(data, count, channelCount, sampleRate)
             return data
         }
         if (equalizerSamples.size < count) equalizerSamples = ShortArray(count)
         if (equalizerOutput.size != data.size) equalizerOutput = ByteArray(data.size)
         for (i in 0 until count) {
-            equalizerSamples[i] = ((data[2 * i].toInt() and 0xff) or (data[2 * i + 1].toInt() shl 8)).toShort()
+            val sample = ((data[2 * i].toInt() and 0xff) or (data[2 * i + 1].toInt() shl 8)).toShort()
+            equalizerSamples[i] = if (normalization > 1f) normalizationBoostPcm16(sample, normalization) else sample
         }
         equalizer.processPcm16(equalizerSamples, count, outputBoostDb)
         AudioSpectrumMeter.accept(equalizerSamples, count, channelCount, sampleRate, equalizer.gainReductionDb.toFloat())
@@ -497,7 +497,6 @@ class AudioRenderer internal constructor(
         offset: Int,
         length: Int,
         volume: Float,
-        boost: Float,
     ): ByteArray {
         if (volumeBuffer.size < length) {
             volumeBuffer = ByteArray(length)
@@ -509,13 +508,7 @@ class AudioRenderer internal constructor(
             val low = data[offset + byteIdx].toInt() and 0xFF
             val high = data[offset + byteIdx + 1].toInt()
             val sample = (high shl 8) or low
-            val scaled =
-                (
-                    normalizationBoostPcm16(
-                        sample.toShort(),
-                        boost,
-                    ) * volume
-                ).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            val scaled = (sample.toShort() * volume).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
             result[byteIdx] = (scaled and 0xFF).toByte()
             result[byteIdx + 1] = ((scaled shr 8) and 0xFF).toByte()
             byteIdx += 2

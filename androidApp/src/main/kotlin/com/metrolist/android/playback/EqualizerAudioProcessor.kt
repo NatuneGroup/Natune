@@ -38,9 +38,7 @@ internal class EqualizerAudioProcessor(
         )
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
-        configuredFormat = inputAudioFormat
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) return AudioProcessor.AudioFormat.NOT_SET
-        equalizer = ParametricEqualizer(inputAudioFormat.sampleRate, inputAudioFormat.channelCount)
         return inputAudioFormat
     }
 
@@ -50,7 +48,7 @@ internal class EqualizerAudioProcessor(
         val output = replaceOutputBuffer(size)
         val eq = equalizer
         val current = configuration()
-        eq?.update(current.profile)
+        eq?.update(current)
         val boostDb = current.preampDb.coerceIn(MIN_AUDIO_PREAMP_DB, MAX_AUDIO_BOOST_DB)
         val count = size / 2
         if (samples.size < count) samples = ShortArray(count)
@@ -74,6 +72,16 @@ internal class EqualizerAudioProcessor(
     }
 
     override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
+        if (configuredFormat != inputAudioFormat) {
+            configuredFormat = inputAudioFormat
+            equalizer =
+                if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT) {
+                    ParametricEqualizer(inputAudioFormat.sampleRate, inputAudioFormat.channelCount)
+                } else {
+                    null
+                }
+            gainReductionDb = 0f
+        }
         equalizer?.reset()
     }
 

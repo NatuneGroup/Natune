@@ -970,7 +970,7 @@ class ExoPlaybackPlayer(
                 Triple(
                     EqualizerProfiles.configuration,
                     Settings.shared.skipSilence to Settings.shared.crossfadeEnabled,
-                    Settings.shared.audioNormalization to Settings.shared.loudnessLevel,
+                    Settings.shared.playbackNormalizationEnabled to Settings.shared.loudnessLevel,
                 )
             }.combine(AudioSpectrumMeter.hasConsumers) { _, _ -> Unit }
                 .collect { applyAudioPreferences() }
@@ -2128,7 +2128,7 @@ class ExoPlaybackPlayer(
     private fun PlaybackResource?.normalizationGain(): Float =
         playbackNormalizationGain(
             loudnessDb = this?.loudnessDb,
-            enabled = Settings.shared.audioNormalization,
+            enabled = Settings.shared.playbackNormalizationEnabled,
             level = Settings.shared.loudnessLevel,
             perceptualLoudnessDb = this?.perceptualLoudnessDb,
         )

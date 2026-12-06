@@ -449,7 +449,7 @@ class MusicPlayer internal constructor(
         configureRemoteCommands()
 
         scope.launch {
-            snapshotFlow { Settings.shared.audioNormalization to Settings.shared.loudnessLevel }.distinctUntilChanged().collect {
+            snapshotFlow { Settings.shared.playbackNormalizationEnabled to Settings.shared.loudnessLevel }.distinctUntilChanged().collect {
                 applyPlaybackVolume()
             }
         }
@@ -1260,7 +1260,7 @@ class MusicPlayer internal constructor(
     }
 
     private fun applyPlaybackVolume(positionMs: Long = nativePositionMs()) {
-        val normalizationEnabled = Settings.shared.audioNormalization
+        val normalizationEnabled = Settings.shared.playbackNormalizationEnabled
         val level = Settings.shared.loudnessLevel
         val resource = _currentPlaybackResource.value
         val nextResource = preparedPlayback?.resource
