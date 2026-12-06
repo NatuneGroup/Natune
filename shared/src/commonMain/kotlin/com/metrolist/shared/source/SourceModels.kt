@@ -14,11 +14,15 @@ package com.metrolist.shared.source
 enum class AudioSourceType {
     TIDAL,
     QOBUZ,
+    QOBUZ_BACKUP,
     DEEZER,
     APPLE,
+    AMAZON,
     JIOSAAVN,
     QQ,
     SPOTIFY,
+    MONOCHROME,
+    MODULES,
     YOUTUBE,
 }
 
@@ -79,6 +83,7 @@ data class SourceSearchResult(
  */
 interface PlaybackSourceProvider {
     val type: AudioSourceType
+    val supportsSearch: Boolean get() = true
 
     /** False until the source can serve, for example before its account is signed in. */
     fun isReady(): Boolean

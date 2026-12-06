@@ -20,20 +20,26 @@ jobs:
     timeout-minutes: 5
     outputs:
       value: ${{ steps.version.outputs.value }}
+      name: ${{ steps.version.outputs.name }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      - name: Add the commit as build metadata
+      - name: Add the nightly name and commit as build metadata
         id: version
         shell: bash
         run: |
           set -euo pipefail
           version="$(sed -n 's/^appVersion=//p' gradle.properties)"
+          # Natune nightlies keep the N<yyyyMMddHHmm> UTC build minute name of the pre-KMP releases.
+          name="N$(date -u +'%Y%m%d%H%M')"
           # Build metadata keeps nightlies equal to their base release in update checks, unlike a prerelease suffix.
-          echo "value=${version%%+*}+${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
+          {
+            echo "name=$name"
+            echo "value=${version%%+*}+$name.${GITHUB_SHA:0:7}"
+          } >> "$GITHUB_OUTPUT"
 
   android:
     needs: version
@@ -47,7 +53,6 @@ jobs:
       artifact-name: nightly-android
       require-signing: true
       require-lastfm: false
-      discord-sdk: true
       cache-read-only: true
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
@@ -57,7 +62,11 @@ jobs:
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-      DISCORD_SDK_TOKEN: ${{ secrets.DISCORD_SDK_TOKEN }}
+      LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
+      LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
+      ARCHIVEPOOL_BASE_URL: ${{ secrets.ARCHIVEPOOL_BASE_URL }}
+      ARCHIVEPOOL_READ_KEY: ${{ secrets.ARCHIVEPOOL_READ_KEY }}
+      MONOCHROME_BASE_URL: ${{ vars.MONOCHROME_BASE_URL }}
 
   linux:
     needs: version
@@ -70,6 +79,8 @@ jobs:
     secrets:
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+      LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
+      LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
 
   windows:
     needs: version
@@ -82,6 +93,8 @@ jobs:
     secrets:
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+      LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
+      LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
 
   notes:
     name: Write nightly notes
@@ -228,6 +241,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          NIGHTLY_NAME: ${{ needs.version.outputs.name }}
         run: |
           set -euo pipefail
           # Keep partial uploads in a draft until all three current assets are present.
@@ -239,10 +253,10 @@ jobs:
           else
             # Only a missing tag is created here; it is never moved, so publishing pushes no ref.
             gh release create nightly --target "$GITHUB_SHA" \
-              --title "Natune Nightly" --draft --prerelease --latest=false
+              --title "$NIGHTLY_NAME" --draft --prerelease --latest=false
           fi
           gh release upload nightly nightly-assets/* --clobber
           # Apps match the built commit through target_commitish, which GitHub stores apart from the tag.
           gh release edit nightly --target "$GITHUB_SHA" \
-            --title "Natune Nightly" --notes-file artifacts/notes/nightly-notes.md \
+            --title "$NIGHTLY_NAME" --notes-file artifacts/notes/nightly-notes.md \
             --draft=false --prerelease --latest=false

@@ -8,9 +8,15 @@
 
 package com.metrolist.shared.ui.settings
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,44 +25,79 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.archivepool.ArchivePoolRefresh
+import com.metrolist.shared.constants.ArchivePoolCustomBaseUrlKey
+import com.metrolist.shared.constants.ArchivePoolCustomReadKeyKey
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.app_font_inter
+import com.metrolist.shared.generated.resources.app_font_system
+import com.metrolist.shared.generated.resources.archivepool_custom_base_url
+import com.metrolist.shared.generated.resources.archivepool_enable
+import com.metrolist.shared.generated.resources.archivepool_enable_description
+import com.metrolist.shared.generated.resources.archivepool_read_key
+import com.metrolist.shared.generated.resources.archivepool_refresh_now
+import com.metrolist.shared.generated.resources.archivepool_settings
+import com.metrolist.shared.generated.resources.audio_quality
+import com.metrolist.shared.generated.resources.audio_quality_high
+import com.metrolist.shared.generated.resources.audio_quality_low
 import com.metrolist.shared.generated.resources.audio_source_disabled
 import com.metrolist.shared.generated.resources.cancel
-import com.metrolist.shared.generated.resources.close
+import com.metrolist.shared.generated.resources.edit
+import com.metrolist.shared.generated.resources.flamingo_quality_hires_lossless
+import com.metrolist.shared.generated.resources.flamingo_quality_lossless
 import com.metrolist.shared.generated.resources.general
 import com.metrolist.shared.generated.resources.jiosaavn_audio_quality
 import com.metrolist.shared.generated.resources.jiosaavn_credit
@@ -66,13 +107,18 @@ import com.metrolist.shared.generated.resources.jiosaavn_enable_description
 import com.metrolist.shared.generated.resources.jiosaavn_specific
 import com.metrolist.shared.generated.resources.mochy_hide_settings_descriptions
 import com.metrolist.shared.generated.resources.mochy_hide_settings_descriptions_description
+import com.metrolist.shared.generated.resources.monochrome_enable
+import com.metrolist.shared.generated.resources.monochrome_enable_description
+import com.metrolist.shared.generated.resources.monochrome_refresh_now
+import com.metrolist.shared.generated.resources.monochrome_settings
 import com.metrolist.shared.generated.resources.natune_aod_brightness
 import com.metrolist.shared.generated.resources.natune_aod_enabled
 import com.metrolist.shared.generated.resources.natune_app_font
+import com.metrolist.shared.generated.resources.natune_app_font_platform
+import com.metrolist.shared.generated.resources.natune_app_font_poppins
 import com.metrolist.shared.generated.resources.natune_artwork_corner_radius
 import com.metrolist.shared.generated.resources.natune_custom_font_pick
 import com.metrolist.shared.generated.resources.natune_dark_theme_brightness
-import com.metrolist.shared.generated.resources.natune_drag_handle
 import com.metrolist.shared.generated.resources.natune_home_design_title
 import com.metrolist.shared.generated.resources.natune_home_style
 import com.metrolist.shared.generated.resources.natune_home_style_natune
@@ -176,6 +222,10 @@ import com.metrolist.shared.generated.resources.natune_player_show_next_up_hint
 import com.metrolist.shared.generated.resources.natune_player_slider_style
 import com.metrolist.shared.generated.resources.natune_player_slider_style_description
 import com.metrolist.shared.generated.resources.natune_player_vinyl_spin
+import com.metrolist.shared.generated.resources.natune_quick_picks_cards
+import com.metrolist.shared.generated.resources.natune_quick_picks_layout
+import com.metrolist.shared.generated.resources.natune_quick_picks_list
+import com.metrolist.shared.generated.resources.natune_slider_capsule
 import com.metrolist.shared.generated.resources.natune_style_apple_music
 import com.metrolist.shared.generated.resources.natune_style_bitchord
 import com.metrolist.shared.generated.resources.natune_style_custom
@@ -189,18 +239,71 @@ import com.metrolist.shared.generated.resources.natune_style_tiktok
 import com.metrolist.shared.generated.resources.ok
 import com.metrolist.shared.generated.resources.playback_sources
 import com.metrolist.shared.generated.resources.preferred_sources
+import com.metrolist.shared.generated.resources.refreshing
 import com.metrolist.shared.generated.resources.saavn_quality_160
 import com.metrolist.shared.generated.resources.saavn_quality_320
 import com.metrolist.shared.generated.resources.saavn_quality_96
+import com.metrolist.shared.generated.resources.save
 import com.metrolist.shared.generated.resources.set_source_priority
+import com.metrolist.shared.generated.resources.slider_standard
+import com.metrolist.shared.generated.resources.slim
+import com.metrolist.shared.generated.resources.source_amazon_enable
+import com.metrolist.shared.generated.resources.source_amazon_enable_description
+import com.metrolist.shared.generated.resources.source_amazon_music
+import com.metrolist.shared.generated.resources.source_amazon_operator_token
+import com.metrolist.shared.generated.resources.source_apple_unavailable
+import com.metrolist.shared.generated.resources.source_apple_unavailable_description
+import com.metrolist.shared.generated.resources.source_backup_base_url
+import com.metrolist.shared.generated.resources.source_credential_configured
+import com.metrolist.shared.generated.resources.source_credential_empty
+import com.metrolist.shared.generated.resources.source_custom_instances
+import com.metrolist.shared.generated.resources.source_custom_instances_description
+import com.metrolist.shared.generated.resources.source_deezer
+import com.metrolist.shared.generated.resources.source_deezer_enable
+import com.metrolist.shared.generated.resources.source_deezer_enable_description
+import com.metrolist.shared.generated.resources.source_none_ready
+import com.metrolist.shared.generated.resources.source_pool_https_required
+import com.metrolist.shared.generated.resources.source_qobuz
+import com.metrolist.shared.generated.resources.source_qobuz_backup
+import com.metrolist.shared.generated.resources.source_qobuz_backup_enable
+import com.metrolist.shared.generated.resources.source_qobuz_backup_enable_description
+import com.metrolist.shared.generated.resources.source_qobuz_enable
+import com.metrolist.shared.generated.resources.source_qobuz_enable_description
+import com.metrolist.shared.generated.resources.source_qq_enable
+import com.metrolist.shared.generated.resources.source_qq_enable_description
+import com.metrolist.shared.generated.resources.source_qq_key
+import com.metrolist.shared.generated.resources.source_qq_login_qq
+import com.metrolist.shared.generated.resources.source_qq_login_type
+import com.metrolist.shared.generated.resources.source_qq_login_wechat
+import com.metrolist.shared.generated.resources.source_qq_music
+import com.metrolist.shared.generated.resources.source_qq_uin
+import com.metrolist.shared.generated.resources.source_quality_flac
+import com.metrolist.shared.generated.resources.source_quality_hd
+import com.metrolist.shared.generated.resources.source_quality_hi_res
+import com.metrolist.shared.generated.resources.source_quality_maximum
+import com.metrolist.shared.generated.resources.source_quality_mp3
+import com.metrolist.shared.generated.resources.source_quality_ultra_hd
+import com.metrolist.shared.generated.resources.source_refresh_complete
+import com.metrolist.shared.generated.resources.source_refresh_failed
 import com.metrolist.shared.generated.resources.source_settings
+import com.metrolist.shared.generated.resources.source_tidal
+import com.metrolist.shared.generated.resources.source_tidal_access_token
+import com.metrolist.shared.generated.resources.source_tidal_country_code
+import com.metrolist.shared.generated.resources.source_tidal_country_code_description
+import com.metrolist.shared.generated.resources.source_tidal_enable
+import com.metrolist.shared.generated.resources.source_tidal_enable_description
+import com.metrolist.shared.generated.resources.source_youtube
+import com.metrolist.shared.generated.resources.source_youtube_enable_description
 import com.metrolist.shared.generated.resources.spotify_home_enable
+import com.metrolist.shared.generated.resources.squiggly
 import com.metrolist.shared.settings.NatuneAppFontPreference
 import com.metrolist.shared.settings.NatuneHomeScreenStyle
 import com.metrolist.shared.settings.NatuneInterfaceStyle
 import com.metrolist.shared.settings.NatuneNavigationBarCompactBehavior
 import com.metrolist.shared.settings.NatuneNavigationBarStyle
 import com.metrolist.shared.settings.NatunePlayerDesignStyle
+import com.metrolist.shared.settings.NatuneQuickPicksDisplayMode
+import com.metrolist.shared.settings.NatuneSliderStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.applyNatuneInterfaceStyle
 import com.metrolist.shared.settings.currentLiquidGlassTuning
@@ -212,21 +315,33 @@ import com.metrolist.shared.settings.resetNavigationBarDimensions
 import com.metrolist.shared.settings.setNatunePlayerMenuStyle
 import com.metrolist.shared.settings.setNavigationBarTreatment
 import com.metrolist.shared.settings.toNatuneEnum
-import com.metrolist.shared.source.AudioSourceConfig
 import com.metrolist.shared.source.AudioSourceType
+import com.metrolist.shared.source.MonochromeScrape
 import com.metrolist.shared.source.PlaybackSources
 import com.metrolist.shared.source.SaavnAudioQuality
+import com.metrolist.shared.source.providers.httpsEndpointOrNull
 import com.metrolist.shared.spotifyimport.spotifyHomeCatalog
 import com.metrolist.shared.ui.components.ExpressiveSwitch
+import com.metrolist.shared.ui.components.ReorderMenu
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.natune.home.spotifyHomeEnabled
 import com.metrolist.shared.ui.natune.kit.NatuneDefaultDialog
 import com.metrolist.shared.ui.natune.menu.iconRes
 import com.metrolist.shared.ui.natune.menu.labelRes
+import com.metrolist.shared.ui.natune.player.NatunePlayerSeekBar
 import com.metrolist.shared.ui.theme.rememberNatuneFontFilePicker
+import com.metrolist.shared.ui.theme.rememberReducedMotion
 import com.metrolist.shared.ui.theme.saveNatuneCustomFont
+import com.metrolist.shared.ui.utils.segmentedGroupShape
 import com.metrolist.shared.ui.utils.supportsNativeBlur
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableColumn
@@ -286,13 +401,16 @@ private fun NatuneGlassRow(
     trailing: @Composable () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val reduceMotion = rememberReducedMotion()
+    val shape = segmentedGroupShape(first, last, pressed && !reduceMotion)
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .natunePressScale(interactionSource)
-                .natuneGlass(first, last, MaterialTheme.colorScheme)
-                .focusOutline(natuneRowShape(first, last))
+                .natuneGlass(first, last, MaterialTheme.colorScheme, natuneCardColor(interactionSource), shape)
+                .focusOutline(shape)
                 .then(interaction(interactionSource))
                 .heightIn(min = NatuneRowMinHeight)
                 .alpha(if (enabled) 1f else NATUNE_DISABLED_ROW_ALPHA)
@@ -417,35 +535,266 @@ private inline fun <reified E : Enum<E>> NatuneEnumChoice(
         )
     }
     if (open) {
-        AlertDialog(
+        val options = remember { enumValues<E>().toList() }
+        val listState = rememberLazyListState(initialFirstVisibleItemIndex = (current.ordinal - 1).coerceAtLeast(0))
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val scope = rememberCoroutineScope()
+        var selecting by remember { mutableStateOf(false) }
+        val colors = MaterialTheme.colorScheme
+        ModalBottomSheet(
             onDismissRequest = { open = false },
-            title = { Text(title) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    enumValues<E>().forEach { option ->
-                        Row(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        onSelect(option)
-                                        open = false
-                                    }.padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = option == current, onClick = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(labels[option] ?: natuneReadableName(option.name))
+            sheetState = sheetState,
+            containerColor = Color.Transparent,
+            contentColor = colors.onSurface,
+            dragHandle = null,
+        ) {
+            Surface(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 20.dp)
+                        .navigationBarsPadding(),
+                shape = RoundedCornerShape(28.dp),
+                color = colors.surfaceContainerHigh,
+                border = BorderStroke(0.5.dp, colors.outlineVariant.copy(alpha = 0.6f)),
+                tonalElevation = 6.dp,
+                shadowElevation = 10.dp,
+            ) {
+                Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                    Spacer(
+                        Modifier
+                            .align(Alignment.CenterHorizontally)
+                            .size(width = 40.dp, height = 4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(colors.onSurfaceVariant.copy(alpha = 0.35f)),
+                    )
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 12.dp, bottom = 16.dp),
+                    )
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp).selectableGroup(),
+                        verticalArrangement = Arrangement.spacedBy(NatuneRowGap),
+                    ) {
+                        itemsIndexed(options, key = { _, option -> option.name }) { index, option ->
+                            val selected = option == current
+                            val itemFirst = index == 0
+                            val itemLast = index == options.lastIndex
+                            val interactionSource = remember { MutableInteractionSource() }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .natunePressScale(interactionSource)
+                                        .natuneGlass(itemFirst, itemLast, colors, natuneCardColor(interactionSource, selected))
+                                        .focusOutline(natuneRowShape(itemFirst, itemLast))
+                                        .selectable(
+                                            selected = selected,
+                                            interactionSource = interactionSource,
+                                            indication = natuneRowIndication(),
+                                            enabled = !selecting,
+                                            role = Role.RadioButton,
+                                            onClick = {
+                                                selecting = true
+                                                onSelect(option)
+                                                scope.launch {
+                                                    sheetState.hide()
+                                                    open = false
+                                                }
+                                            },
+                                        ).heightIn(min = 52.dp)
+                                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                            ) {
+                                Text(
+                                    labels[option] ?: natuneReadableName(option.name),
+                                    Modifier.weight(1f),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) colors.primary else colors.onSurface,
+                                )
+                                if (selected) {
+                                    Icon(
+                                        MetrolistIcons.Filled.Check,
+                                        contentDescription = null,
+                                        tint = colors.primary,
+                                        modifier = Modifier.padding(start = 12.dp),
+                                    )
+                                }
+                            }
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { open = false }) { Text(stringResource(Res.string.close)) }
-            },
+            }
+        }
+    }
+}
+
+@Composable
+private fun NatuneSeekBarPreview(style: NatuneSliderStyle) {
+    val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
+    val reducedMotion = rememberReducedMotion() || scale <= 0f
+    val progress = remember { Animatable(0.25f) }
+    LaunchedEffect(reducedMotion) {
+        if (reducedMotion) {
+            progress.snapTo(0.65f)
+        } else {
+            progress.animateTo(0.65f, tween(1_000, easing = LinearEasing))
+        }
+    }
+    val colors = MaterialTheme.colorScheme
+    val modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}
+    if (style == NatuneSliderStyle.DEFAULT) {
+        Slider(
+            value = progress.value,
+            onValueChange = {},
+            modifier = modifier,
+            enabled = false,
+            colors =
+                SliderDefaults.colors(
+                    disabledThumbColor = colors.primary,
+                    disabledActiveTrackColor = colors.primary,
+                    disabledInactiveTrackColor = colors.outlineVariant,
+                ),
+        )
+    } else {
+        NatunePlayerSeekBar(
+            style = style,
+            progress = progress.value,
+            isPlaying = progress.isRunning && !reducedMotion,
+            enabled = false,
+            activeColor = colors.primary,
+            inactiveColor = colors.outlineVariant,
+            onSeekFraction = {},
+            onSeekFinished = {},
+            modifier = modifier,
         )
     }
 }
+
+@Composable
+private fun NatuneSliderStyleChoice(
+    title: String,
+    description: String?,
+    current: NatuneSliderStyle,
+    onSelect: (NatuneSliderStyle) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    NatuneGlassRow(
+        title = title,
+        description = description,
+        first = false,
+        last = false,
+        interaction = { source ->
+            Modifier.clickable(
+                interactionSource = source,
+                indication = natuneRowIndication(),
+                onClick = { open = true },
+            )
+        },
+    ) {
+        Text(
+            text = natuneSliderStyleLabel(current),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.End,
+            modifier = Modifier.widthIn(max = 128.dp),
+        )
+    }
+    if (open) {
+        NatuneDefaultDialog(
+            onDismiss = { open = false },
+            modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+            title = { Text(title) },
+            contentScrollable = true,
+            buttons = {
+                TextButton(onClick = { open = false }, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(Res.string.cancel))
+                }
+            },
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                NatuneSliderStyle.entries.toList().chunked(3).forEach { styleRow ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        styleRow.forEach { style ->
+                            NatuneSliderStyleOptionCard(
+                                style = style,
+                                selected = style == current,
+                                onClick = {
+                                    onSelect(style)
+                                    open = false
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        repeat(3 - styleRow.size) {
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NatuneSliderStyleOptionCard(
+    style: NatuneSliderStyle,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier =
+            modifier
+                .clip(shape)
+                .border(1.dp, color, shape)
+                .focusOutline(shape)
+                .selectable(
+                    selected = selected,
+                    onClick = onClick,
+                    role = Role.RadioButton,
+                ).heightIn(min = 88.dp)
+                .padding(8.dp),
+    ) {
+        NatuneSeekBarPreview(style)
+        Text(
+            text = natuneSliderStyleLabel(style),
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun natuneSliderStyleLabel(style: NatuneSliderStyle): String =
+    stringResource(
+        when (style) {
+            NatuneSliderStyle.DEFAULT -> Res.string.slider_standard
+            NatuneSliderStyle.SQUIGGLY -> Res.string.squiggly
+            NatuneSliderStyle.SLIM -> Res.string.slim
+            NatuneSliderStyle.CAPSULE -> Res.string.natune_slider_capsule
+            NatuneSliderStyle.APPLE_MUSIC -> Res.string.natune_style_apple_music
+            NatuneSliderStyle.BITCHORD -> Res.string.natune_style_bitchord
+            NatuneSliderStyle.SPATIALFLOW -> Res.string.natune_style_spatialflow
+            NatuneSliderStyle.LOOPER -> Res.string.natune_style_looper
+        },
+    )
 
 internal fun natuneReadableName(name: String): String =
     name.split('_').joinToString(" ") { part ->
@@ -503,11 +852,10 @@ fun NatuneDesignSettingsScreen(modifier: Modifier = Modifier) {
             labels = emptyMap(),
             onSelect = { settings.natunePlayerBackgroundStyle = it },
         )
-        NatuneEnumChoice(
+        NatuneSliderStyleChoice(
             title = stringResource(Res.string.natune_player_slider_style),
             description = stringResource(Res.string.natune_player_slider_style_description),
             current = settings.natunePlayerSliderStyle,
-            labels = emptyMap(),
             onSelect = { settings.natunePlayerSliderStyle = it },
         )
         NatuneEnumChoice(
@@ -797,6 +1145,19 @@ fun NatuneHomeDesignSettingsScreen(modifier: Modifier = Modifier) {
                 ),
             onSelect = { settings.natuneHomeScreenStyle = it },
         )
+        if (settings.natuneHomeScreenStyle == NatuneHomeScreenStyle.NATUNE) {
+            NatuneEnumChoice(
+                title = stringResource(Res.string.natune_quick_picks_layout),
+                description = null,
+                current = settings.natuneQuickPicksDisplayMode,
+                labels =
+                    mapOf(
+                        NatuneQuickPicksDisplayMode.CARD to stringResource(Res.string.natune_quick_picks_cards),
+                        NatuneQuickPicksDisplayMode.LIST to stringResource(Res.string.natune_quick_picks_list),
+                    ),
+                onSelect = { settings.natuneQuickPicksDisplayMode = it },
+            )
+        }
         // The search bar position and library style choices return once Search and Library use them. Their saved and
         // restored values are kept.
         NatuneEnumChoice(
@@ -804,7 +1165,14 @@ fun NatuneHomeDesignSettingsScreen(modifier: Modifier = Modifier) {
             title = stringResource(Res.string.natune_app_font),
             description = null,
             current = settings.natuneAppFont,
-            labels = emptyMap(),
+            labels =
+                mapOf(
+                    NatuneAppFontPreference.DEFAULT to stringResource(Res.string.natune_app_font_poppins),
+                    NatuneAppFontPreference.SYSTEM to stringResource(Res.string.app_font_system),
+                    NatuneAppFontPreference.INTER to stringResource(Res.string.app_font_inter),
+                    NatuneAppFontPreference.CUSTOM to stringResource(Res.string.natune_style_custom),
+                    NatuneAppFontPreference.PLATFORM to stringResource(Res.string.natune_app_font_platform),
+                ),
             onSelect = { settings.natuneAppFont = it },
         )
         if (settings.natuneAppFont == NatuneAppFontPreference.CUSTOM) {
@@ -1072,26 +1440,376 @@ private fun NatuneSavedSliderRow(
     }
 }
 
+private enum class TidalSourceQuality(
+    val label: StringResource,
+) {
+    LOW(Res.string.audio_quality_low),
+    HIGH(Res.string.audio_quality_high),
+    LOSSLESS(Res.string.flamingo_quality_lossless),
+    HI_RES_LOSSLESS(Res.string.flamingo_quality_hires_lossless),
+}
+
+private enum class QobuzSourceQuality(
+    val label: StringResource,
+) {
+    MP3(Res.string.source_quality_mp3),
+    FLAC(Res.string.source_quality_flac),
+    HI_RES(Res.string.source_quality_hi_res),
+    MAX(Res.string.source_quality_maximum),
+}
+
+private enum class AmazonSourceQuality(
+    val label: StringResource,
+) {
+    ULTRA_HD(Res.string.source_quality_ultra_hd),
+    HD(Res.string.source_quality_hd),
+    STANDARD(Res.string.slider_standard),
+}
+
+private enum class QqSourceQuality(
+    val label: StringResource,
+) {
+    LOSSLESS(Res.string.flamingo_quality_lossless),
+    HIGH(Res.string.audio_quality_high),
+    STANDARD(Res.string.slider_standard),
+}
+
+private enum class QqLoginType(
+    val value: Int,
+) {
+    QQ(1),
+    WECHAT(2),
+}
+
+/** A source credential or endpoint edited in a dialog, with secrets never repeated on the settings row. */
+@Composable
+private fun NatuneSourceTextRow(
+    title: String,
+    value: String,
+    description: String?,
+    first: Boolean = false,
+    last: Boolean = false,
+    secret: Boolean = false,
+    multiline: Boolean = false,
+    inputError: ((String) -> String?)? = null,
+    onSave: (String) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    var draft by remember(open) { mutableStateOf(if (open) value else "") }
+    val summary =
+        when {
+            secret -> stringResource(if (value.isBlank()) Res.string.source_credential_empty else Res.string.source_credential_configured)
+            value.isNotBlank() && !multiline -> value
+            else -> description
+        }
+    NatuneGlassRow(
+        title = title,
+        description = summary,
+        first = first,
+        last = last,
+        interaction = { source ->
+            Modifier.clickable(interactionSource = source, indication = natuneRowIndication(), onClick = { open = true })
+        },
+    ) {
+        Text(stringResource(Res.string.edit), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+    }
+    if (open) {
+        val error = inputError?.invoke(draft.trim())
+        NatuneDefaultDialog(
+            onDismiss = { open = false },
+            modifier = Modifier.widthIn(max = 560.dp),
+            title = { Text(title) },
+            buttons = {
+                TextButton(onClick = { open = false }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cancel)) }
+                Spacer(Modifier.weight(1f))
+                TextButton(
+                    onClick = {
+                        onSave(draft.trim())
+                        open = false
+                    },
+                    enabled = error == null,
+                    shapes = ButtonDefaults.shapes(),
+                ) {
+                    Text(stringResource(Res.string.save))
+                }
+            },
+        ) {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(title) },
+                singleLine = !multiline,
+                minLines = if (multiline) 4 else 1,
+                isError = error != null,
+                supportingText = if (error == null) null else ({ Text(error) }),
+                visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+                keyboardOptions = if (secret) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NatuneSourceRefreshRow(
+    title: String,
+    enabled: Boolean,
+    refresh: suspend () -> Boolean,
+) {
+    val scope = rememberCoroutineScope()
+    var running by remember { mutableStateOf(false) }
+    var result by remember(enabled) { mutableStateOf<Boolean?>(null) }
+    NatuneGlassRow(
+        title = title,
+        description =
+            when {
+                running -> stringResource(Res.string.refreshing)
+                result == true -> stringResource(Res.string.source_refresh_complete)
+                result == false -> stringResource(Res.string.source_refresh_failed)
+                else -> null
+            },
+        first = false,
+        last = true,
+        enabled = enabled && !running,
+        interaction = { source ->
+            Modifier.clickable(
+                interactionSource = source,
+                indication = natuneRowIndication(),
+                enabled = enabled && !running,
+                role = Role.Button,
+                onClick = {
+                    running = true
+                    scope.launch {
+                        try {
+                            result = withContext(Dispatchers.IO) { refresh() }
+                        } catch (cancel: CancellationException) {
+                            throw cancel
+                        } catch (_: Exception) {
+                            result = false
+                        } finally {
+                            running = false
+                        }
+                    }
+                },
+            )
+        },
+    ) {}
+}
+
 /** Natune's Sources page (PlaybackSourceSections): the preferred order and each working source's switches. */
 @Composable
 fun NatuneSourcesSettingsScreen(modifier: Modifier = Modifier) {
     val settings = Settings.shared
     var showOrderDialog by remember { mutableStateOf(false) }
-    val order = AudioSourceConfig.parseOrder(settings.audioSourceOrder)
-    val preferred = order.firstOrNull { PlaybackSources.enabledFlag(it, settings) } ?: AudioSourceType.YOUTUBE
+    val refreshScope = rememberCoroutineScope()
+    val registered by PlaybackSources.registered.collectAsState()
+    val savedOrder = PlaybackSources.order(settings)
+    val order =
+        remember(savedOrder, registered) {
+            savedOrder.filter { it == AudioSourceType.YOUTUBE || (it in registered && it != AudioSourceType.APPLE) }
+        }
+    val preferred = PlaybackSources.availableSources(settings).firstOrNull()
     NatuneSettingsPage(title = stringResource(Res.string.source_settings), modifier = modifier) {
         NatuneSectionLabel(stringResource(Res.string.playback_sources))
         NatuneGlassRow(
             title = stringResource(Res.string.preferred_sources),
-            description = stringResource(preferred.labelRes()),
+            description = stringResource(preferred?.labelRes() ?: Res.string.source_none_ready),
             first = true,
-            last = true,
+            last = false,
             interaction = { source ->
                 Modifier.clickable(interactionSource = source, indication = natuneRowIndication(), onClick = { showOrderDialog = true })
             },
         ) {
-            Icon(painterResource(preferred.iconRes()), contentDescription = null, modifier = Modifier.size(24.dp))
+            if (preferred != null) {
+                Icon(painterResource(preferred.iconRes()), contentDescription = null, modifier = Modifier.size(24.dp))
+            }
         }
+        NatuneSwitchRow(
+            title = stringResource(Res.string.source_youtube),
+            description = stringResource(Res.string.source_youtube_enable_description),
+            checked = settings.youtubeSourceEnabled,
+            last = true,
+            onCheckedChange = { PlaybackSources.setEnabled(AudioSourceType.YOUTUBE, it, settings) },
+        )
+        Spacer(Modifier.height(12.dp))
+        NatuneSectionLabel(stringResource(Res.string.source_tidal))
+        NatuneSwitchRow(
+            title = stringResource(Res.string.source_tidal_enable),
+            description = stringResource(Res.string.source_tidal_enable_description),
+            checked = settings.tidalEnabled,
+            first = true,
+            onCheckedChange = { PlaybackSources.setEnabled(AudioSourceType.TIDAL, it, settings) },
+        )
+        NatuneEnumChoice(
+            title = stringResource(Res.string.audio_quality),
+            description = null,
+            current =
+                when (settings.tidalAudioQuality.trim().uppercase()) {
+                    "FLAC" -> TidalSourceQuality.LOSSLESS
+                    "AAC_320" -> TidalSourceQuality.HIGH
+                    else -> settings.tidalAudioQuality.toNatuneEnum(TidalSourceQuality.LOSSLESS)
+                },
+            labels = TidalSourceQuality.entries.associateWith { stringResource(it.label) },
+            onSelect = { settings.tidalAudioQuality = it.name },
+        )
+        NatuneSourceTextRow(
+            title = stringResource(Res.string.source_tidal_access_token),
+            value = settings.tidalAccessToken,
+            description = null,
+            secret = true,
+            onSave = { settings.tidalAccessToken = it },
+        )
+        NatuneSourceTextRow(
+            title = stringResource(Res.string.source_tidal_country_code),
+            value = settings.tidalCountryCode,
+            description = stringResource(Res.string.source_tidal_country_code_description),
+            onSave = { settings.tidalCountryCode = it.uppercase() },
+        )
+        NatuneSourceTextRow(
+            title = stringResource(Res.string.source_custom_instances),
+            value = settings.tidalCustomInstances,
+            description = stringResource(Res.string.source_custom_instances_description),
+            last = true,
+            multiline = true,
+            onSave = { settings.tidalCustomInstances = it },
+        )
+        Spacer(Modifier.height(12.dp))
+        NatuneSectionLabel(stringResource(Res.string.source_qobuz))
+        NatuneSwitchRow(
+            title = stringResource(Res.string.source_qobuz_enable),
+            description = stringResource(Res.string.source_qobuz_enable_description),
+            checked = settings.qobuzEnabled,
+            first = true,
+            onCheckedChange = { PlaybackSources.setEnabled(AudioSourceType.QOBUZ, it, settings) },
+        )
+        NatuneEnumChoice(
+            title = stringResource(Res.string.audio_quality),
+            description = null,
+            current = settings.qobuzAudioQuality.toNatuneEnum(QobuzSourceQuality.FLAC),
+            labels = QobuzSourceQuality.entries.associateWith { stringResource(it.label) },
+            onSelect = { settings.qobuzAudioQuality = it.name },
+        )
+        NatuneSourceTextRow(
+            title = stringResource(Res.string.source_custom_instances),
+            value = settings.qobuzCustomInstances,
+            description = stringResource(Res.string.source_custom_instances_description),
+            last = true,
+            multiline = true,
+            onSave = { settings.qobuzCustomInstances = it },
+        )
+        Spacer(Modifier.height(12.dp))
+        NatuneSectionLabel(stringResource(Res.string.source_qobuz_backup))
+        NatuneSwitchRow(
+            title = stringResource(Res.string.source_qobuz_backup_enable),
+            description = stringResource(Res.string.source_qobuz_backup_enable_description),
+            checked = settings.qobuzBackupEnabled,
+            first = true,
+            onCheckedChange = { PlaybackSources.setEnabled(AudioSourceType.QOBUZ_BACKUP, it, settings) },
+        )
+        NatuneSourceTextRow(
+            title = stringResource(Res.string.source_backup_base_url),
+            value = settings.qobuzBackupBaseUrl,
+            description = null,
+            last = true,
+            onSave = { settings.qobuzBackupBaseUrl = it },
+        )
+        Spacer(Modifier.height(12.dp))
+        NatuneSectionLabel(stringResource(Res.string.source_deezer))
+        NatuneSwitchRow(
+            title = stringResource(Res.string.source_deezer_enable),
+            description = stringResource(Res.string.source_deezer_enable_description),
+            checked = settings.deezerEnabled,
+            first = true,
+            onCheckedChange = { PlaybackSources.setEnabled(AudioSourceType.DEEZER, it, settings) },
+        )
+        NatuneSourceTextRow(
+            title = stringResource(Res.string.source_custom_instances),
+            value = settings.deezerCustomInstances,
+            description = stringResource(Res.string.source_custom_instances_description),
+            last = true,
+            multiline = true,
+            onSave = { settings.deezerCustomInstances = it },
+        )
+        Spacer(Modifier.height(12.dp))
+        NatuneSectionLabel(stringResource(Res.string.source_amazon_music))
+        NatuneSwitchRow(
+            title = stringResource(Res.string.source_amazon_enable),
+            description = stringResource(Res.string.source_amazon_enable_description),
+            checked = settings.amazonEnabled,
+            first = true,
+            onCheckedChange = { PlaybackSources.setEnabled(AudioSourceType.AMAZON, it, settings) },
+        )
+        NatuneEnumChoice(
+            title = stringResource(Res.string.audio_quality),
+            description = null,
+            current = settings.amazonAudioQuality.toNatuneEnum(AmazonSourceQuality.HD),
+            labels = AmazonSourceQuality.entries.associateWith { stringResource(it.label) },
+            onSelect = { settings.amazonAudioQuality = it.name },
+        )
+        NatuneSourceTextRow(
+            title = stringResource(Res.string.source_custom_instances),
+            value = settings.amazonCustomInstances,
+            description = stringResource(Res.string.source_custom_instances_description),
+            multiline = true,
+            onSave = { settings.amazonCustomInstances = it },
+        )
+        NatuneSourceTextRow(
+            title = stringResource(Res.string.source_amazon_operator_token),
+            value = settings.amazonOperatorToken,
+            description = null,
+            last = true,
+            secret = true,
+            onSave = { settings.amazonOperatorToken = it },
+        )
+        Spacer(Modifier.height(12.dp))
+        NatuneSectionLabel(stringResource(Res.string.source_qq_music))
+        NatuneSwitchRow(
+            title = stringResource(Res.string.source_qq_enable),
+            description = stringResource(Res.string.source_qq_enable_description),
+            checked = settings.qqMusicEnabled,
+            first = true,
+            onCheckedChange = { PlaybackSources.setEnabled(AudioSourceType.QQ, it, settings) },
+        )
+        NatuneEnumChoice(
+            title = stringResource(Res.string.audio_quality),
+            description = null,
+            current = settings.qqMusicAudioQuality.toNatuneEnum(QqSourceQuality.LOSSLESS),
+            labels = QqSourceQuality.entries.associateWith { stringResource(it.label) },
+            onSelect = { settings.qqMusicAudioQuality = it.name },
+        )
+        NatuneSourceTextRow(
+            title = stringResource(Res.string.source_qq_uin),
+            value = settings.qqMusicUin,
+            description = null,
+            onSave = { settings.qqMusicUin = it },
+        )
+        NatuneSourceTextRow(
+            title = stringResource(Res.string.source_qq_key),
+            value = settings.qqMusicKey,
+            description = null,
+            secret = true,
+            onSave = { settings.qqMusicKey = it },
+        )
+        NatuneEnumChoice(
+            title = stringResource(Res.string.source_qq_login_type),
+            description = null,
+            current = QqLoginType.entries.firstOrNull { it.value == settings.qqMusicLoginType } ?: QqLoginType.QQ,
+            labels =
+                mapOf(
+                    QqLoginType.QQ to stringResource(Res.string.source_qq_login_qq),
+                    QqLoginType.WECHAT to stringResource(Res.string.source_qq_login_wechat),
+                ),
+            last = true,
+            onSelect = { settings.qqMusicLoginType = it.value },
+        )
+        Spacer(Modifier.height(12.dp))
+        NatuneGlassRow(
+            title = stringResource(Res.string.source_apple_unavailable),
+            description = stringResource(Res.string.source_apple_unavailable_description),
+            first = true,
+            last = true,
+            interaction = { Modifier },
+        ) {}
         Spacer(Modifier.height(12.dp))
         NatuneSectionLabel(stringResource(Res.string.jiosaavn_specific))
         NatuneSwitchRow(
@@ -1121,6 +1839,63 @@ fun NatuneSourcesSettingsScreen(modifier: Modifier = Modifier) {
             last = true,
             interaction = { Modifier },
         ) {}
+        Spacer(Modifier.height(12.dp))
+        NatuneSectionLabel(stringResource(Res.string.monochrome_settings))
+        NatuneSwitchRow(
+            title = stringResource(Res.string.monochrome_enable),
+            description = stringResource(Res.string.monochrome_enable_description),
+            checked = settings.monochromeEnabled,
+            first = true,
+            onCheckedChange = { settings.monochromeEnabled = it },
+        )
+        NatuneSourceRefreshRow(
+            title = stringResource(Res.string.monochrome_refresh_now),
+            enabled = settings.monochromeEnabled,
+            refresh = MonochromeScrape::refreshNow,
+        )
+        Spacer(Modifier.height(12.dp))
+        NatuneSectionLabel(stringResource(Res.string.archivepool_settings))
+        NatuneSwitchRow(
+            title = stringResource(Res.string.archivepool_enable),
+            description = stringResource(Res.string.archivepool_enable_description),
+            checked = settings.archivePoolEnabled,
+            first = true,
+            onCheckedChange = { enabled ->
+                settings.archivePoolEnabled = enabled
+                if (enabled) refreshScope.launch(Dispatchers.IO) { ArchivePoolRefresh.refreshIfDue() }
+            },
+        )
+        val poolUrlError = stringResource(Res.string.source_pool_https_required)
+        NatuneSourceTextRow(
+            title = stringResource(Res.string.archivepool_custom_base_url),
+            value = settings.archivePoolCustomBaseUrl,
+            description = null,
+            inputError = { if (it.isNotEmpty() && httpsEndpointOrNull(it) == null) poolUrlError else null },
+            onSave = { input ->
+                val base = httpsEndpointOrNull(input).orEmpty()
+                if (base != httpsEndpointOrNull(settings.archivePoolCustomBaseUrl).orEmpty()) {
+                    settings.applyStringBatch(mapOf(ArchivePoolCustomReadKeyKey to "", ArchivePoolCustomBaseUrlKey to base))
+                    if (settings.archivePoolEnabled) refreshScope.launch(Dispatchers.IO) { ArchivePoolRefresh.refreshIfDue() }
+                }
+            },
+        )
+        NatuneSourceTextRow(
+            title = stringResource(Res.string.archivepool_read_key),
+            value = settings.archivePoolCustomReadKey,
+            description = null,
+            secret = true,
+            onSave = { key ->
+                if (key != settings.archivePoolCustomReadKey) {
+                    settings.archivePoolCustomReadKey = key
+                    if (settings.archivePoolEnabled) refreshScope.launch(Dispatchers.IO) { ArchivePoolRefresh.refreshIfDue() }
+                }
+            },
+        )
+        NatuneSourceRefreshRow(
+            title = stringResource(Res.string.archivepool_refresh_now),
+            enabled = settings.archivePoolEnabled,
+            refresh = ArchivePoolRefresh::refreshNow,
+        )
     }
     if (showOrderDialog) {
         SourceOrderDialog(
@@ -1128,14 +1903,11 @@ fun NatuneSourcesSettingsScreen(modifier: Modifier = Modifier) {
             isEnabled = { PlaybackSources.enabledFlag(it, settings) },
             onDismiss = { showOrderDialog = false },
             onConfirm = { newOrder ->
-                // Dragging a source to the top means it should play, so a disabled top source is switched on.
-                // Spotify is enabled only through its streaming sign-in, so it is never switched on here.
-                newOrder.firstOrNull()?.let { top ->
-                    if (top != AudioSourceType.SPOTIFY && !PlaybackSources.enabledFlag(top, settings)) {
-                        PlaybackSources.setEnabled(top, true, settings)
-                    }
-                }
-                PlaybackSources.setOrder(newOrder, settings)
+                val reordered = newOrder.iterator()
+                PlaybackSources.setOrder(
+                    savedOrder.map { if (it in order) reordered.next() else it },
+                    settings,
+                )
                 showOrderDialog = false
             },
         )
@@ -1160,9 +1932,17 @@ private fun SourceOrderDialog(
     onDismiss: () -> Unit,
     onConfirm: (List<AudioSourceType>) -> Unit,
 ) {
-    val sources = remember { mutableStateListOf(*initialOrder.toTypedArray()) }
+    val sources = remember(initialOrder) { mutableStateListOf(*initialOrder.toTypedArray()) }
+
+    fun moveSource(
+        from: Int,
+        to: Int,
+    ) {
+        sources.add(to, sources.removeAt(from))
+    }
     NatuneDefaultDialog(
         onDismiss = onDismiss,
+        constrainContentHeight = true,
         buttons = {
             TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cancel)) }
             Spacer(Modifier.weight(1f))
@@ -1179,7 +1959,7 @@ private fun SourceOrderDialog(
             )
             ReorderableColumn(
                 list = sources.toList(),
-                onSettle = { from, to -> sources.add(to, sources.removeAt(from)) },
+                onSettle = ::moveSource,
                 modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
             ) { index, source, _ ->
                 key(source) {
@@ -1226,11 +2006,12 @@ private fun SourceOrderDialog(
                                     )
                                 }
                             }
-                            Icon(
-                                painter = painterResource(Res.drawable.natune_drag_handle),
-                                contentDescription = null,
-                                tint = contentColor.copy(alpha = 0.6f),
-                                modifier = Modifier.size(20.dp).draggableHandle(),
+                            ReorderMenu(
+                                onMoveUp = if (index > 0) ({ moveSource(index, index - 1) }) else null,
+                                onMoveDown = if (index < sources.lastIndex) ({ moveSource(index, index + 1) }) else null,
+                                onMoveToTop = if (index > 0) ({ moveSource(index, 0) }) else null,
+                                onMoveToBottom = if (index < sources.lastIndex) ({ moveSource(index, sources.lastIndex) }) else null,
+                                dragHandleModifier = Modifier.draggableHandle(),
                             )
                         }
                     }

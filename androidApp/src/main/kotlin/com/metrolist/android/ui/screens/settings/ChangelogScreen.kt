@@ -48,7 +48,7 @@ fun ReleaseNotesSheet(
         ) {
             item {
                 Text(
-                    stringResource(Res.string.updates_release_notes_title, release.version),
+                    stringResource(Res.string.updates_release_notes_title, release.displayVersion),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                 )

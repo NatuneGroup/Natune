@@ -66,6 +66,7 @@ import com.metrolist.android.playback.toAndroidContentHints
 import com.metrolist.android.ui.IncomingDestination
 import com.metrolist.android.ui.MetrolistApp
 import com.metrolist.android.ui.screens.settings.DiscordLoginFlow
+import com.metrolist.android.ui.splash.NatuneLaunchContent
 import com.metrolist.android.ui.theme.MetrolistTheme
 import com.metrolist.android.ui.toIncomingDestination
 import com.metrolist.android.ui.utils.AppMotionDurationScale
@@ -111,20 +112,21 @@ internal class NavigationRestorationViewModel(
 
 class MainActivity : ComponentActivity() {
     companion object {
+        private var launchPresentationClaimed = false
         const val ACTION_SEARCH = "app.natune.action.SEARCH"
         const val ACTION_PLAYLIST_IMPORT = "app.natune.action.PLAYLIST_IMPORT"
         const val EXTRA_IMPORT_RESULT_MESSAGE = "import_result_message"
-        const val ACTION_DOWNLOADS = "com.metrolist.music.action.DOWNLOADS"
-        const val ACTION_LISTEN_TOGETHER = "com.metrolist.music.action.LISTEN_TOGETHER"
-        const val ACTION_LIBRARY = "com.metrolist.music.action.LIBRARY"
-        const val ACTION_UPDATES = "com.metrolist.music.action.UPDATES"
+        const val ACTION_DOWNLOADS = "app.natune.action.DOWNLOADS"
+        const val ACTION_LISTEN_TOGETHER = "app.natune.action.LISTEN_TOGETHER"
+        const val ACTION_LIBRARY = "app.natune.action.LIBRARY"
+        const val ACTION_UPDATES = "app.natune.action.UPDATES"
         const val EXTRA_UPDATE_INSTALL_ERROR = "update_install_error"
         const val EXTRA_UPDATE_INSTALL_ATTEMPT = "update_install_attempt"
-        const val ACTION_LOGIN = "com.metrolist.music.action.LOGIN"
-        const val ACTION_BACKUP_RESTORE = "com.metrolist.music.action.BACKUP_RESTORE"
-        const val ACTION_RECOGNITION = "com.metrolist.music.action.RECOGNITION"
-        const val ACTION_LASTFM = "com.metrolist.music.action.LASTFM"
-        const val ACTION_OPEN_WIDGET_TARGET = "com.metrolist.music.action.OPEN_WIDGET_TARGET"
+        const val ACTION_LOGIN = "app.natune.action.LOGIN"
+        const val ACTION_BACKUP_RESTORE = "app.natune.action.BACKUP_RESTORE"
+        const val ACTION_RECOGNITION = "app.natune.action.RECOGNITION"
+        const val ACTION_LASTFM = "app.natune.action.LASTFM"
+        const val ACTION_OPEN_WIDGET_TARGET = "app.natune.action.OPEN_WIDGET_TARGET"
         const val EXTRA_WIDGET_TARGET_TYPE = "widget_target_type"
         const val EXTRA_WIDGET_TARGET_ID = "widget_target_id"
     }
@@ -142,6 +144,8 @@ class MainActivity : ComponentActivity() {
     private val navigationRestoration: NavigationRestorationViewModel by viewModels()
     private lateinit var startupPresentation: StartupPresentation
     private var startupTraceOpen = false
+    private var launchAnimationAllowed = false
+    private var systemSplashReleased by mutableStateOf(false)
     private val motionDurationScale by lazy { AppMotionDurationScale(contentResolver) }
 
     @OptIn(ExperimentalComposeUiApi::class)
@@ -155,18 +159,19 @@ class MainActivity : ComponentActivity() {
         val app = application as App
         val recovery = app.recovery
         val startedAt = SystemClock.elapsedRealtime()
+        launchAnimationAllowed = !launchPresentationClaimed && savedInstanceState == null && intent?.action == Intent.ACTION_MAIN
+        launchPresentationClaimed = true
         startupPresentation = StartupPresentation(startedAt)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             Trace.beginAsyncSection("Metrolist.startup.firstFrame", hashCode())
             startupTraceOpen = true
         }
-        var splashReleased = false
         try {
             installSplashScreen().setKeepOnScreenCondition {
                 val now = SystemClock.elapsedRealtime()
                 val keep = startupPresentation.keepSplash(now, app.startup.isReady, recovery.isRecovering, app.restoringBackup)
-                if (!keep && !splashReleased) {
-                    splashReleased = true
+                if (!keep && !systemSplashReleased) {
+                    systemSplashReleased = true
                     endStartupTrace()
                     Log.i(
                         "MetrolistStartup",
@@ -178,6 +183,7 @@ class MainActivity : ComponentActivity() {
                 keep
             }
         } catch (error: Throwable) {
+            systemSplashReleased = true
             recovery.capture(error)
         }
         super.onCreate(savedInstanceState)
@@ -310,6 +316,9 @@ class MainActivity : ComponentActivity() {
         if (navigationRestoration.shouldResetLibraryFilter(Settings.shared.defaultOpenTab)) {
             Settings.shared.libraryFilter = LibraryFilterType.DEFAULT
         }
+        val animateLaunch =
+            launchAnimationAllowed && (application as App).onboardingManager.isComplete &&
+                Settings.shared.splashOverlayEnabled && motionDurationScale.scaleFactor > 0f && !isAndroidTv() && !isInPictureInPictureMode
         setContent(parent = recomposer) {
             val systemDensity = LocalDensity.current
             val windowSize = LocalWindowInfo.current.containerDpSize
@@ -346,18 +355,20 @@ class MainActivity : ComponentActivity() {
                 var onboardingComplete by remember { mutableStateOf(app.onboardingManager.isComplete) }
                 Box(Modifier.fillMaxSize().onGloballyPositioned { startupPresentation.contentLaidOut = true }) {
                     if (onboardingComplete) {
-                        MetrolistApp(
-                            navigationSaveKey = navigationRestoration.saveKey,
-                            incomingIntent = incomingIntentState.value,
-                            incomingPlaybackSong = incomingPlaybackSong,
-                            onExitApp = ::exitApp,
-                            onIncomingIntentConsumed = { consumed ->
-                                if (incomingIntentState.value === consumed) {
-                                    incomingIntentState.value = null
-                                    setIntent(Intent(this@MainActivity, MainActivity::class.java))
-                                }
-                            },
-                        )
+                        NatuneLaunchContent(animateLaunch = animateLaunch, systemSplashReleased = systemSplashReleased) {
+                            MetrolistApp(
+                                navigationSaveKey = navigationRestoration.saveKey,
+                                incomingIntent = incomingIntentState.value,
+                                incomingPlaybackSong = incomingPlaybackSong,
+                                onExitApp = ::exitApp,
+                                onIncomingIntentConsumed = { consumed ->
+                                    if (incomingIntentState.value === consumed) {
+                                        incomingIntentState.value = null
+                                        setIntent(Intent(this@MainActivity, MainActivity::class.java))
+                                    }
+                                },
+                            )
+                        }
                     } else {
                         val tvDevice = remember { isAndroidTv() }
                         CompositionLocalProvider(LocalIsTv provides tvDevice) {
@@ -366,15 +377,17 @@ class MainActivity : ComponentActivity() {
                                     migration = app.legacyInstallMigration,
                                     hasLegacyInstallationOverride = app.hadLegacyInstallationAtStartup,
                                     onComplete = { sendCrashReports, destination ->
-                                        app.completeOnboarding(sendCrashReports)
-                                        incomingIntentState.value =
-                                            when (destination) {
-                                                OnboardingDestination.HOME -> incomingIntentState.value
-                                                OnboardingDestination.LOGIN -> Intent(ACTION_LOGIN)
-                                                OnboardingDestination.BACKUP_RESTORE -> Intent(ACTION_BACKUP_RESTORE)
-                                            }
-                                        prepareIncomingPlayback()
-                                        onboardingComplete = true
+                                        if (!onboardingComplete) {
+                                            app.completeOnboarding(sendCrashReports)
+                                            incomingIntentState.value =
+                                                when (destination) {
+                                                    OnboardingDestination.HOME -> incomingIntentState.value
+                                                    OnboardingDestination.LOGIN -> Intent(ACTION_LOGIN)
+                                                    OnboardingDestination.BACKUP_RESTORE -> Intent(ACTION_BACKUP_RESTORE)
+                                                }
+                                            prepareIncomingPlayback()
+                                            onboardingComplete = true
+                                        }
                                     },
                                 )
                             }

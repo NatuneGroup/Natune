@@ -180,6 +180,7 @@ import com.metrolist.desktop.youtube.DesktopPageBoundTokenHost
 import com.metrolist.desktop.youtube.DesktopPageBoundTokenRuntime
 import com.metrolist.shared.BuildConfig
 import com.metrolist.shared.api.lastfm.LastFM
+import com.metrolist.shared.archivepool.ArchivePoolRefresh
 import com.metrolist.shared.auth.YouTubeSessionState
 import com.metrolist.shared.db.DatabaseDowngradeException
 import com.metrolist.shared.db.MusicDatabase
@@ -222,6 +223,7 @@ import com.metrolist.shared.settings.flushDesktopCredentialWarnings
 import com.metrolist.shared.settings.flushDesktopSettings
 import com.metrolist.shared.settings.recoverDesktopCredentials
 import com.metrolist.shared.settings.refreshRecoveredDesktopCredentials
+import com.metrolist.shared.source.MonochromeScrape
 import com.metrolist.shared.state.GlobalInnerTube
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.GlobalYouTubeRepository
@@ -679,14 +681,19 @@ private fun DesktopWindowScope.AppContent(
                 }
                 DesktopContentVisibility(obscured = settingsObscuresContent) {
                     DesktopPlayerVisibility(visible = isExpandedPlayerVisible, visibleState = playerVisibility) {
-                        FullscreenPlayerView(
-                            seedColor = UiState.seedColor,
-                            toggleFullscreen = { toggleWindowFullscreen() },
-                            onBackgroundFocusChanged = { isPlayerBackgroundFocused = it },
-                            onFocus = {
-                                requestFocus()
-                            },
-                        )
+                        BoxWithConstraints {
+                            val natuneStyle = Settings.shared.natunePlayerDesignStyle != NatunePlayerDesignStyle.METROLIST_KMP
+                            if (natuneStyle && playerLayoutMode(maxWidth, maxHeight) == PlayerLayoutMode.PORTRAIT) {
+                                DesktopNatunePlayer(onClose = PlayerState::exitExpanded)
+                            } else {
+                                FullscreenPlayerView(
+                                    seedColor = UiState.seedColor,
+                                    toggleFullscreen = { toggleWindowFullscreen() },
+                                    onBackgroundFocusChanged = { isPlayerBackgroundFocused = it },
+                                    onFocus = { requestFocus() },
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -1289,6 +1296,12 @@ private fun runDesktopApp(args: Array<String>) {
         }
         applicationScope.launch {
             observeDiscordInitialization { DiscordRpcManager.init(GlobalYouTube.client) }
+        }
+        applicationScope.launch(Dispatchers.IO) {
+            if (settings.archivePoolEnabled) ArchivePoolRefresh.refreshIfDue()
+        }
+        applicationScope.launch(Dispatchers.IO) {
+            MonochromeScrape.maintain()
         }
         SkiaCacheCleaner.initialize()
         NativeMemoryTrimmer.initialize()

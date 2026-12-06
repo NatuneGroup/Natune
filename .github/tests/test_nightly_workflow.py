@@ -56,24 +56,26 @@ class NightlyWorkflowTest(unittest.TestCase):
         for action in re.findall(r'uses: (actions/[^\s]+)', workflow):
             self.assertRegex(action, r'@[0-9a-f]{40}$')
 
-    def test_version_adds_commit_build_metadata(self):
+    def test_version_adds_nightly_name_and_commit_build_metadata(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for declared in ('14.0.0', '14.1.0-rc1', '14.0.0+old'):
+            for declared in ('15.2.0', '15.2.0-rc1', '15.2.0+old'):
                 (root / 'gradle.properties').write_text(f'org.gradle.caching=true\nappVersion={declared}\n')
                 output = root / 'output'
                 output.write_text('')
-                result = self.run_step('Add the commit as build metadata', root, GITHUB_OUTPUT=str(output))
+                result = self.run_step('Add the nightly name and commit as build metadata', root, GITHUB_OUTPUT=str(output))
                 self.assertEqual(0, result.returncode, result.stderr)
-                value = output.read_text().strip().removeprefix('value=')
-                self.assertEqual(declared.split('+')[0] + '+abcdef0', value)
+                values = dict(line.split('=', 1) for line in output.read_text().splitlines())
+                self.assertRegex(values['name'], r'^N\d{12}$')
+                self.assertEqual(f"{declared.split('+')[0]}+{values['name']}.abcdef0", values['value'])
 
     def run_step(self, step, directory, **env):
         return subprocess.run(
             ['bash', '-c', step_script('nightly.yml', step)], cwd=directory,
             env={**os.environ, 'GITHUB_SHA': 'abcdef0123456789', 'GITHUB_RUN_NUMBER': '42',
                  'GITHUB_REPOSITORY': 'test/repo', 'GH_REPO': 'test/repo',
-                 'RUNNER_TEMP': str(directory), 'APP_VERSION': '14.0.0+abcdef0', **env},
+                 'RUNNER_TEMP': str(directory), 'APP_VERSION': '14.0.0+abcdef0',
+                 'NIGHTLY_NAME': 'N202601010000', **env},
             capture_output=True, text=True,
         )
 
@@ -265,6 +267,7 @@ class NightlyWorkflowTest(unittest.TestCase):
                 self.assertIn('abcdef0123456789', calls[-1])
                 self.assertIn('artifacts/notes/nightly-notes.md', calls[-1])
                 self.assertIn('--draft=false', calls[-1])
+                self.assertEqual('N202601010000', calls[-1][calls[-1].index('--title') + 1])
 
 
 if __name__ == '__main__':

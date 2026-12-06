@@ -41,7 +41,6 @@ internal fun organizeSettingsRegistry(registry: SettingsUiRegistry): SettingsUiR
         ).withPageLinks(
             SettingsPageId.PLAYER,
             stringResource(Res.string.settings_section_player_content),
-            SettingsPageId.NATUNE_SOURCES,
             SettingsPageId.LYRICS,
         ).withPageLinks(
             SettingsPageId.APPEARANCE,
@@ -60,8 +59,7 @@ internal fun organizeSettingsRegistry(registry: SettingsUiRegistry): SettingsUiR
 }
 
 /**
- * Adds rows that open pages Natune keeps off the settings home. Back finds a page's parent through the
- * row that opens it, so a page outside the root groups needs one.
+ * Links related settings pages and supplies a parent for pages outside the root groups.
  */
 internal fun SettingsUiRegistry.withPageLinks(
     parentId: SettingsPageId,

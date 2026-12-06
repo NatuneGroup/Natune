@@ -79,6 +79,7 @@ import com.metrolist.android.spotifyimport.SpotifyPlaylistPickerSheet
 import com.metrolist.android.spotifyimport.SpotifyPlaylistPreviewSheet
 import com.metrolist.android.spotifyimport.androidSpotifyImportManager
 import com.metrolist.android.ui.component.AdaptiveModalBottomSheet
+import com.metrolist.android.ui.menu.CollectionExportDialog
 import com.metrolist.android.utils.launchSafely
 import com.metrolist.shared.amazonmusicimport.AmazonMusicImportManager
 import com.metrolist.shared.backup.AutoBackupFrequency
@@ -796,38 +797,15 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
         }
     }
 
-    PopupVisibility(visible = showBackupWarning) {
-        AlertDialog(
-            onDismissRequest = { showBackupWarning = false },
-            title = { Text(stringResource(Res.string.backup_sensitive_title)) },
-            text = {
-                Text(
-                    stringResource(Res.string.backup_sensitive_message),
-                    color = MaterialTheme.colorScheme.error,
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = warningSeconds == 0,
-                    onClick = {
-                        showBackupWarning = false
-                        createBackupLauncher.launchSafely(context, "${defaultBackupFilename(backupFilenamePrefix)}.zip")
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(
-                        if (warningSeconds == 0) {
-                            stringResource(Res.string.action_backup)
-                        } else {
-                            "${stringResource(Res.string.action_backup)} ($warningSeconds)"
-                        },
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showBackupWarning = false
-                }, shapes = ButtonDefaults.shapes()) { Text(androidStringResource(android.R.string.cancel)) }
+    PopupVisibility(visible = showBackupOptions) {
+        BackupOptionsDialog(
+            title = stringResource(Res.string.backup_options_title),
+            confirmLabel = stringResource(Res.string.action_backup),
+            accountPassword = AccountPasswordMode.CREATE,
+            onConfirm = { categories, password ->
+                showBackupOptions = false
+                backupSelection = categories to password
+                createBackupLauncher.launchSafely(context, "${defaultBackupFilename(backupFilenamePrefix)}.zip")
             },
             onDismiss = { showBackupOptions = false },
         )

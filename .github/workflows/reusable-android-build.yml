@@ -80,6 +80,16 @@ on:
         required: false
       LASTFM_SECRET:
         required: false
+      LYPRIO_BASE_URL:
+        required: false
+      LYPRIO_HMAC_KEY:
+        required: false
+      ARCHIVEPOOL_BASE_URL:
+        required: false
+      ARCHIVEPOOL_READ_KEY:
+        required: false
+      MONOCHROME_BASE_URL:
+        required: false
       DISCORD_SDK_TOKEN:
         required: false
 
@@ -231,6 +241,11 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+          LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
+          LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
+          ARCHIVEPOOL_BASE_URL: ${{ secrets.ARCHIVEPOOL_BASE_URL }}
+          ARCHIVEPOOL_READ_KEY: ${{ secrets.ARCHIVEPOOL_READ_KEY }}
+          MONOCHROME_BASE_URL: ${{ vars.MONOCHROME_BASE_URL }}
         run: |
           set -euo pipefail
           extra_args=()

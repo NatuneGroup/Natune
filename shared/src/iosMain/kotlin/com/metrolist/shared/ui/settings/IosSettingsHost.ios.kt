@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalLocaleList
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.unit.LayoutDirection
+import com.metrolist.shared.settings.NatuneAppFontPreference
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.localeRegionQualifier
 import com.metrolist.shared.settings.mapIosDeviceSettings
@@ -42,7 +43,6 @@ import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationDidBecomeActiveNotification
 import platform.UIKit.UIApplicationState
 import platform.UIKit.UIApplicationWillResignActiveNotification
-import platform.UIKit.UIViewController
 
 private const val STATUS_BAR_VISIBILITY_NOTIFICATION = "com.metrolist.statusBarVisibilityChanged"
 
@@ -203,7 +203,7 @@ actual fun rememberIosFontActions(
             id = "iosFontReset",
             title = resetTitle,
             description = resetDescription,
-            enabled = settings.iosCustomFontFile.isNotBlank(),
+            enabled = settings.iosCustomFontFile.isNotBlank() || settings.natuneAppFont != NatuneAppFontPreference.SYSTEM,
             onClick = { IosFontManager.reset() },
         ),
     )

@@ -86,9 +86,11 @@ fun requireBackupSize(
 }
 
 fun BackupManifest.requireSupportedFormat() {
-    if (formatVersion !in 1..BackupManifest.CURRENT_FORMAT_VERSION ||
-        (format != null && (format != "natune.android.backup" || formatVersion != 1 || platform != BackupPlatform.ANDROID))
-    ) {
+    val supportedAndroidBackup =
+        format == "natune.android.backup" &&
+            formatVersion == 1 &&
+            platform == BackupPlatform.ANDROID
+    if (formatVersion !in 1..BackupManifest.CURRENT_FORMAT_VERSION || (format != null && !supportedAndroidBackup)) {
         throw BackupValidationException(BackupValidationFailure.UNSUPPORTED_FORMAT, message = "Unsupported backup format")
     }
 }
@@ -152,7 +154,13 @@ private val natuneRoomIdentities =
 fun isLegacyNatuneDatabase(
     version: Int,
     identity: String?,
-): Boolean = identity != null && natuneRoomIdentities[version] == identity
+): Boolean =
+    identity != null &&
+        (
+            natuneRoomIdentities[version] == identity ||
+                // The shipped v39 database also wrote this identity for the same tables.
+                (version == 39 && identity == "8b4834dc4307c64ed4cb59e05b1296c4")
+        )
 
 fun requireSupportedBackupDatabaseTables(
     version: Int,

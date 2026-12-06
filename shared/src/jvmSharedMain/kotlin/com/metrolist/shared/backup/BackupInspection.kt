@@ -30,6 +30,7 @@ suspend fun Settings.inspectBackup(
     readLegacySettings: suspend (ByteArray) -> PortableSettings,
 ): BackupContents {
     val files = mutableMapOf<String, ByteArray>()
+    var manifest: BackupManifest? = null
     var hasDatabase = false
     var hasWal = false
     var entryCount = 0
@@ -68,7 +69,16 @@ suspend fun Settings.inspectBackup(
                                 BackupArchiveLimits.SETTINGS_BYTES
                             }
                         val bytes = ByteArrayOutputStream()
-                        zip.readInto(bytes, limit).also { files[name] = bytes.toByteArray() }
+                        zip.readInto(bytes, limit).also {
+                            val content = bytes.toByteArray()
+                            files[name] = content
+                            if (name == BACKUP_MANIFEST_ENTRY) {
+                                manifest =
+                                    inspectionJson
+                                        .decodeFromString(BackupManifest.serializer(), content.decodeToString())
+                                        .also { it.requireSupportedFormat() }
+                            }
+                        }
                     }
 
                     else -> {
@@ -81,8 +91,6 @@ suspend fun Settings.inspectBackup(
         }
     }
     check(!hasWal || hasDatabase) { "Backup WAL has no database" }
-    val manifest = files[BACKUP_MANIFEST_ENTRY]?.let { inspectionJson.decodeFromString(BackupManifest.serializer(), it.decodeToString()) }
-    manifest?.requireSupportedFormat()
     val found =
         files[BACKUP_SETTINGS_ENTRY]?.let { readBackupSettings(inspectionJson, it.decodeToString(), manifest) }
             ?: files[NATUNE_SETTINGS_XML_ENTRY]?.let { readNatuneSettingsXml(it.decodeToString()) }

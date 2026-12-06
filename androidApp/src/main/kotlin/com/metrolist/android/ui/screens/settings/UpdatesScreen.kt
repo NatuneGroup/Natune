@@ -346,7 +346,7 @@ fun UpdatesScreen(
                 items =
                     releases.map { release ->
                         SettingsSubScreenItem(
-                            title = release.version,
+                            title = release.displayVersion,
                             description =
                                 settingsPageSubtitle(
                                     stringResource(Res.string.settings_release_overview),
@@ -773,7 +773,7 @@ fun UpdateDetailsScreen(
                     )
                 } else {
                     UpdateInfo(
-                        version = release.version,
+                        version = release.displayVersion,
                         versionLabel = stringResource(if (crashRecovery) Res.string.crash_updates_version else Res.string.updates_version),
                         details =
                             listOf(

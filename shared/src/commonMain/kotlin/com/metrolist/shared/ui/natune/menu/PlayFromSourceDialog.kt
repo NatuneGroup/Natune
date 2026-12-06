@@ -19,8 +19,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -35,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -46,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
@@ -55,7 +60,6 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.download_source_search
 import com.metrolist.shared.generated.resources.download_source_search_hint
-import com.metrolist.shared.generated.resources.flamingo_quality_unverified
 import com.metrolist.shared.generated.resources.natune_ic_music
 import com.metrolist.shared.generated.resources.natune_music_note
 import com.metrolist.shared.generated.resources.natune_play
@@ -67,17 +71,21 @@ import com.metrolist.shared.generated.resources.natune_spotify
 import com.metrolist.shared.generated.resources.natune_tune
 import com.metrolist.shared.generated.resources.play_from
 import com.metrolist.shared.generated.resources.play_from_automatic
-import com.metrolist.shared.generated.resources.quality_badge_aac
-import com.metrolist.shared.generated.resources.quality_badge_lossless
-import com.metrolist.shared.generated.resources.quality_badge_saavn
+import com.metrolist.shared.generated.resources.source_amazon_music
 import com.metrolist.shared.generated.resources.source_apple_music
 import com.metrolist.shared.generated.resources.source_deezer
 import com.metrolist.shared.generated.resources.source_jiosaavn
+import com.metrolist.shared.generated.resources.source_modules
+import com.metrolist.shared.generated.resources.source_monochrome
+import com.metrolist.shared.generated.resources.source_none_ready
 import com.metrolist.shared.generated.resources.source_qobuz
+import com.metrolist.shared.generated.resources.source_qobuz_backup
 import com.metrolist.shared.generated.resources.source_qq_music
 import com.metrolist.shared.generated.resources.source_search_filter_all
-import com.metrolist.shared.generated.resources.source_search_no_backend
+import com.metrolist.shared.generated.resources.source_search_in_progress
+import com.metrolist.shared.generated.resources.source_search_no_matches
 import com.metrolist.shared.generated.resources.source_search_no_results
+import com.metrolist.shared.generated.resources.source_search_offline
 import com.metrolist.shared.generated.resources.source_spotify_stream
 import com.metrolist.shared.generated.resources.source_tidal
 import com.metrolist.shared.generated.resources.source_youtube
@@ -90,8 +98,12 @@ import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.natune.kit.NatuneChipsRow
 import com.metrolist.shared.ui.natune.kit.NatuneDefaultDialog
+import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -102,6 +114,7 @@ private data class PlayFromSearch(
     val query: String,
     val filter: AudioSourceType?,
     val results: List<PlayFromResult>,
+    val completed: Boolean = true,
 )
 
 /** One row of the cross-source search; a YouTube row carries its song so it can start a radio. */
@@ -128,55 +141,56 @@ fun PlayFromSourceDialog(
     onReloadCurrent: () -> Unit,
     onPlaySong: (SongItem) -> Unit,
 ) {
-    val sources = remember { PlaybackSources.availableSources() }
+    val sources = PlaybackSources.availableSources()
+    val searchableSources = PlaybackSources.searchableSources(sources)
+    val network by PlaybackNetworkStateStore.state.collectAsState()
     val selected = remember(song.id) { PlaybackSources.override(song.id) }
     val initialSearchQuery =
         remember(song.id) {
             (listOf(song.title) + song.artists.map { it.name }).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
         }
-    var searchMode by rememberSaveable { mutableStateOf(false) }
-    var searchField by remember { mutableStateOf(TextFieldValue("")) }
-    var sourceFilter by rememberSaveable { mutableStateOf<AudioSourceType?>(null) }
-    LaunchedEffect(sources) { if (sourceFilter !in sources) sourceFilter = null }
+    var searchMode by rememberSaveable(song.id) { mutableStateOf(false) }
+    var searchField by remember(song.id) { mutableStateOf(TextFieldValue("")) }
+    var sourceFilter by rememberSaveable(song.id) { mutableStateOf<AudioSourceType?>(null) }
+    LaunchedEffect(searchableSources) { if (sourceFilter !in searchableSources) sourceFilter = null }
 
-    val aacLabel = stringResource(Res.string.quality_badge_aac)
-    val saavnLabel = stringResource(Res.string.quality_badge_saavn)
-    val declaredLosslessLabel =
-        stringResource(Res.string.flamingo_quality_unverified, stringResource(Res.string.quality_badge_lossless))
-    val noResultsText = stringResource(Res.string.source_search_no_results)
-    val noBackendText = stringResource(Res.string.source_search_no_backend)
-
-    val searchableSources = remember { setOf(AudioSourceType.YOUTUBE) + PlaybackSources.registered.value.keys }
-    val backendMissing = sourceFilter != null && sourceFilter !in searchableSources
-
+    val canSearch = searchMode && network.connected
     val search by produceState(
         initialValue = PlayFromSearch("", null, emptyList()),
         key1 = searchField.text,
         key2 = sourceFilter,
-        key3 = searchMode to sources,
+        key3 = canSearch to searchableSources,
     ) {
-        val query = searchField.text
+        val query = searchField.text.trim()
         val filter = sourceFilter
-        if (!searchMode || query.length < 2 || backendMissing) {
+        if (!canSearch || query.length < 2 || (filter != null && filter !in searchableSources)) {
             value = PlayFromSearch(query, filter, emptyList())
             return@produceState
         }
+        value = PlayFromSearch(query, filter, emptyList(), completed = false)
         delay(350L)
-        val out = mutableListOf<PlayFromResult>()
-        if (AudioSourceType.YOUTUBE in sources && (filter == null || filter == AudioSourceType.YOUTUBE)) {
-            val songs =
-                try {
-                    GlobalYouTubeRepository.instance
-                        .searchFiltered(query, SearchFilter.SONG)
-                        .items
-                        .filterIsInstance<SongItem>()
-                } catch (cancellation: CancellationException) {
-                    throw cancellation
-                } catch (_: Exception) {
-                    emptyList()
-                }
-            songs.forEach { item ->
-                out +=
+        val results =
+            coroutineScope {
+                val chosenSources = searchableSources.filter { filter == null || filter == it }
+                val external = async { PlaybackSources.search(query, chosenSources, limit = 8) }
+                val songs =
+                    if (AudioSourceType.YOUTUBE !in chosenSources) {
+                        emptyList()
+                    } else {
+                        try {
+                            withTimeoutOrNull(10_000L) {
+                                GlobalYouTubeRepository.instance
+                                    .searchFiltered(query, SearchFilter.SONG)
+                                    .items
+                                    .filterIsInstance<SongItem>()
+                            }.orEmpty()
+                        } catch (cancellation: CancellationException) {
+                            throw cancellation
+                        } catch (_: Exception) {
+                            emptyList()
+                        }
+                    }
+                songs.map { item ->
                     PlayFromResult(
                         source = AudioSourceType.YOUTUBE,
                         trackId = item.id,
@@ -184,37 +198,31 @@ fun PlayFromSourceDialog(
                         artist = item.artists.joinToString(", ") { it.name },
                         thumbnailUrl = item.thumbnail,
                         durationMs = item.duration?.times(1000L),
-                        qualityLabel = aacLabel,
+                        qualityLabel = null,
                         songItem = item,
                     )
+                } +
+                    external.await().map { hit ->
+                        PlayFromResult(
+                            source = hit.source,
+                            trackId = hit.trackId,
+                            title = hit.title,
+                            artist = hit.artist,
+                            thumbnailUrl = hit.thumbnailUrl,
+                            durationMs = hit.durationMs,
+                            qualityLabel = hit.qualityLabel,
+                        )
+                    }
             }
-        }
-        val others = sources.filter { it != AudioSourceType.YOUTUBE && (filter == null || filter == it) }
-        PlaybackSources.search(query, others, limit = 8).forEach { hit ->
-            out +=
-                PlayFromResult(
-                    source = hit.source,
-                    trackId = hit.trackId,
-                    title = hit.title,
-                    artist = hit.artist,
-                    thumbnailUrl = hit.thumbnailUrl,
-                    durationMs = hit.durationMs,
-                    qualityLabel =
-                        when (hit.source) {
-                            AudioSourceType.JIOSAAVN -> saavnLabel
-                            AudioSourceType.TIDAL, AudioSourceType.QOBUZ -> declaredLosslessLabel
-                            else -> hit.qualityLabel
-                        },
-                )
-        }
-        value = PlayFromSearch(query, filter, out)
+        value = PlayFromSearch(query, filter, results.distinctBy { it.source to it.trackId })
     }
     val results = search.results
-    // Older rows stay visible but cannot be picked until the current search returns.
-    val resultsCurrent = search.query == searchField.text && search.filter == sourceFilter
+    val resultsCurrent = search.completed && search.query == searchField.text.trim() && search.filter == sourceFilter
 
     NatuneDefaultDialog(
         onDismiss = onDismiss,
+        modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
+        constrainContentHeight = true,
         buttons = {
             TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(Res.string.cancel))
@@ -229,6 +237,7 @@ fun PlayFromSourceDialog(
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(
+                    enabled = searchableSources.isNotEmpty() || searchMode,
                     onClick = {
                         searchMode = !searchMode
                         val text = if (searchMode) initialSearchQuery else ""
@@ -256,18 +265,26 @@ fun PlayFromSourceDialog(
                         (
                             listOf<Pair<AudioSourceType?, String>>(null to stringResource(Res.string.source_search_filter_all)) +
                                 ChipOrder.map { it to stringResource(it.labelRes()) }
-                        ).filter { (source, _) -> source == null || source in sources },
+                        ).filter { (source, _) -> source == null || source in searchableSources },
                     currentValue = sourceFilter,
                     onValueUpdate = { sourceFilter = it },
                     icons = buildMap<AudioSourceType?, DrawableResource> { ChipOrder.forEach { put(it, it.iconRes()) } },
                 )
                 when {
-                    backendMissing -> {
-                        PlayFromMessage(noBackendText)
+                    !network.connected -> {
+                        PlayFromMessage(stringResource(Res.string.source_search_offline))
                     }
 
-                    searchField.text.length < 2 || results.isEmpty() -> {
-                        PlayFromMessage(noResultsText)
+                    searchField.text.trim().length < 2 -> {
+                        PlayFromMessage(stringResource(Res.string.source_search_no_results))
+                    }
+
+                    !resultsCurrent -> {
+                        PlayFromMessage(stringResource(Res.string.source_search_in_progress))
+                    }
+
+                    results.isEmpty() -> {
+                        PlayFromMessage(stringResource(Res.string.source_search_no_matches))
                     }
 
                     else -> {
@@ -276,6 +293,7 @@ fun PlayFromSourceDialog(
                                 SourceSearchResultRow(result, enabled = resultsCurrent) {
                                     val picked = result.songItem
                                     if (picked != null) {
+                                        PlaybackSources.setOverride(picked.id, AudioSourceType.YOUTUBE)
                                         onPlaySong(picked)
                                     } else {
                                         PlaybackSources.setOverride(song.id, result.source, result.trackId)
@@ -289,28 +307,34 @@ fun PlayFromSourceDialog(
                     }
                 }
             } else {
-                // "Automatic" clears the pin so the song follows the preferred source order.
-                SongSourceRow(
-                    icon = Res.drawable.natune_tune,
-                    label = stringResource(Res.string.play_from_automatic),
-                    checked = selected == null,
-                    onClick = {
-                        PlaybackSources.setOverride(song.id, null)
-                        onReloadCurrent()
-                        onDismiss()
-                    },
-                )
-                sources.forEach { source ->
-                    SongSourceRow(
-                        icon = source.iconRes(),
-                        label = stringResource(source.labelRes()),
-                        checked = selected == source,
-                        onClick = {
-                            PlaybackSources.setOverride(song.id, source)
-                            onReloadCurrent()
-                            onDismiss()
-                        },
-                    )
+                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp).selectableGroup()) {
+                    item {
+                        SongSourceRow(
+                            icon = Res.drawable.natune_tune,
+                            label = stringResource(Res.string.play_from_automatic),
+                            checked = selected == null,
+                            onClick = {
+                                PlaybackSources.setOverride(song.id, null)
+                                onReloadCurrent()
+                                onDismiss()
+                            },
+                        )
+                    }
+                    if (sources.isEmpty()) {
+                        item { PlayFromMessage(stringResource(Res.string.source_none_ready)) }
+                    }
+                    items(sources, key = { it.name }) { source ->
+                        SongSourceRow(
+                            icon = source.iconRes(),
+                            label = stringResource(source.labelRes()),
+                            checked = selected == source,
+                            onClick = {
+                                PlaybackSources.setOverride(song.id, source)
+                                onReloadCurrent()
+                                onDismiss()
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -322,10 +346,14 @@ private val ChipOrder =
     listOf(
         AudioSourceType.TIDAL,
         AudioSourceType.QOBUZ,
+        AudioSourceType.QOBUZ_BACKUP,
         AudioSourceType.DEEZER,
         AudioSourceType.APPLE,
+        AudioSourceType.AMAZON,
         AudioSourceType.QQ,
         AudioSourceType.SPOTIFY,
+        AudioSourceType.MONOCHROME,
+        AudioSourceType.MODULES,
         AudioSourceType.JIOSAAVN,
         AudioSourceType.YOUTUBE,
     )
@@ -334,22 +362,27 @@ fun AudioSourceType.labelRes(): StringResource =
     when (this) {
         AudioSourceType.TIDAL -> Res.string.source_tidal
         AudioSourceType.QOBUZ -> Res.string.source_qobuz
+        AudioSourceType.QOBUZ_BACKUP -> Res.string.source_qobuz_backup
         AudioSourceType.DEEZER -> Res.string.source_deezer
         AudioSourceType.APPLE -> Res.string.source_apple_music
+        AudioSourceType.AMAZON -> Res.string.source_amazon_music
         AudioSourceType.QQ -> Res.string.source_qq_music
         AudioSourceType.SPOTIFY -> Res.string.source_spotify_stream
         AudioSourceType.JIOSAAVN -> Res.string.source_jiosaavn
+        AudioSourceType.MONOCHROME -> Res.string.source_monochrome
+        AudioSourceType.MODULES -> Res.string.source_modules
         AudioSourceType.YOUTUBE -> Res.string.source_youtube
     }
 
 fun AudioSourceType.iconRes(): DrawableResource =
     when (this) {
         AudioSourceType.TIDAL -> Res.drawable.natune_provider_tidal
-        AudioSourceType.QOBUZ -> Res.drawable.natune_provider_qobuz
+        AudioSourceType.QOBUZ, AudioSourceType.QOBUZ_BACKUP -> Res.drawable.natune_provider_qobuz
         AudioSourceType.DEEZER -> Res.drawable.natune_provider_deezer
-        AudioSourceType.APPLE, AudioSourceType.QQ -> Res.drawable.natune_ic_music
+        AudioSourceType.APPLE, AudioSourceType.QQ, AudioSourceType.AMAZON -> Res.drawable.natune_ic_music
         AudioSourceType.SPOTIFY -> Res.drawable.natune_spotify
         AudioSourceType.JIOSAAVN -> Res.drawable.natune_provider_jiosaavn
+        AudioSourceType.MONOCHROME, AudioSourceType.MODULES -> Res.drawable.natune_tune
         AudioSourceType.YOUTUBE -> Res.drawable.natune_play
     }
 
@@ -459,10 +492,15 @@ private fun SongSourceRow(
     onClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .selectable(selected = checked, role = Role.RadioButton, onClick = onClick)
+                .heightIn(min = 48.dp)
+                .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = checked, onClick = onClick)
+        RadioButton(selected = checked, onClick = null)
         Icon(
             painter = painterResource(icon),
             contentDescription = null,

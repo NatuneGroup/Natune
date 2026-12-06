@@ -558,7 +558,7 @@ object SongCacheManager {
         awaitReady: suspend () -> Unit = {},
     ) {
         if (resource != null && !resource.isDirectFile && !resource.isSabr) return
-        if (resource?.isMuxedProgressive == true || resource?.clientName == "local") return
+        if (resource?.sourceStream != null || resource?.isMuxedProgressive == true || resource?.clientName == "local") return
         val mvId = resource?.musicVideoId
         val targetSong =
             if (mvId != null && mvId != song.id) {

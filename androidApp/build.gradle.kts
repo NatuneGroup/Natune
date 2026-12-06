@@ -323,7 +323,11 @@ android {
         applicationId = "app.natune"
         minSdk = 24
         targetSdk = 37
-        versionCode = 156
+        versionCode = 1795269662
+        providers.environmentVariable("VERSION_CODE_OVERRIDE").orNull?.let { allocated ->
+            // The pre-KMP Natune release line allocates codes from UTC epoch seconds plus 6833.
+            versionCode = allocated.toInt().also { require(it > 1_795_269_661) { "Not an upgrade over the last Natune APK" } }
+        }
         versionName = appVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -377,7 +381,7 @@ android {
             isProfileable = true
             matchingFallbacks += "release"
         }
-        // IzzyOnDroid ships updates itself and must not carry Sentry credentials.
+        // IzzyOnDroid ships updates itself and must not carry Sentry or Lyprio credentials.
         create("izzy") {
             initWith(getByName("release"))
             buildConfigField("Boolean", "UPDATER_ENABLED", "false")

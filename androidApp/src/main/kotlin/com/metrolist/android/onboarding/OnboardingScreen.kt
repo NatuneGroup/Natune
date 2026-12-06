@@ -117,7 +117,7 @@ internal fun OnboardingScreen(
     NatuneOnboarding(
         pages = pages,
         pageIndex = pageIndex,
-        onPageSelected = { showPage(pages[it]) },
+        onPageSelected = { pages.getOrNull(it)?.let(::showPage) },
         onFinish = { onComplete(sendCrashReports, destination) },
         onCrashReportsSelected = { sendCrashReports = it },
         onLoginSelected = { login -> destination = if (login) OnboardingDestination.LOGIN else OnboardingDestination.HOME },

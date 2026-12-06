@@ -74,6 +74,7 @@ import com.metrolist.shared.generated.resources.lyrics_show_translations
 import com.metrolist.shared.generated.resources.manual_translate_this_track
 import com.metrolist.shared.generated.resources.no_provider_results_found
 import com.metrolist.shared.generated.resources.no_track_playing
+import com.metrolist.shared.generated.resources.play_from
 import com.metrolist.shared.generated.resources.playback_speed
 import com.metrolist.shared.generated.resources.refetch
 import com.metrolist.shared.generated.resources.romanize_track
@@ -118,6 +119,7 @@ import com.metrolist.shared.ui.menu.rememberDeleteUploadAction
 import com.metrolist.shared.ui.menu.songPrimaryActions
 import com.metrolist.shared.ui.menu.suggestToHostMenuAction
 import com.metrolist.shared.ui.menu.tempoPitchMenuAction
+import com.metrolist.shared.ui.natune.menu.PlayFromSourceDialog
 import com.metrolist.shared.ui.playback.LocalPlaybackController
 import com.metrolist.shared.utils.ShareUrls
 import org.jetbrains.compose.resources.stringResource
@@ -507,6 +509,16 @@ fun PlayerMenuPanel(
 ) {
     val currentTrack = PlayerState.currentTrack
     val playback = LocalPlaybackController.current
+    val sourceTrack = currentTrack?.takeIf(PlayerState::playbackSourcesAvailable)
+    var showSources by remember(sourceTrack?.id) { mutableStateOf(false) }
+    if (showSources && sourceTrack != null) {
+        PlayFromSourceDialog(
+            song = sourceTrack,
+            onDismiss = { showSources = false },
+            onReloadCurrent = playback::reloadCurrentSource,
+            onPlaySong = { playback.startRadio(it) },
+        )
+    }
     var editingSong by remember { mutableStateOf<SongItem?>(null) }
     editingSong?.let { song ->
         SongMetadataEditorDialog(
@@ -561,7 +573,7 @@ fun PlayerMenuPanel(
     val sleepActive = PlayerState.sleepTimerEnabled
     val sleepTimeLeft = if (expanded && sleepActive) PlayerState.sleepTimerTimeLeftMs.collectAsState().value else 0L
     MediaContextMenu(
-        expanded = expanded && editingSong == null,
+        expanded = expanded && editingSong == null && !showSources,
         offset = offset,
         onDismiss = onDismiss,
         preferSidePlacement = true,
@@ -628,6 +640,12 @@ fun PlayerMenuPanel(
                 listOfNotNull(
                     equalizerMenuAction(onOpen = { showEqualizer = true }),
                     tempoPitchMenuAction(varispeed) { showTempoPitch = true },
+                    sourceTrack?.let {
+                        PlayerMenuAction(MetrolistIcons.Outlined.Tune, stringResource(Res.string.play_from)) {
+                            showSources = true
+                            onDismiss()
+                        }
+                    },
                     onShowDetailsDialog?.let { action ->
                         PlayerMenuAction(
                             MetrolistIcons.Outlined.Info,

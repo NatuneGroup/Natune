@@ -625,17 +625,9 @@ class IosBackupRestoreManager(
             } finally {
                 current.close()
             }
-            val connection = BundledSQLiteDriver().open(convertedPath)
-            try {
+            BundledSQLiteDriver().open(convertedPath).use { connection ->
                 copyLegacyBackupTables(connection, legacyPath, legacyVersion)
-            } finally {
-                connection.close()
-            }
-            withConnection(convertedPath) { checkpoint ->
-                checkpoint.prepare("PRAGMA wal_checkpoint(TRUNCATE)").use {
-                    check(it.step() && it.getLong(0) == 0L) { "Could not checkpoint converted database" }
-                }
-                0
+                checkpointBackupDatabase(connection)
             }
             validateDatabaseIntegrity(convertedPath)
             check(databaseVersion(convertedPath) == DATABASE_VERSION) { "Legacy database conversion failed" }

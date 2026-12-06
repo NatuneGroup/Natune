@@ -90,7 +90,7 @@ private val secretKeys =
         "deviceConnectPairedDevices",
         "listenTogetherPairedRoomCode",
         "listenTogetherAutoJoinPairedRoom",
-    )
+    ) + sourceCredentialSettingsKeys
 
 private val settingsWriter =
     Executors.newSingleThreadScheduledExecutor { task ->

@@ -2,6 +2,7 @@ package com.metrolist.shared.repository
 
 import com.metrolist.shared.api.lyrics.AiModelCatalog
 import com.metrolist.shared.api.lyrics.AiProviderPresets
+import com.metrolist.shared.api.lyrics.LyprioLyricsProvider
 import com.metrolist.shared.api.lyrics.LyricsAiResult
 import com.metrolist.shared.api.lyrics.LyricsFetcher
 import com.metrolist.shared.api.lyrics.LyricsTranslationClient
@@ -585,7 +586,9 @@ class LyricsRepository(
     ): ProviderLyricsFetch {
         val normalizedVideoId = videoId?.takeIf { it.isNotBlank() }
         return try {
-            withTimeoutOrNull(PROVIDER_TIMEOUT_MS.milliseconds) {
+            withTimeoutOrNull(
+                (if (provider == LyricsProvider.LYPRIO) LyprioLyricsProvider.SEARCH_TIMEOUT_MS else PROVIDER_TIMEOUT_MS).milliseconds,
+            ) {
                 ProviderLyricsFetch(
                     lyrics =
                         if (allSources) {

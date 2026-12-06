@@ -27,11 +27,15 @@ import platform.UIKit.UIAccessibilityReduceMotionStatusDidChangeNotification
 internal actual fun systemLocaleList(): LocaleList = LocalLocaleList.current
 
 @Composable
-actual fun localeAwareSystemFontFamily(languageTag: String): FontFamily {
+actual fun localeAwareSystemFontFamily(languageTag: String): FontFamily =
+    remember(languageTag) { resolveLocaleAwareSystemFontFamily(languageTag) }
+
+@Composable
+internal fun rememberIosAppFontFamily(): FontFamily? {
     val customFontFile = Settings.shared.iosCustomFontFile
     val customFontRevision = Settings.shared.iosCustomFontRevision
-    return remember(languageTag, customFontFile, customFontRevision) {
-        IosFontManager.loadFontFamily(customFontFile) ?: resolveLocaleAwareSystemFontFamily(languageTag)
+    return remember(customFontFile, customFontRevision) {
+        IosFontManager.loadFontFamily(customFontFile)
     }
 }
 

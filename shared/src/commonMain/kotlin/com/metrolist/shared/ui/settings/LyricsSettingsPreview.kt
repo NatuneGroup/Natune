@@ -61,7 +61,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
-import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
 internal fun useCurrentLyricsForPreview(
@@ -151,7 +151,7 @@ fun LyricsSettingsPreview(
     var seekPosition by remember(result) { mutableLongStateOf(lyrics.firstOrNull { it.text.isNotBlank() }?.time ?: 0L) }
     var position by remember(result) { mutableLongStateOf(seekPosition) }
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val frameInterval = Duration.ZERO
+    val frameInterval = 50.milliseconds
     var previewPlaying by remember { mutableStateOf(false) }
     LaunchedEffect(result, seekPosition, duration, lifecycleState, frameInterval, useCurrentLyrics) {
         if (useCurrentLyrics || result == null || lifecycleState != Lifecycle.State.RESUMED) return@LaunchedEffect

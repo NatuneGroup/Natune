@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontFamily
 import com.metrolist.android.utils.AppFontManager
 import com.metrolist.android.utils.QuickFontManager
 import com.metrolist.shared.settings.FontOption
+import com.metrolist.shared.settings.NatuneAppFontPreference
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.theme.MetrolistTypography
 import kotlinx.coroutines.Dispatchers
@@ -23,32 +24,32 @@ import kotlinx.coroutines.withContext
 @Composable
 fun getAppTypography(): Typography {
     val context = LocalContext.current
+    val preference = Settings.shared.natuneAppFont
     val appFont = Settings.shared.appFont
     val customFontFile = Settings.shared.androidCustomFontFile
     val activeFontId = Settings.shared.androidActiveFontId
-    val font by produceState<FontFamily>(FontFamily.Default, appFont, customFontFile, activeFontId) {
-        value = withContext(Dispatchers.IO) { resolveFontFamily(context, appFont, customFontFile, activeFontId) }
-    }
-    val typography = MetrolistTypography()
+    val font by produceState<FontFamily?>(null, preference, appFont, customFontFile, activeFontId) {
+        value =
+            withContext(Dispatchers.IO) {
+                when (preference) {
+                    NatuneAppFontPreference.PLATFORM -> {
+                        resolveFontFamily(context, appFont, customFontFile, activeFontId)
+                    }
 
-    return Typography(
-        fontFamily = font,
-        displayLarge = typography.displayLarge.copy(fontFamily = font),
-        displayMedium = typography.displayMedium.copy(fontFamily = font),
-        displaySmall = typography.displaySmall.copy(fontFamily = font),
-        headlineLarge = typography.headlineLarge.copy(fontFamily = font),
-        headlineMedium = typography.headlineMedium.copy(fontFamily = font),
-        headlineSmall = typography.headlineSmall.copy(fontFamily = font),
-        titleLarge = typography.titleLarge.copy(fontFamily = font),
-        titleMedium = typography.titleMedium.copy(fontFamily = font),
-        titleSmall = typography.titleSmall.copy(fontFamily = font),
-        bodyLarge = typography.bodyLarge.copy(fontFamily = font),
-        bodyMedium = typography.bodyMedium.copy(fontFamily = font),
-        bodySmall = typography.bodySmall.copy(fontFamily = font),
-        labelLarge = typography.labelLarge.copy(fontFamily = font),
-        labelMedium = typography.labelMedium.copy(fontFamily = font),
-        labelSmall = typography.labelSmall.copy(fontFamily = font),
-    )
+                    NatuneAppFontPreference.CUSTOM -> {
+                        AppFontManager.loadFontFamily(context, customFontFile).takeUnless {
+                            it ==
+                                FontFamily.Default
+                        }
+                    }
+
+                    else -> {
+                        null
+                    }
+                }
+            }
+    }
+    return MetrolistTypography(platformFont = font)
 }
 
 private fun resolveFontFamily(
@@ -56,7 +57,7 @@ private fun resolveFontFamily(
     appFont: FontOption,
     customFontFile: String,
     activeFontId: String,
-): FontFamily {
+): FontFamily? {
     when (activeFontId) {
         QuickFontManager.SYSTEM_ID -> {
             return FontFamily.Default
@@ -73,7 +74,7 @@ private fun resolveFontFamily(
         }
     }
 
-    if (activeFontId.isNotEmpty()) return FontFamily.Default
+    if (activeFontId.isNotEmpty()) return null
 
     if (appFont == FontOption.GOOGLE_SANS) {
         return QuickFontManager.loadFontFamily(context, QuickFontManager.GOOGLE_SANS_ID)
@@ -84,5 +85,5 @@ private fun resolveFontFamily(
         if (customFont != FontFamily.Default) return customFont
     }
 
-    return FontFamily.Default
+    return null
 }

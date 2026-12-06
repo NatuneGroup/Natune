@@ -1,10 +1,12 @@
 package com.metrolist.android.onboarding
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -39,6 +41,7 @@ import com.metrolist.shared.generated.resources.onboarding_permission_network_de
 import com.metrolist.shared.generated.resources.onboarding_permission_network_title
 import com.metrolist.shared.generated.resources.onboarding_permission_notifications_desc
 import com.metrolist.shared.generated.resources.onboarding_permission_notifications_title
+import com.metrolist.shared.generated.resources.onboarding_permission_open_failed
 import com.metrolist.shared.generated.resources.onboarding_permission_playback_service_desc
 import com.metrolist.shared.generated.resources.onboarding_permission_playback_service_title
 import com.metrolist.shared.generated.resources.permission_storage_desc
@@ -47,6 +50,8 @@ import com.metrolist.shared.ui.natune.onboarding.NatuneOnboardingPermission
 import com.metrolist.shared.ui.natune.onboarding.NatuneOnboardingPermissionStatus
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import timber.log.Timber
 import android.provider.Settings as SystemSettings
 
 internal const val NOTIFICATIONS_PERMISSION = "android.permission.POST_NOTIFICATIONS"
@@ -132,6 +137,7 @@ private enum class PermissionSpec(
 @Composable
 internal fun rememberOnboardingPermissions(): List<NatuneOnboardingPermission> {
     val context = LocalContext.current
+    val launchError = stringResource(Res.string.onboarding_permission_open_failed)
     var refresh by remember { mutableIntStateOf(0) }
     val permissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
@@ -142,7 +148,7 @@ internal fun rememberOnboardingPermissions(): List<NatuneOnboardingPermission> {
         onPauseOrDispose {}
     }
     val declared = remember(context) { context.declaredPermissions() }
-    return remember(context, declared, refresh) {
+    return remember(context, declared, refresh, launchError) {
         PermissionSpec.entries.filter { it.permission in declared }.map { spec ->
             val status = spec.status(context)
             NatuneOnboardingPermission(
@@ -157,20 +163,31 @@ internal fun rememberOnboardingPermissions(): List<NatuneOnboardingPermission> {
                             null
                         }
 
-                        spec == PermissionSpec.APP_INSTALLATION -> {
-                            {
-                                val intent =
-                                    Intent(
-                                        SystemSettings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                        "package:${context.packageName}".toUri(),
-                                    )
-                                runCatching { settingsLauncher.launch(intent) }
-                            }
-                        }
-
                         else -> {
                             {
-                                permissionLauncher.launch(spec.permission)
+                                try {
+                                    if (spec == PermissionSpec.APP_INSTALLATION) {
+                                        settingsLauncher.launch(
+                                            Intent(
+                                                SystemSettings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                                "package:${context.packageName}".toUri(),
+                                            ),
+                                        )
+                                    } else {
+                                        permissionLauncher.launch(spec.permission)
+                                    }
+                                } catch (error: RuntimeException) {
+                                    when (error) {
+                                        is ActivityNotFoundException, is SecurityException, is IllegalStateException -> {
+                                            Timber.w(error, "Could not request onboarding permission %s", spec.permission)
+                                            Toast.makeText(context, launchError, Toast.LENGTH_LONG).show()
+                                        }
+
+                                        else -> {
+                                            throw error
+                                        }
+                                    }
+                                }
                             }
                         }
                     },

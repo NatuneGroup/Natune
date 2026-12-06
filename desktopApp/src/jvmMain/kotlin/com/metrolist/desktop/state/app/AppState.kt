@@ -126,7 +126,7 @@ object AppState {
             Settings.shared.lastNotifiedUpdateVersion = release.updateKey
             val result =
                 snackbarHostState.showSnackbar(
-                    message = getString(Res.string.updates_available_title, release.version),
+                    message = getString(Res.string.updates_available_title, release.displayVersion),
                     actionLabel = getString(Res.string.updates_title),
                     withDismissAction = true,
                     duration = SnackbarDuration.Long,
@@ -153,7 +153,7 @@ object AppState {
     fun copyToClipboard(
         text: String,
         onCopied: () -> Unit = {},
-    ) {
+    ): Boolean {
         val composeClipboard = activeClipboard
         if (WaylandScale.isNativeWaylandActive() && composeClipboard != null) {
             scope.launch {
@@ -163,14 +163,16 @@ object AppState {
                     snackbarHostState.showSnackbar(getString(Res.string.copied))
                 }
             }
-            return
+            return true
         }
-        try {
+        return try {
             val sel = StringSelection(text)
             Toolkit.getDefaultToolkit().systemClipboard.setContents(sel, sel)
             onCopied()
             scope.launch { snackbarHostState.showSnackbar(getString(Res.string.copied)) }
+            true
         } catch (_: Exception) {
+            false
         }
     }
 

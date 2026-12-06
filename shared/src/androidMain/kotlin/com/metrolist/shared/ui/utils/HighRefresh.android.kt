@@ -2,10 +2,12 @@ package com.metrolist.shared.ui.utils
 
 import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.os.Build
 import android.view.Display
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -134,7 +136,16 @@ private class HighRateVoter(
 
     companion object {
         fun of(view: View): HighRateVoter? {
-            val content = view.rootView.findViewById<ViewGroup>(android.R.id.content) ?: return null
+            // A Compose popup can put this ID on its own root, which cannot accept Android child views.
+            val content =
+                (view.rootView.findViewById<View>(android.R.id.content) as? FrameLayout)
+                    ?: generateSequence(
+                        view.context,
+                    ) { context -> (context as? ContextWrapper)?.baseContext?.takeUnless { it === context } }
+                        .filterIsInstance<Activity>()
+                        .firstOrNull()
+                        ?.findViewById<View>(android.R.id.content) as? FrameLayout
+                    ?: return null
             for (i in 0 until content.childCount) {
                 (content.getChildAt(i) as? VoterPixel)?.let { return it.voter }
             }

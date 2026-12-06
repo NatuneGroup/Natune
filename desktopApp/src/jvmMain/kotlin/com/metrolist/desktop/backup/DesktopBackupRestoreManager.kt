@@ -20,12 +20,18 @@ import com.metrolist.shared.backup.NATUNE_SETTINGS_XML_ENTRY
 import com.metrolist.shared.backup.backupCategory
 import com.metrolist.shared.backup.checkpointBackupDatabase
 import com.metrolist.shared.backup.copyLegacyBackupTables
+import com.metrolist.shared.backup.inspectBackup
 import com.metrolist.shared.backup.invalidateRestoredDataRepairs
+import com.metrolist.shared.backup.libraryBackupSettingKeys
+import com.metrolist.shared.backup.openBackupAccounts
+import com.metrolist.shared.backup.readBackupSettings
+import com.metrolist.shared.backup.readNatuneSettingsXml
 import com.metrolist.shared.backup.requireBackupSize
 import com.metrolist.shared.backup.requireSupportedBackupDatabaseVersion
 import com.metrolist.shared.backup.requireSupportedFormat
 import com.metrolist.shared.backup.selectRestoredSettings
 import com.metrolist.shared.backup.shouldConvertRestoredDatabase
+import com.metrolist.shared.backup.skippedBackupEntryLimit
 import com.metrolist.shared.backup.validateAndMigrateBackupDatabase
 import com.metrolist.shared.backup.validateBackupDatabaseTriggers
 import com.metrolist.shared.backup.withLegacyArtistNameAliases
@@ -626,7 +632,10 @@ object DesktopBackupRestoreManager {
         ensureCurrentDatabaseExists()
         val converted = File(restoreDir, "converted-$BACKUP_DATABASE_ENTRY")
         snapshotDatabase(databaseFile, converted)
-        JdbcSQLiteDriver().open(converted.absolutePath).use { copyLegacyBackupTables(it, legacy.absolutePath, legacyVersion) }
+        JdbcSQLiteDriver().open(converted.absolutePath).use {
+            copyLegacyBackupTables(it, legacy.absolutePath, legacyVersion)
+            checkpointBackupDatabase(it)
+        }
         check(validateDatabase(converted) == DATABASE_VERSION) { "Legacy database conversion failed" }
         Files.move(converted.toPath(), legacy.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }

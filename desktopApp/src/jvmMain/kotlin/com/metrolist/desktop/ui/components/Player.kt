@@ -578,7 +578,7 @@ fun StandardBottomPlayer(
                 )
             }
 
-            val artists = PlayerState.currentTrack?.artists ?: emptyList()
+            val artists = PlayerState.displayedTrack?.artists.orEmpty()
             val isLiked = PlayerState.currentTrack?.let { SongLikeState.isLikedAsState(it.id) } == true
 
             // Component fit: the labeled controls and like and share buttons need 960 dp beside the track info.

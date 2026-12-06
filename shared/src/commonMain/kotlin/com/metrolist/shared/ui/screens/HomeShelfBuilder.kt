@@ -1,11 +1,9 @@
 package com.metrolist.shared.ui.screens
 
 import androidx.compose.ui.unit.Dp
-import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.BrowseItem
 import com.metrolist.shared.model.HomeSection
 import com.metrolist.shared.model.PlaylistItem
-import com.metrolist.shared.model.PodcastItem
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.canonicalHomeItemId
@@ -13,6 +11,7 @@ import com.metrolist.shared.model.heardInShortsItemIds
 import com.metrolist.shared.model.isLibrarySection
 import com.metrolist.shared.model.isPodcast
 import com.metrolist.shared.model.isQuickPicksSection
+import com.metrolist.shared.settings.NatuneHomeScreenStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.viewmodels.HomeViewModel.HomeUiState
 
@@ -64,6 +63,24 @@ object HomeShelfBuilder {
         val heardInShortsIds =
             (state.data.orEmpty() + state.sections + state.chipFeeds.flatMap { it.sections })
                 .heardInShortsItemIds()
+        val quickPicksVisible = isVisible("quick_picks", text.quickPicks)
+        val natuneHome = Settings.shared.natuneHomeScreenStyle == NatuneHomeScreenStyle.NATUNE
+        val quickPickSongs =
+            if (natuneHome && quickPicksVisible && state.quickPicks.isEmpty()) {
+                state.sections
+                    .asSequence()
+                    .filter { it.hasTitle && it.matchesQuickPicks(text) && isVisible(it.visibilityKey, it.title, it.legacyVisibilityKey) }
+                    .flatMap { it.items.filterIsInstance<SongItem>() }
+                    .toList()
+            } else {
+                state.quickPicks
+            }
+        val reservedQuickPickIds =
+            if (natuneHome && quickPicksVisible) {
+                quickPickSongs.mapTo(mutableSetOf(), ::canonicalHomeItemId) - heardInShortsIds
+            } else {
+                emptySet()
+            }
         return buildList {
             val seenItemKeys = mutableSetOf<String>()
             val seenShelfTitles = mutableSetOf<String>()
@@ -132,7 +149,7 @@ object HomeShelfBuilder {
                         state.keepListening +
                             state.sections.filter { it.browseId?.startsWith("FEmusic_listen_again") == true }.flatMap { it.items }
                     ).distinctBy(::canonicalHomeItemId)
-                        .filterNot { canonicalHomeItemId(it) in seenItemKeys }
+                        .filterNot { canonicalHomeItemId(it) in seenItemKeys || canonicalHomeItemId(it) in reservedQuickPickIds }
                 if (uniqueKeepListening.size >= MIN_KEEP_LISTENING_ITEMS && seenShelfTitles.add(text.keepListening.trim().lowercase())) {
                     seenItemKeys += uniqueKeepListening.map(::canonicalHomeItemId)
                     add(
@@ -150,9 +167,9 @@ object HomeShelfBuilder {
                 }
             }
 
-            if (isVisible("quick_picks", text.quickPicks)) {
+            if (quickPicksVisible) {
                 val uniqueQuickPicks =
-                    state.quickPicks
+                    quickPickSongs
                         .distinctBy(::canonicalHomeItemId)
                         .filterNot { canonicalHomeItemId(it) in heardInShortsIds }
                         .filter { seenItemKeys.add(canonicalHomeItemId(it)) }
@@ -166,6 +183,7 @@ object HomeShelfBuilder {
                             headerAction = HomeShelfHeaderAction.PLAY_ALL,
                             rows = 4,
                             excludedItemIds = heardInShortsIds,
+                            isQuickPicks = true,
                         ),
                     )
                 }
@@ -348,9 +366,7 @@ object HomeShelfBuilder {
                                     it.params == section.params
                             }
                         val isQuickPicksSection =
-                            section.isQuickPicksSection() ||
-                                section.title.equals(text.quickPicks, ignoreCase = true) ||
-                                (existingIndex >= 0 && get(existingIndex).key == "quick_picks")
+                            section.matchesQuickPicks(text) || (existingIndex >= 0 && get(existingIndex).isQuickPicks)
                         val uniqueItems =
                             section.items
                                 .distinctBy(::canonicalHomeItemId)
@@ -363,6 +379,7 @@ object HomeShelfBuilder {
                                     existingIndex,
                                     existing.copy(
                                         items = existing.items + uniqueItems,
+                                        isQuickPicks = isQuickPicksSection,
                                         excludedItemIds =
                                             if (isQuickPicksSection) {
                                                 existing.excludedItemIds + heardInShortsIds
@@ -460,8 +477,7 @@ object HomeShelfBuilder {
                 feed.sections
                     .filter { it.items.isNotEmpty() && isVisible(it.visibilityKey, it.title, it.legacyVisibilityKey) }
                     .mapNotNull { section ->
-                        val isQuickPicksSection =
-                            section.isQuickPicksSection() || section.title.equals(text.quickPicks, ignoreCase = true)
+                        val isQuickPicksSection = section.matchesQuickPicks(text)
                         val items =
                             if (isQuickPicksSection) {
                                 section.items.filterNot { canonicalHomeItemId(it) in heardInShortsIds }
@@ -502,6 +518,7 @@ class HomeShelfCache {
     private var state: HomeUiState? = null
     private var text: HomeContentText? = null
     private var visibility: String? = null
+    private var homeStyle: NatuneHomeScreenStyle? = null
     private var shelves: List<HomeShelf> = emptyList()
 
     fun build(
@@ -521,11 +538,13 @@ class HomeShelfCache {
                 error = null,
             )
         val visibility = Settings.shared.homeSectionVisibility
-        if (this.state != content || this.text != text || this.visibility != visibility) {
+        val homeStyle = Settings.shared.natuneHomeScreenStyle
+        if (this.state != content || this.text != text || this.visibility != visibility || this.homeStyle != homeStyle) {
             shelves = HomeShelfBuilder.build(content, text, pageWidth)
             this.state = content
             this.text = text
             this.visibility = visibility
+            this.homeStyle = homeStyle
         }
         return shelves
     }
@@ -544,6 +563,9 @@ private val HomeSection.visibilityKey: String
 // Key format before #5195, still read so sections hidden under it stay hidden.
 private val HomeSection.legacyVisibilityKey: String
     get() = "section:${browseId ?: headerBrowseId ?: title}:${params.orEmpty()}"
+
+private fun HomeSection.matchesQuickPicks(text: HomeContentText): Boolean =
+    isQuickPicksSection() || title.equals(text.quickPicks, ignoreCase = true)
 
 private fun HomeSection.toHomeShelf(
     key: String,
@@ -584,8 +606,7 @@ private fun HomeSection.toHomeShelf(
 
                 section.isLibrarySection(userPlaylistIds) -> HomeShelfHeaderAction.LIBRARY
 
-                section.isQuickPicksSection() ||
-                    section.title.equals(text.quickPicks, ignoreCase = true) -> HomeShelfHeaderAction.PLAY_ALL
+                section.matchesQuickPicks(text) -> HomeShelfHeaderAction.PLAY_ALL
 
                 section.title.equals(
                     text.forgottenFavorites,
@@ -626,5 +647,6 @@ private fun HomeSection.toHomeShelf(
         thumbnail = section.thumbnail,
         headerArtistId = section.headerBrowseId?.takeIf { it.startsWith("UC") },
         excludedItemIds = excludedItemIds,
+        isQuickPicks = section.matchesQuickPicks(text),
     )
 }

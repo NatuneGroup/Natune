@@ -111,6 +111,7 @@ enum class NatuneAppFontPreference {
     SYSTEM,
     INTER,
     CUSTOM,
+    PLATFORM,
 }
 
 enum class HomeSource { YOUTUBE, SPOTIFY }
@@ -121,6 +122,8 @@ enum class NatuneHomeScreenStyle {
     NATUNE,
     METROLIST,
 }
+
+enum class NatuneQuickPicksDisplayMode { CARD, LIST }
 
 /** Natune player backdrop visual styles. */
 enum class NatunePlayerBackgroundStyle {

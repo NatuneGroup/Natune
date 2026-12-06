@@ -40,6 +40,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -185,6 +186,7 @@ import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.generated.resources.now_playing
 import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.play
+import com.metrolist.shared.generated.resources.play_from
 import com.metrolist.shared.generated.resources.playback_reconnecting
 import com.metrolist.shared.generated.resources.previous
 import com.metrolist.shared.generated.resources.queue
@@ -195,7 +197,6 @@ import com.metrolist.shared.generated.resources.share
 import com.metrolist.shared.generated.resources.sleep_timer
 import com.metrolist.shared.generated.resources.small_album_art
 import com.metrolist.shared.generated.resources.song
-import com.metrolist.shared.generated.resources.source
 import com.metrolist.shared.generated.resources.switch_to_audio
 import com.metrolist.shared.generated.resources.switch_to_video
 import com.metrolist.shared.generated.resources.unknown
@@ -217,7 +218,6 @@ import com.metrolist.shared.ui.components.BottomSheet
 import com.metrolist.shared.ui.components.BottomSheetState
 import com.metrolist.shared.ui.components.COLLAPSED_ANCHOR
 import com.metrolist.shared.ui.components.CrossfadeArtwork
-import com.metrolist.shared.ui.components.EXPANDED_ANCHOR
 import com.metrolist.shared.ui.components.LiquidBackground
 import com.metrolist.shared.ui.components.LoadingScreen
 import com.metrolist.shared.ui.components.LocalPlayerArtworkPrefetchUrls
@@ -287,6 +287,54 @@ private const val ARTWORK_FLING_VELOCITY_THRESHOLD_PX_PER_SECOND = 500f
 
 /** Gap between adjacent artwork panes during a swipe. */
 private val ARTWORK_SWIPE_PANE_SPACING = 32.dp
+
+@Composable
+private fun Modifier.natuneArtworkSwipe(
+    enabled: Boolean,
+    sensitivity: Float,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+): Modifier {
+    if (!enabled) return this
+    val currentOnPrevious by rememberUpdatedState(onPrevious)
+    val currentOnNext by rememberUpdatedState(onNext)
+    var totalDrag by remember { mutableFloatStateOf(0f) }
+    var dragging by remember { mutableStateOf(false) }
+    val offset =
+        animateFloatAsState(
+            targetValue = totalDrag,
+            animationSpec =
+                if (dragging) {
+                    snap()
+                } else {
+                    spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
+                },
+            label = "artworkSwipe",
+        )
+    return graphicsLayer { translationX = offset.value }
+        .pointerInput(sensitivity) {
+            detectHorizontalDragGestures(
+                onDragStart = { dragging = true },
+                onHorizontalDrag = { change, dragAmount ->
+                    change.consume()
+                    totalDrag += dragAmount
+                },
+                onDragEnd = {
+                    val threshold = artworkSwipeThresholdPx(size.width.toFloat(), sensitivity)
+                    when {
+                        totalDrag >= threshold -> currentOnPrevious()
+                        totalDrag <= -threshold -> currentOnNext()
+                    }
+                    dragging = false
+                    totalDrag = 0f
+                },
+                onDragCancel = {
+                    dragging = false
+                    totalDrag = 0f
+                },
+            )
+        }
+}
 
 /** Shows neighboring artwork during swipes, respecting RTL and optional landscape padding. */
 @Composable
@@ -936,7 +984,7 @@ fun PlayerScreen(
 
     var showPlayerMenu by remember { mutableStateOf(false) }
     var showSongDetails by remember { mutableStateOf(false) }
-    var showSourceDialog by remember { mutableStateOf(false) }
+    var showSourceDialog by remember(currentSong?.id) { mutableStateOf(false) }
     var showSleepTimerDialog by remember { mutableStateOf(false) }
     var showLyricsMenu by remember { mutableStateOf(false) }
     var showLyricsOffsetEditor by rememberSaveable(currentSong?.id) { mutableStateOf(false) }
@@ -3163,7 +3211,7 @@ fun PlayerScreen(
                             },
                             modifier = Modifier.fillMaxSize(),
                             artworkSwipeModifier =
-                                Modifier.artworkSwipe(
+                                Modifier.natuneArtworkSwipe(
                                     enabled = artworkSwipeEnabled,
                                     sensitivity = Settings.shared.swipeSensitivity,
                                     onPrevious = { viewModel.previous() },
@@ -3185,6 +3233,11 @@ fun PlayerScreen(
                         )
                     }
 
+                    val sourceSong =
+                        currentSong?.toSongItem()?.takeIf {
+                            it.canUseExternalSources && !isListenTogetherGuest && !castState.isConnected &&
+                                !isVideoModeActive && !isVideoModeResolving && playerConnection != null
+                        }
                     PopupVisibility(visible = showPlayerMenu) {
                         platform.PlayerMenu(
                             viewModel = viewModel,
@@ -3199,10 +3252,10 @@ fun PlayerScreen(
                             extraActions =
                                 landscapeMenuActions +
                                     listOfNotNull(
-                                        currentSong?.takeIf { it.toSongItem().canUseExternalSources }?.let {
+                                        sourceSong?.let {
                                             PlayerMenuAction(
                                                 icon = MetrolistIcons.Outlined.Tune,
-                                                title = stringResource(Res.string.source),
+                                                title = stringResource(Res.string.play_from),
                                                 onClick = {
                                                     showPlayerMenu = false
                                                     showSourceDialog = true
@@ -3213,10 +3266,9 @@ fun PlayerScreen(
                         )
                     }
 
-                    val sourceSong = currentSong
                     if (showSourceDialog && sourceSong != null) {
                         PlayFromSourceDialog(
-                            song = sourceSong.toSongItem(),
+                            song = sourceSong,
                             onDismiss = { showSourceDialog = false },
                             onReloadCurrent = { playerConnection?.reloadCurrentSource() },
                             onPlaySong = { picked -> playerConnection?.startRadio(picked) },

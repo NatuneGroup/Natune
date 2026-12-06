@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import com.metrolist.shared.network.sharedOkHttpClient
 import com.metrolist.shared.settings.FontOption
+import com.metrolist.shared.settings.NatuneAppFontPreference
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.utils.XdgUtils
 import kotlinx.coroutines.CancellationException
@@ -204,6 +205,7 @@ object DesktopFontManager {
                         activate(fontDirectory(option), staging, backupDirectory(option))
                         // Activate here so a cancelled settings scope cannot leave the import installed but unused.
                         Settings.shared.appFont = option
+                        Settings.shared.natuneAppFont = NatuneAppFontPreference.PLATFORM
                         revision++
                         familyName
                     } finally {

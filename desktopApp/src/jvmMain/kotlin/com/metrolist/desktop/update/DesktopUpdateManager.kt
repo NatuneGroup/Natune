@@ -15,6 +15,7 @@ import com.metrolist.shared.update.RELEASES_API_URL
 import com.metrolist.shared.update.ReleaseVersion
 import com.metrolist.shared.update.checkNightly
 import com.metrolist.shared.update.followsNightlyUpdates
+import com.metrolist.shared.update.nightlyBuildName
 import com.metrolist.shared.utils.OsUtil
 import com.sun.jna.platform.win32.Advapi32Util
 import com.sun.jna.platform.win32.WinReg
@@ -55,6 +56,7 @@ object DesktopUpdateManager {
         val version: String,
         val url: String,
         val inApp: Boolean,
+        val displayVersion: String,
     )
 
     suspend fun checkForRecovery(): Result<RecoveryRelease?> =
@@ -68,6 +70,7 @@ object DesktopUpdateManager {
                             it.version,
                             it.url,
                             it.canInstall(installationRoot() != null),
+                            it.displayVersion,
                         )
                     }
             }
@@ -285,6 +288,7 @@ private data class DesktopInstallMarker(
 @Serializable
 data class GitHubDesktopRelease(
     @SerialName("tag_name") val tagName: String,
+    val name: String? = null,
     val draft: Boolean,
     val prerelease: Boolean,
     val body: String? = null,
@@ -294,6 +298,9 @@ data class GitHubDesktopRelease(
 ) {
     val version: String get() = tagName.removePrefix("v")
     val isNightly: Boolean get() = tagName == NIGHTLY_TAG
+
+    /** Nightlies share one tag, so they show the N<yyyyMMddHHmm> name from their release title. */
+    val displayVersion: String get() = if (isNightly) nightlyBuildName(name) ?: version else version
 
     /** Nightlies share one tag, so their package digest tells them apart. */
     val updateKey: String get() = if (isNightly) "$NIGHTLY_TAG:${nightlyAsset?.digest}" else version

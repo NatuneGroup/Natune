@@ -30,6 +30,7 @@ import com.metrolist.shared.scrobble.ScrobbleManager
 import com.metrolist.shared.settings.ResumeOnOpenMode
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.source.PlaybackSources
+import com.metrolist.shared.source.canUseExternalSources
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.PodcastLibrary
 import com.metrolist.shared.state.PodcastPlaybackProgress
@@ -1082,6 +1083,21 @@ internal class IosPlaybackController(
                 val pending = pendingPlayback.value
                 if (pending?.isLoading == true) return@collect
                 val song = pending?.song ?: player.currentSong.value
+                val resource = player.currentPlaybackResource.value
+                val failedSource = resource?.sourceStream
+                if (song != null && song.id == resource?.videoId && failedSource != null &&
+                    PlaybackNetworkStateStore.current.connected && !wrappedSharedPlayback.value
+                ) {
+                    PlaybackSources.reject(song.id, failedSource.source)
+                    requestPlayback(
+                        song,
+                        activeQueue,
+                        activeIndex,
+                        pending?.startPositionMs ?: player.currentPositionMs(),
+                        startPlaying = pending?.startPlaying ?: player.failedPlaybackWanted,
+                    )
+                    return@collect
+                }
                 if (failure != null && song != null && song.id == failure.resource.videoId &&
                     player.currentPlaybackResource.value === failure.resource && audioRecovery.also { it.select(song.id) }.retry(failure)
                 ) {
@@ -1343,6 +1359,19 @@ internal class IosPlaybackController(
         if (guestLocked) return
         seekFromListenTogether(positionMs)
         listenTogether?.sendSeek(pendingPlayback.value?.startPositionMs ?: player.currentPositionMs())
+    }
+
+    override fun reloadCurrentSource() {
+        val song = activeQueue.getOrNull(activeIndex) ?: return
+        if (guestLocked || wrappedSharedPlayback.value || !song.canUseExternalSources) return
+        val pending = pendingPlayback.value
+        requestPlayback(
+            song,
+            activeQueue,
+            activeIndex,
+            pending?.startPositionMs ?: player.currentPositionMs(),
+            startPlaying = pending?.startPlaying ?: player.wantsPlayback,
+        )
     }
 
     internal fun seekFromListenTogether(positionMs: Long) {
@@ -2075,6 +2104,7 @@ internal class IosPlaybackController(
                         }
                     } else {
                         failedResource
+                            ?.takeIf { it.sourceStream == null }
                             ?.takeUnless {
                                 it === failedCaptureResource && player.audioCaptureFailure?.shouldExcludeProfile != true
                             }?.let { failed ->
@@ -2115,8 +2145,8 @@ internal class IosPlaybackController(
                     }
                     var pending = pendingPlayback.value?.takeIf { it.generation == generation } ?: return@launch
                     player.play(song, resource, startPlaying = pending.startPlaying, startPositionMs = pending.startPositionMs)
-                    val failedSource = resource.sourceStream
-                    if (player.loadError.value != null && failedSource != null) {
+                    while (player.loadError.value != null) {
+                        val failedSource = resource.sourceStream ?: break
                         // Another source's stream would not start: skip that source for this song and try the next.
                         PlaybackSources.reject(song.id, failedSource.source)
                         resource = resolveAudioResource(song)
@@ -2187,7 +2217,7 @@ internal class IosPlaybackController(
         song: SongItem,
         resource: PlaybackResource,
     ) {
-        if (!resource.url.startsWith("https://", ignoreCase = true)) return
+        if (resource.sourceStream != null || !resource.url.startsWith("https://", ignoreCase = true)) return
         try {
             val storage = audioStorage ?: return
             storage.cacheSong(song, resource)
@@ -2224,7 +2254,13 @@ internal class IosPlaybackController(
         refresh: Boolean = false,
     ): PlaybackResource {
         val excludedProfiles = audioRecovery.excludedProfiles(song.id)
-        if (!skipCachedAudio && !refresh && excludedProfiles.isEmpty()) {
+        val useSources =
+            song.canUseExternalSources && !wrappedSharedPlayback.value &&
+                Settings.shared.devtoolsPlaybackClient.equals("AUTO", ignoreCase = true)
+        val useCachedAudio = !skipCachedAudio && !refresh && excludedProfiles.isEmpty()
+        val preferPin = useSources && useCachedAudio && PlaybackSources.hasActiveExternalPin(song)
+        if (preferPin) PlaybackSources.resolve(song, supportsDash = false)?.let { return it }
+        if (useCachedAudio) {
             try {
                 audioStorage?.getCachedPlaybackResource(song, allowOpusRemux = iosOpusRemuxSupported)?.let { return it }
             } catch (error: CancellationException) {
@@ -2234,10 +2270,9 @@ internal class IosPlaybackController(
                 Logger.w("IosPlaybackController", "Cached audio lookup failed id=${song.id} type=${error::class.simpleName}")
             }
         }
-        if (!skipCachedAudio && !refresh && excludedProfiles.isEmpty() && !wrappedSharedPlayback.value &&
-            Settings.shared.devtoolsPlaybackClient.equals("AUTO", ignoreCase = true)
-        ) {
-            PlaybackSources.resolve(song, supportsDash = false)?.let { return it }
+        if (useSources) {
+            if (useCachedAudio && !preferPin) PlaybackSources.resolve(song, supportsDash = false)?.let { return it }
+            PlaybackSources.youTubeFallbackFailure(song.id)?.let { throw it }
         }
         val quality = iosPlaybackAudioQuality(Settings.shared.audioQuality)
         return resolveIosAudioResource(

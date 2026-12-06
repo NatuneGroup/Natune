@@ -30,6 +30,7 @@ import com.metrolist.shared.update.RELEASES_API_URL
 import com.metrolist.shared.update.ReleaseVersion
 import com.metrolist.shared.update.checkNightly
 import com.metrolist.shared.update.followsNightlyUpdates
+import com.metrolist.shared.update.nightlyBuildName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,6 +66,9 @@ data class GitHubRelease(
 ) {
     val version: String get() = tagName.removePrefix("v")
     val isNightly: Boolean get() = tagName == NIGHTLY_TAG && !draft
+
+    /** Nightlies share one tag, so they show the N<yyyyMMddHHmm> name from their release title. */
+    val displayVersion: String get() = if (tagName == NIGHTLY_TAG) nightlyBuildName(name) ?: version else version
 
     /** Nightlies share one tag, so their package digest tells them apart. */
     val updateKey: String get() = if (isNightly) "$NIGHTLY_TAG:${apk?.digest}" else version
@@ -960,7 +964,7 @@ object AppUpdateManager {
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(getString(Res.string.updates_notification_title, release.version))
+                .setContentTitle(getString(Res.string.updates_notification_title, release.displayVersion))
                 .setContentText(getString(Res.string.updates_notification_text))
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)

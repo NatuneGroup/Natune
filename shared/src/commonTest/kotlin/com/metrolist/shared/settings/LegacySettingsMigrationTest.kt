@@ -1,13 +1,20 @@
 package com.metrolist.shared.settings
 
+import com.metrolist.shared.backup.BackupCategory
 import com.metrolist.shared.backup.BackupFont
 import com.metrolist.shared.backup.BackupManifest
 import com.metrolist.shared.backup.BackupPlatform
 import com.metrolist.shared.backup.readBackupFont
 import com.metrolist.shared.backup.readBackupSettings
 import com.metrolist.shared.backup.readNatuneSettingsXml
+import com.metrolist.shared.backup.selectRestoredSettings
+import com.metrolist.shared.backup.withoutAccounts
+import com.metrolist.shared.constants.ArchivePoolCacheJsonKey
+import com.metrolist.shared.constants.ArchivePoolCustomBaseUrlKey
+import com.metrolist.shared.constants.ArchivePoolCustomReadKeyKey
 import com.metrolist.shared.constants.DownloadedCollectionSortDirectionKey
 import com.metrolist.shared.constants.DownloadedCollectionSortKey
+import com.metrolist.shared.constants.QqMusicKeyKey
 import com.metrolist.shared.model.CollectionSort
 import com.metrolist.shared.model.LyricsProvider
 import com.metrolist.shared.model.SortDirection
@@ -23,6 +30,41 @@ import kotlin.test.assertTrue
 import com.russhwolf.settings.Settings as KmpSettings
 
 class LegacySettingsMigrationTest {
+    @Test
+    fun sourceCredentialsStayOutOfSettingsBackupsAndPoolCacheStaysOnTheDevice() {
+        val settings =
+            Settings(MapSettings()).apply {
+                archivePoolEnabled = true
+                archivePoolCustomReadKey = "test-pool-credential"
+                archivePoolCacheJson = """{"accounts":[{"token":"test-cached-session"}]}"""
+                qqMusicKey = "test-music-credential"
+            }
+        val export = settings.exportBackupSettings()
+        val public = export.withoutAccounts(BackupCategory.entries.toSet())
+        assertFalse(public.entries.any { it.key == ArchivePoolCustomReadKeyKey || it.key == QqMusicKeyKey })
+        assertFalse(export.entries.any { it.key == ArchivePoolCacheJsonKey })
+
+        val restored = Settings(MapSettings()).apply { archivePoolCustomReadKey = "existing-test-credential" }
+        restored.importBackupSettings(selectRestoredSettings(public, null, restored.exportBackupSettings(), setOf(BackupCategory.SETTINGS)))
+        assertTrue(restored.archivePoolEnabled)
+        assertEquals("existing-test-credential", restored.archivePoolCustomReadKey)
+    }
+
+    @Test
+    fun restoringAnotherPoolConnectionDoesNotCarryOverTheCurrentReadKey() {
+        val settings =
+            Settings(MapSettings()).apply {
+                archivePoolCustomBaseUrl = "https://old.example.test"
+                archivePoolCustomReadKey = "existing-test-credential"
+            }
+        val accounts = listOf(PortableSetting(ArchivePoolCustomBaseUrlKey, SettingType.STRING, "https://new.example.test"))
+        settings.importBackupSettings(
+            selectRestoredSettings(null, accounts, settings.exportBackupSettings(), setOf(BackupCategory.ACCOUNT)),
+        )
+        assertEquals("https://new.example.test", settings.archivePoolCustomBaseUrl)
+        assertEquals("", settings.archivePoolCustomReadKey)
+    }
+
     @Test
     fun natuneSettingsRestoreStylesWithoutReplacingTheSignedInAccount() {
         val settings = Settings(MapSettings()).apply { innerTubeCookie = "local-test-session" }
@@ -194,7 +236,7 @@ class LegacySettingsMigrationTest {
     fun storedLyricsProvidersDropRetiredSourcesAndKeepTheRemainingOrder() {
         val backing =
             MapSettings(
-                "lyricsProviderOrder" to "ZEMER,KUGOU,LyricsPlus,LRCLIB,BETTERLYRICS,Zemer,UNISON,PAXSENIX,LRCRED",
+                "lyricsProviderOrder" to "ZEMER,KUGOU,LyricsPlus,LRCLIB,BETTERLYRICS,LYPRIO,Zemer,UNISON,PAXSENIX,LRCRED",
                 "lyricsEnabledProviders" to "LyricsPlus,LRCLIB,ZEMER,KUGOU",
                 "enableLyricsPlus" to true,
             )
@@ -204,6 +246,7 @@ class LegacySettingsMigrationTest {
                 LyricsProvider.KUGOU,
                 LyricsProvider.LRCLIB,
                 LyricsProvider.BETTERLYRICS,
+                LyricsProvider.LYPRIO,
                 LyricsProvider.UNISON,
                 LyricsProvider.PAXSENIX,
                 LyricsProvider.LRCRED,
@@ -222,6 +265,7 @@ class LegacySettingsMigrationTest {
         for (csv in listOf(
             "BETTERLYRICS,LRCLIB,KUGOU",
             "BETTERLYRICS,UNISON,LRCLIB,KUGOU,PAXSENIX",
+            "LYPRIO,BETTERLYRICS,UNISON,LRCLIB,KUGOU,PAXSENIX",
         )) {
             val remaining = csv.split(",").map { LyricsProvider.valueOf(it) }
             assertEquals(remaining.toSet(), LyricsProvider.parseEnabledFromStoredCsv(csv))

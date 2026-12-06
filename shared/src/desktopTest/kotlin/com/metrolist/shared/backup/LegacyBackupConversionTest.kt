@@ -17,15 +17,68 @@ import kotlin.test.assertFalse
 
 class LegacyBackupConversionTest {
     @Test
-    fun natuneAndroidLibraryKeepsTrackEditsAndDuplicatePlaylistEntries() =
+    fun natuneAndroidLibraryKeepsTrackEditsAndDuplicatePlaylistEntries() = verifyNatuneAndroidLibraryConversion()
+
+    @Test
+    fun releasedNatuneVersion39BackupKeepsTrackEditsAndDuplicatePlaylistEntries() =
+        verifyNatuneAndroidLibraryConversion(identity = "8b4834dc4307c64ed4cb59e05b1296c4")
+
+    @Test
+    fun archiveTuneVersion32BackupKeepsLikedSongsLyricsHistoryAndPlaylistOrder() =
+        runBlocking {
+            val directory = Files.createTempDirectory("archivetune-v32-restore").toFile()
+            try {
+                val legacy = directory.resolve("old.db")
+                val current = directory.resolve("new.db")
+                JdbcSQLiteDriver().open(legacy.path).use { connection ->
+                    connection.loadNatuneLibraryFixture()
+                    connection.execSQL("DROP TABLE podcast_progress")
+                    connection.execSQL("DROP TABLE song_metadata_override")
+                    for (column in listOf("isMusicVideo", "titleOverride", "lyricsOffset", "blockedAt")) {
+                        connection.execSQL("ALTER TABLE song DROP COLUMN $column")
+                    }
+                    for (column in listOf("evidenceMimeType", "evidenceCodecs", "evidenceSampleRate", "evidenceBitDepth")) {
+                        connection.execSQL("ALTER TABLE format DROP COLUMN $column")
+                    }
+                    connection.execSQL("ALTER TABLE lyrics DROP COLUMN providerName")
+                    connection.execSQL("UPDATE room_master_table SET identity_hash = 'daf0d041ea5cf135417580ee796bc8dd' WHERE id = 42")
+                    connection.execSQL("PRAGMA user_version = 32")
+                }
+                val database = getDatabaseBuilder(current).build()
+                try {
+                    database.dao().eventCount().first()
+                } finally {
+                    database.close()
+                }
+                JdbcSQLiteDriver().open(current.path).use { connection ->
+                    copyLegacyBackupTables(connection, legacy.path, 32)
+                    validateBackupDatabase(connection)
+                    assertEquals(listOf("a"), connection.texts("SELECT id FROM song WHERE liked = 1"))
+                    assertEquals(listOf("My edited lyrics"), connection.texts("SELECT userLyrics FROM lyrics WHERE id = 'a'"))
+                    assertEquals(listOf("96000"), connection.texts("SELECT SUM(playTime) FROM event"))
+                    assertEquals(
+                        listOf("set-a", "set-b", "set-c"),
+                        connection.texts("SELECT setVideoId FROM playlist_song_map WHERE playlistId = 'local-playlist' ORDER BY position"),
+                    )
+                }
+            } finally {
+                directory.deleteRecursively()
+            }
+        }
+
+    private fun verifyNatuneAndroidLibraryConversion(identity: String? = null) =
         runBlocking {
             val directory = Files.createTempDirectory("natune-upgrade").toFile()
             try {
                 val legacy = directory.resolve("old.db")
                 val current = directory.resolve("new.db")
                 JdbcSQLiteDriver().open(legacy.path).use { connection ->
-                    checkNotNull(javaClass.getResourceAsStream("/backup/natune-39.sql")).bufferedReader().useLines { statements ->
-                        statements.filter(String::isNotBlank).forEach(connection::execSQL)
+                    connection.loadNatuneLibraryFixture()
+                    if (identity != null) {
+                        connection.prepare("UPDATE room_master_table SET identity_hash = ? WHERE id = 42").use {
+                            it.bindText(1, identity)
+                            it.step()
+                        }
                     }
                 }
                 val database = getDatabaseBuilder(current).build()
@@ -69,6 +122,12 @@ class LegacyBackupConversionTest {
                 directory.deleteRecursively()
             }
         }
+
+    private fun SQLiteConnection.loadNatuneLibraryFixture() {
+        checkNotNull(javaClass.getResourceAsStream("/backup/natune-39.sql")).bufferedReader().useLines { statements ->
+            statements.filter(String::isNotBlank).forEach { execSQL(it) }
+        }
+    }
 
     @Test
     fun conversionKeepsVersionThirteenArtistEdits() =

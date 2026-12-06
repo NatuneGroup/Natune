@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -43,6 +44,7 @@ import coil3.SingletonImageLoader
 import coil3.annotation.ExperimentalCoilApi
 import coil3.network.DeDupeConcurrentRequestStrategy
 import coil3.network.ktor3.KtorNetworkFetcherFactory
+import com.metrolist.shared.archivepool.ArchivePoolRefresh
 import com.metrolist.shared.backup.BackupArchiveLimits
 import com.metrolist.shared.backup.IosBackupRestoreManager
 import com.metrolist.shared.backup.defaultBackupFilename
@@ -78,6 +80,7 @@ import com.metrolist.shared.playlist.uploadStoredPlaylistCover
 import com.metrolist.shared.settings.LibraryFilterType
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.defaultOpenTabRoot
+import com.metrolist.shared.source.MonochromeScrape
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.SongMetadataState
@@ -102,8 +105,10 @@ import com.metrolist.shared.ui.settings.LocalSettingsPageBottomPadding
 import com.metrolist.shared.ui.settings.PlaylistImportFile
 import com.metrolist.shared.ui.settings.SettingsChoice
 import com.metrolist.shared.ui.settings.SettingsPageId
+import com.metrolist.shared.ui.theme.LocalPlatformAppFont
 import com.metrolist.shared.ui.theme.MetrolistTheme
 import com.metrolist.shared.ui.theme.parseThemeSeedColor
+import com.metrolist.shared.ui.theme.rememberIosAppFontFamily
 import com.metrolist.shared.update.IosUpdateNotice
 import com.metrolist.shared.utils.ArtworkSizingInterceptor
 import com.metrolist.shared.utils.Logger
@@ -170,9 +175,16 @@ fun handleOpenUrl(url: String) {
     oauthCallbackUrlChannel.trySend(url)
 }
 
-@OptIn(ExperimentalForeignApi::class)
 @Composable
 fun MetrolistIOSApp() {
+    CompositionLocalProvider(LocalPlatformAppFont provides rememberIosAppFontFamily()) {
+        MetrolistIOSAppContent()
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+@Composable
+private fun MetrolistIOSAppContent() {
     val scope = rememberCoroutineScope()
     remember {
         if (defaultOpenTabRoot(Settings.shared.defaultOpenTab) == "LIBRARY") {
@@ -184,6 +196,14 @@ fun MetrolistIOSApp() {
         val networkMonitor = IosPlaybackNetworkMonitor()
         networkMonitor.start()
         onDispose { networkMonitor.stop() }
+    }
+    LifecycleResumeEffect(Unit) {
+        val discovery = scope.launch(Dispatchers.IO) { MonochromeScrape.maintain() }
+        val poolRefresh = scope.launch(Dispatchers.IO) { ArchivePoolRefresh.refreshIfDue() }
+        onPauseOrDispose {
+            discovery.cancel()
+            poolRefresh.cancel()
+        }
     }
     val koin = remember { KoinPlatform.getKoin() }
     var databaseGeneration by remember { mutableIntStateOf(0) }

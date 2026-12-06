@@ -351,6 +351,10 @@ This primary order also applies to live-lyrics videos. `preferVideoProviders` mo
 
 Automatic lrc.red and LRCLIB lookups each make one attempt, without retrying failed requests or broadening their metadata query. Turning off Prefer word-synced lyrics allows lookup to stop at line timing. User edits and explicit source choices always take priority. Cached automatic results are used offline only while their provider is enabled. Changing the source order reloads the current song's lyrics.
 
+When configured, automatic searches wait for Lyprio within its 50-second timeout before trying lower providers. If a completed Lyprio search returns nothing, it retries once with the picker's full provider set within the same budget. Errors and cancellation are not cached as misses. The final selection is cached after the search completes, including refetches. Video-specific sources used for retiming also follow provider priority.
+
+Natune builds can configure Lyprio with the `LYPRIO_BASE_URL` and `LYPRIO_HMAC_KEY` pair. GitHub workflows read both from repository secrets. Local builds accept the same names as Gradle properties, environment variables, or entries in `local.properties`. Leaving both unset keeps the other lyrics providers available.
+
 TTML imports read inline translations and metadata translations keyed to lyric lines. They use the saved translation target or system language and preserve vocal timing. Bundled translations appear only when their language and mode match the selection. Successful AI output takes priority over bundled text; missing output keeps matching bundled translations or the source lyrics.
 
 Lines that share one start and have no word timing count as unsynced. Lookup keeps them while checking for a synced fallback. Lyrics without line starts do not gain timing from a TTML body-duration end.
@@ -363,9 +367,13 @@ While the shared network state reports no connection, lookup returns saved lyric
 
 Shared lyrics HTTP reads retry a 503 twice with 500 ms and 1 s backoff, honoring Retry-After within a five-second budget. Automatic lrc.red and LRCLIB lookups use one attempt instead.
 
-Unison song and curator attribution links apply to Unison results or those whose MLX `source.name` is `Unison`.
+Lyprio fetches remove a leading title-and-artist header only when the whole line matches the requested metadata, separated by a spaced hyphen, en dash or em dash in either order, and another nonblank line follows. Matching ignores case and repeated whitespace.
 
-LyricsPlus and Zemer are not lookup providers. Stored provider settings drop retired providers automatically.
+Unison song and curator attribution links also apply to Lyprio results labeled `Lyprio/UNISON` or whose MLX `source.name` is `Unison`. Other Lyprio sources do not get Unison links.
+
+Shared MLX parsing rejects Han text in Lyprio/KUGOU romanization fields, because older KRC responses labeled Chinese translations as romanization. This applies to cached lyrics too; missing romanization is then generated locally.
+
+LyricsPlus and Zemer are not lookup providers. Stored provider settings drop them, and saved lyrics from either remain readable. Natune's YouLyPlus remains selectable alongside Lyprio and the other Metrolist providers.
 
 Each candidate includes cached translations and dictionary-free romanization before display. When romanization dictionary preparation is needed and nothing is displayed, plain lyrics publish first. Enrichment replaces only the displayed entries and keeps source timestamps. Cancelled requests and late enrichment cannot overwrite newer results. Songwriter lookups run independently.
 
@@ -374,6 +382,8 @@ The shared player keeps empty results loading until the request releases its ded
 ### Timing
 
 A persistent global offset adds to each song's saved adjustment everywhere. Positive values advance lyrics. Highlighting, scrolling, captions and tap seeking use the combined offset.
+
+The shared Metrolist renderer is the default for new profiles. Existing profiles keep their saved renderer, and Natune's optional renderers use the same lyrics lookup. Lyprio JSON lines without an end use the next line start, or the song duration for the last line. Legacy LRC offsets shift timestamps with the same sign as Lyprio's converter.
 
 Activation uses scroll lookahead and per-line overlap handling unless "Highlight lyrics by their timestamps" is on, which activates each row only between its start and end. Braccato and Expressive word animations finish their vocal timestamps even when scroll focus moves early. Braccato keeps the completion wipe lit before fading; Expressive fades over half a second after deactivation. Enhanced LRC uses the next line for a missing final-word end. Interpolation uses monotonic time and resets on backward seeks. During active cast playback, both smooth and deadline lyrics clocks interpolate at 1x speed without reading the local player position, stay sample-driven while paused or while the cast receiver is buffering or transitioning, emit discontinuities immediately on seek, use a wider discontinuity tolerance for quantized receiver polls, and pass deadline seek generations to the sync engine so normal line gaps do not trigger seek scrolling. No platform adds a fixed output-latency offset: Android reads Media3's position, anchored to AudioTrack timestamps for PCM output, and desktop reads played frames. Verify sync on speakers and Bluetooth, at changed speeds and after seeks.
 

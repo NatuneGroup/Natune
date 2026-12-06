@@ -562,7 +562,7 @@ object DiscordRpcManager {
                 while (true) {
                     val client = httpClient ?: return@launch
                     val token = accessToken ?: return@launch
-                    val resolved = DiscordExternalAssets.resolveAll(imageUrls, DISCORD_APP_ID, "Bearer $token", client)
+                    val resolved = DiscordExternalAssets.resolveAll(imageUrls, DiscordAuth.BROWSER_APPLICATION_ID, "Bearer $token", client)
 
                     val newLarge = largeImageUrl?.let { resolved[it] } ?: sentLarge
                     val newSmall = smallImageUrl?.let { resolved[it] } ?: sentSmall

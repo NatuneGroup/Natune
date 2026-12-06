@@ -1,5 +1,7 @@
 package com.metrolist.shared.backup
 
+import com.metrolist.shared.constants.ArchivePoolCustomBaseUrlKey
+import com.metrolist.shared.constants.ArchivePoolCustomReadKeyKey
 import com.metrolist.shared.constants.ArtistNameAliasesJsonKey
 import com.metrolist.shared.constants.DatabaseLikesRecoveryVersionKey
 import com.metrolist.shared.constants.DeletedPlaylistIdsJsonKey
@@ -29,6 +31,8 @@ data class BackupContents(
 )
 
 private const val YOUTUBE_COOKIE_KEY = "innerTubeCookie"
+
+private val poolConnectionKeys = setOf(ArchivePoolCustomBaseUrlKey, ArchivePoolCustomReadKeyKey)
 
 // Replaced together, so one account's cookie is never used with another account's details.
 private val youTubeSignInKeys =
@@ -106,11 +110,14 @@ fun selectRestoredSettings(
     if (signIns.isEmpty()) return PortableSettings(entries = selected, includesAccountData = false)
     val restored = selected + signIns
     val restoredKeys = restored.mapTo(mutableSetOf(), PortableSetting::key)
+    val replacesPoolConnection = signIns.any { it.key in poolConnectionKeys }
     // Restoring account data clears every sign-in and the artist aliases first, so list the ones to keep.
     val kept =
         current.entries.filter { entry ->
             val keepsSignIn =
-                entry.backupCategory() == BackupCategory.ACCOUNT && !(replacesYouTube && entry.key in youTubeSignInKeys)
+                entry.backupCategory() == BackupCategory.ACCOUNT &&
+                    !(replacesYouTube && entry.key in youTubeSignInKeys) &&
+                    !(replacesPoolConnection && entry.key in poolConnectionKeys)
             entry.key !in restoredKeys && (keepsSignIn || entry.key == ArtistNameAliasesJsonKey)
         }
     return PortableSettings(entries = restored + kept)

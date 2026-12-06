@@ -36,6 +36,7 @@ import com.metrolist.android.deviceconnect.AndroidDeviceConnect
 import com.metrolist.android.di.appModule
 import com.metrolist.android.discord.DiscordSocialSdkRuntime
 import com.metrolist.android.locale.AppLocale
+import com.metrolist.android.monochrome.MonochromeRefreshScheduler
 import com.metrolist.android.onboarding.LegacyInstallMigration
 import com.metrolist.android.onboarding.OnboardingManager
 import com.metrolist.android.onboarding.shouldApplyTvContinuePlaybackDefault
@@ -65,6 +66,7 @@ import com.metrolist.android.widget.TurntableWidgetReceiver
 import com.metrolist.android.widget.WidgetThemeConfig
 import com.metrolist.shared.api.lastfm.LastFM
 import com.metrolist.shared.api.lastfm.LastFmGalleryBrowser
+import com.metrolist.shared.archivepool.ArchivePoolRefresh
 import com.metrolist.shared.auth.AuthManager
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.checkAndroidDatabaseVersion
@@ -347,6 +349,14 @@ class App :
                 DiscordTokenStore.init(this@App)
                 DiscordRpcManager.init(GlobalYouTube.client)
             }
+        }
+        get<CoroutineScope>().launch {
+            snapshotFlow { Settings.shared.monochromeEnabled }.collect { enabled ->
+                MonochromeRefreshScheduler.schedule(this@App, enabled)
+            }
+        }
+        get<CoroutineScope>().launch(Dispatchers.IO) {
+            ArchivePoolRefresh.refreshIfDue()
         }
 
         get<CoroutineScope>().launch {

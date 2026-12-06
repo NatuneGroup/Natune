@@ -239,7 +239,7 @@ class CrashActivity : ComponentActivity() {
                         AlertDialog(
                             onDismissRequest = { updatePrompt = null },
                             title = { Text(stringResource(Res.string.crash_updates_prompt_title)) },
-                            text = { Text(stringResource(Res.string.crash_updates_prompt_text, release.version)) },
+                            text = { Text(stringResource(Res.string.crash_updates_prompt_text, release.displayVersion)) },
                             confirmButton = {
                                 TextButton(onClick = {
                                     updatePrompt = null
@@ -642,7 +642,7 @@ private fun CrashUpdateButton(onUpdate: () -> Unit) {
     TextButton(onClick = onUpdate, shapes = ButtonDefaults.shapes()) {
         Text(
             when {
-                release != null -> "${stringResource(Res.string.crash_updates_action)} ·\u00a0${release.version}"
+                release != null -> "${stringResource(Res.string.crash_updates_action)} ·\u00a0${release.displayVersion}"
                 state is AppUpdateState.Checking -> stringResource(Res.string.crash_updates_checking)
                 state is AppUpdateState.Error -> stringResource(Res.string.crash_updates_error)
                 state is AppUpdateState.UpToDate -> stringResource(Res.string.crash_updates_no_updates)

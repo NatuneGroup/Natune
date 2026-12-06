@@ -50,6 +50,8 @@ data class PlaybackResource(
     val onSabrAttestationPending: (() -> Unit)? = null,
     val isLive: Boolean = false,
     val playbackTrackingSessionFingerprint: String? = null,
+    /** Set when another source served this song instead of YouTube, so a load failure can fall back. */
+    val sourceStream: DirectStream? = null,
 ) {
     val networkUrl: String?
         get() =

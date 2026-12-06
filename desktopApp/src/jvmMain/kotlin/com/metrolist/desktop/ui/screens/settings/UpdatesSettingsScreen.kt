@@ -120,7 +120,7 @@ fun UpdatesSettingsScreen(colorScheme: ColorScheme) {
                         add(
                             Material3SettingsItem(
                                 icon = MetrolistIcons.Outlined.NewReleases,
-                                title = { Text(stringResource(Res.string.updates_available_title, pending.version)) },
+                                title = { Text(stringResource(Res.string.updates_available_title, pending.displayVersion)) },
                                 description = { Text(stringResource(Res.string.settings_release_overview)) },
                                 onClick = { expandedRelease = pending },
                             ),
@@ -215,7 +215,7 @@ fun UpdatesSettingsScreen(colorScheme: ColorScheme) {
                 items =
                     UiState.updateReleases.map { release ->
                         Material3SettingsItem(
-                            title = { Text(release.version) },
+                            title = { Text(release.displayVersion) },
                             description = {
                                 Text(
                                     settingsPageSubtitle(
@@ -233,14 +233,14 @@ fun UpdatesSettingsScreen(colorScheme: ColorScheme) {
     PopupContent(expandedRelease) { release ->
         AlertDialog(
             onDismissRequest = { expandedRelease = null },
-            title = { Text(stringResource(Res.string.updates_release_notes_title, release.version)) },
+            title = { Text(stringResource(Res.string.updates_release_notes_title, release.displayVersion)) },
             text = {
                 Column(
                     Modifier.verticalScrollWithDrag(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     UpdateInfo(
-                        version = release.version,
+                        version = release.displayVersion,
                         details =
                             buildList {
                                 release.publishedAt?.let { add(stringResource(Res.string.updates_date) to it.substringBefore('T')) }

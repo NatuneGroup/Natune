@@ -2,7 +2,6 @@ package com.metrolist.shared.ui.settings
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
-import androidx.compose.ui.uikit.LocalUIViewController
 import com.metrolist.shared.backup.requireBackupSize
 import com.metrolist.shared.settings.IOS_FILE_COPY_CHUNK_BYTES
 import com.metrolist.shared.settings.nextIosFileCopyChunkSize
@@ -59,9 +58,14 @@ internal object IosNativeFiles {
     fun pickFont(
         presenter: UIViewController,
         onResult: (String?) -> Unit,
-    ) = pickDocument(presenter, listOf("public.truetype-ttf-font", "public.opentype-font")) { url ->
+    ) = pickFontDocument(presenter) { url ->
         onResult(url?.let(IosFontManager::importFont))
     }
+
+    fun pickFontDocument(
+        presenter: UIViewController,
+        onPicked: (NSURL?) -> Unit,
+    ) = pickDocument(presenter, listOf("public.truetype-ttf-font", "public.opentype-font"), onPicked)
 
     fun pickDocument(
         presenter: UIViewController,

@@ -100,6 +100,7 @@ import com.metrolist.shared.settings.BlockedContent
 import com.metrolist.shared.settings.ResumeOnOpenMode
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.source.PlaybackSources
+import com.metrolist.shared.source.canUseExternalSources
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.PodcastLibrary
@@ -1553,6 +1554,18 @@ object PlayerState {
                             currentTrack ?: return@collect
                         }
                 val videoId = track.id
+                val failedSource = player.currentPlaybackResource.value?.sourceStream
+                if (failedSource != null && failure.isMediaSourceFailure && failure.category != PlaybackFailureCategory.RENDERER &&
+                    playbackSourcesAvailable(track) && PlaybackNetworkStateStore.current.connected &&
+                    currentTrack?.id == videoId && queue.currentItem()?.id == videoId &&
+                    player.currentPlaybackInstanceId == failedPlaybackInstanceId
+                ) {
+                    PlaybackSources.reject(videoId, failedSource.source)
+                    val position = pendingResumePosition?.takeIf { it.first == videoId }?.second ?: failure.playbackPositionMs
+                    pendingResumePosition = videoId to position
+                    playTrackInternal(track, emptyList(), startPaused = !desiredPlayback.value)
+                    return@collect
+                }
                 if (!PlaybackRecoveryPolicy.canRecover(failure)) {
                     reportPlayerError(failure.message, failure.cause, failure)
                     handleTerminalPlaybackFailure(failure.category)
@@ -2952,12 +2965,30 @@ object PlayerState {
         )
     }
 
+    internal fun playbackSourcesAvailable(song: SongItem): Boolean =
+        song.canUseExternalSources && forcedPlaybackClientId() == null && !keepsCanonicalMedia() && !castManager.state.value.isConnected
+
     internal suspend fun fetchPlaybackResource(
         song: SongItem,
         showError: Boolean = false,
         onFailure: (Throwable) -> Unit = {},
-    ): PlaybackResource? =
-        selectDesktopPlaybackResource(
+    ): PlaybackResource? {
+        val useSources = playbackSourcesAvailable(song)
+        val preferPin = useSources && PlaybackSources.hasActiveExternalPin(song)
+
+        suspend fun savedAudio(): PlaybackResource? =
+            withContext(Dispatchers.IO) {
+                DownloadManager.getLocalPlaybackResource(song.id, song)
+                    ?: try {
+                        SongCacheManager.getCachedPlaybackResource(song.id, song)
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        null
+                    }
+            }
+
+        return selectDesktopPlaybackResource(
             song = song,
             showVideoViewer = UiState.showVideoViewer,
             showVideoFullscreen = UiState.showVideoFullscreen,
@@ -2965,30 +2996,21 @@ object PlayerState {
             videoPlaybackEnabled = Settings.shared.musicVideoPlaybackEnabled,
             forcedClientId = forcedPlaybackClientId(),
             showError = showError,
-            storedAudio = {
-                withContext(Dispatchers.IO) {
-                    DownloadManager.getLocalPlaybackResource(song.id, song)
-                        ?: try {
-                            SongCacheManager.getCachedPlaybackResource(song.id, song)
-                        } catch (error: CancellationException) {
-                            throw error
-                        } catch (_: Exception) {
-                            null
-                        }
-                }
-            },
+            storedAudio = { if (preferPin) null else savedAudio() },
             fetchByHints = { hints, reportError ->
-                val sourceResource =
-                    if (!hints.wantVideo && forcedPlaybackClientId() == null && !keepsCanonicalMedia() &&
-                        !castManager.state.value.isConnected
-                    ) {
-                        PlaybackSources.resolve(song)
-                    } else {
-                        null
+                if (!hints.wantVideo && useSources) {
+                    PlaybackSources.resolve(song)?.let { return@selectDesktopPlaybackResource it }
+                    if (preferPin) savedAudio()?.let { return@selectDesktopPlaybackResource it }
+                    PlaybackSources.youTubeFallbackFailure(song.id)?.let {
+                        onFailure(it)
+                        if (reportError) withContext(Dispatchers.Main) { showPlaybackFetchError(it) }
+                        return@selectDesktopPlaybackResource null
                     }
-                sourceResource ?: fetchPlaybackResource(song.id, hints, reportError, song, onFailure = onFailure)
+                }
+                fetchPlaybackResource(song.id, hints, reportError, song, onFailure = onFailure)
             },
         )
+    }
 
     internal suspend fun fetchPlaybackResource(
         videoId: String,
@@ -3162,12 +3184,15 @@ object PlayerState {
                 }
                 val preparePaused = startPaused || resumePosition != null
                 val forcedClientId = forcedPlaybackClientId()
+                val useSavedAudio =
+                    forcedClientId == null &&
+                        !(playbackSourcesAvailable(playableTrack) && PlaybackSources.hasActiveExternalPin(playableTrack))
                 val localResource =
                     withContext(Dispatchers.IO) {
-                        if (forcedClientId == null) DownloadManager.getLocalPlaybackResource(playableTrack.id, playableTrack) else null
+                        if (useSavedAudio) DownloadManager.getLocalPlaybackResource(playableTrack.id, playableTrack) else null
                     }
                 val cachedResource =
-                    if (forcedClientId == null && localResource == null) {
+                    if (useSavedAudio && localResource == null) {
                         withContext(
                             Dispatchers.IO,
                         ) { runCatching { SongCacheManager.getCachedPlaybackResource(playableTrack.id, playableTrack) }.getOrNull() }
@@ -4555,9 +4580,9 @@ object PlayerState {
     /** Loads the current song again from the same position, so a source picked in Play from is used now. */
     fun reloadCurrentSource() {
         val track = currentTrack ?: return
-        if (track.id.startsWith("local_") || castManager.state.value.isConnected || deviceConnect.isFollowing) return
+        if (!playbackSourcesAvailable(track)) return
         pendingResumePosition = track.id to currentMediaPositionMs()
-        playTrackInternal(track, emptyList(), startPaused = !isPlaying)
+        playTrackInternal(track, emptyList(), startPaused = !desiredPlayback.value)
     }
 
     private fun cancelCrossfadeForManualAction() = transitions.cancel()

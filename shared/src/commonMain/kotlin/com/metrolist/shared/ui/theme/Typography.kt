@@ -8,6 +8,7 @@ package com.metrolist.shared.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -45,12 +46,14 @@ fun natunePoppinsFontFamily(): FontFamily = FontFamily(Font(Res.font.natune_popp
  * the font the reader chose for the app.
  */
 @Composable
-fun natuneLyricsFontFamily(): FontFamily =
-    if (Settings.shared.natuneAppFont == NatuneAppFontPreference.DEFAULT) {
+fun natuneLyricsFontFamily(): FontFamily {
+    val appFamily = MaterialTheme.typography.bodyLarge.fontFamily
+    return if (appFamily == natunePoppinsFontFamily()) {
         FontFamily(Font(Res.font.natune_sfpro_display_bold, FontWeight.Normal))
     } else {
-        MaterialTheme.typography.bodyLarge.fontFamily ?: FontFamily.Default
+        appFamily ?: FontFamily.Default
     }
+}
 
 @Composable
 fun currentAppLocaleList(): LocaleList = resolveAppLocaleList(Settings.shared.appLanguage, systemLocaleList())
@@ -75,8 +78,13 @@ internal fun resolveAppLocaleList(
 @Composable
 expect fun localeAwareSystemFontFamily(languageTag: String): FontFamily
 
+internal val LocalPlatformAppFont = compositionLocalOf<FontFamily?> { null }
+
 @Composable
-fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typography {
+fun MetrolistTypography(
+    localeList: LocaleList = currentAppLocaleList(),
+    platformFont: FontFamily? = LocalPlatformAppFont.current,
+): Typography {
     val font =
         when (Settings.shared.natuneAppFont) {
             NatuneAppFontPreference.INTER -> {
@@ -88,11 +96,15 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
             }
 
             NatuneAppFontPreference.CUSTOM -> {
-                rememberNatuneCustomFontFamily() ?: localeAwareSystemFontFamily(localeList[0].toLanguageTag())
+                rememberNatuneCustomFontFamily() ?: platformFont ?: natunePoppinsFontFamily()
             }
 
             NatuneAppFontPreference.SYSTEM -> {
                 localeAwareSystemFontFamily(localeList[0].toLanguageTag())
+            }
+
+            NatuneAppFontPreference.PLATFORM -> {
+                platformFont ?: natunePoppinsFontFamily()
             }
         }
 
@@ -101,16 +113,16 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         displayLarge =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Normal,
                 localeList = localeList,
                 fontSize = 57.sp,
                 lineHeight = 64.sp,
-                letterSpacing = (-0.25).sp,
+                letterSpacing = 0.sp,
             ),
         displayMedium =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Normal,
                 fontSize = 45.sp,
                 localeList = localeList,
                 lineHeight = 52.sp,
@@ -119,7 +131,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         displaySmall =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Normal,
                 fontSize = 36.sp,
                 localeList = localeList,
                 lineHeight = 44.sp,
@@ -128,7 +140,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         headlineLarge =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Normal,
                 fontSize = 32.sp,
                 localeList = localeList,
                 lineHeight = 40.sp,
@@ -137,7 +149,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         headlineMedium =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Normal,
                 fontSize = 28.sp,
                 localeList = localeList,
                 lineHeight = 36.sp,
@@ -146,7 +158,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         headlineSmall =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Normal,
                 fontSize = 24.sp,
                 localeList = localeList,
                 lineHeight = 32.sp,
@@ -155,7 +167,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         titleLarge =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Normal,
                 localeList = localeList,
                 fontSize = 22.sp,
                 lineHeight = 28.sp,
@@ -164,7 +176,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         titleMedium =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 fontSize = 16.sp,
                 localeList = localeList,
                 lineHeight = 24.sp,
@@ -173,7 +185,7 @@ fun MetrolistTypography(localeList: LocaleList = currentAppLocaleList()): Typogr
         titleSmall =
             TextStyle(
                 fontFamily = font,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
                 localeList = localeList,
                 lineHeight = 20.sp,

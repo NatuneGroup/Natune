@@ -105,6 +105,7 @@ import androidx.compose.ui.unit.round
 import androidx.compose.ui.window.Popup
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.playlistimport.PlaylistImportProgressIndicator
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.ExpressiveSwitch
 import com.metrolist.shared.ui.components.RefreshIndicator
@@ -420,62 +421,30 @@ private fun CompactSettingsHome(
 ) {
     val isTv = LocalIsTv.current
     val contentFocusRequester = remember { FocusRequester() }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surface,
-        topBar = {
-            LargeFlexibleTopAppBar(
-                title = {
-                    when {
-                        host.title != null -> {
-                            Text(
-                                host.title,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = (-0.02).em,
-                            )
-                        }
-
-                        host.platform != SettingsPlatform.DESKTOP -> {
-                            Text(
-                                stringResource(Res.string.settings),
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = (-0.02).em,
-                            )
-                        }
-
-                        else -> {}
-                    }
-                },
-                navigationIcon = {
-                    if (host.platform != SettingsPlatform.DESKTOP) {
-                        IconButton(
-                            onClick = host.onClose,
-                            modifier =
-                                Modifier.focusProperties {
-                                    if (isTv) down = contentFocusRequester
-                                },
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
-                        }
-                    }
-                },
-                actions = {
-                    if (host.platform == SettingsPlatform.DESKTOP) {
-                        PlaylistImportProgressIndicator()
-                        IconButton(onClick = host.onClose, shapes = IconButtonDefaults.shapes()) {
-                            Icon(MetrolistIcons.Default.Close, stringResource(Res.string.close))
-                        }
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    ),
-                scrollBehavior = scrollBehavior,
-            )
+    NatuneSettingsScaffold(
+        title = {
+            val title = host.title ?: if (host.platform == SettingsPlatform.DESKTOP) null else stringResource(Res.string.settings)
+            title?.let { Text(it) }
+        },
+        progress = rememberSettingsHeaderProgress(listState),
+        navigationIcon = {
+            if (host.platform != SettingsPlatform.DESKTOP) {
+                NatuneSettingsBackButton(
+                    onClick = host.onClose,
+                    modifier =
+                        Modifier.focusProperties {
+                            if (isTv) down = contentFocusRequester
+                        },
+                )
+            }
+        },
+        actions = {
+            if (host.platform == SettingsPlatform.DESKTOP) {
+                PlaylistImportProgressIndicator()
+                IconButton(onClick = host.onClose, shapes = IconButtonDefaults.shapes()) {
+                    Icon(MetrolistIcons.Default.Close, stringResource(Res.string.close))
+                }
+            }
         },
     ) { padding ->
         Box(if (isTv) Modifier.focusRequester(contentFocusRequester).focusGroup() else Modifier) {
@@ -529,43 +498,23 @@ private fun CompactSettingsDetail(
 ) {
     val isTv = LocalIsTv.current
     val contentFocusRequester = remember { FocusRequester() }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.settingsPageColor(),
-        topBar = {
-            LargeFlexibleTopAppBar(
-                title = {
-                    Text(
-                        page.title,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.02).em,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier =
-                            Modifier.focusProperties {
-                                if (isTv) down = contentFocusRequester
-                            },
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
-                    }
-                },
-                actions = {
-                    if (platform == SettingsPlatform.DESKTOP) {
-                        PlaylistImportProgressIndicator()
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.settingsPageColor(),
-                        scrolledContainerColor = MaterialTheme.colorScheme.settingsPageColor(),
-                    ),
-                scrollBehavior = scrollBehavior,
+    val listProgress = rememberSettingsHeaderProgress(listState)
+    NatuneSettingsScaffold(
+        title = { Text(page.title, maxLines = 1, modifier = Modifier.singleLineMarquee()) },
+        progress = if (page.custom) ({ 1f }) else listProgress,
+        navigationIcon = {
+            NatuneSettingsBackButton(
+                onClick = onBack,
+                modifier =
+                    Modifier.focusProperties {
+                        if (isTv) down = contentFocusRequester
+                    },
             )
+        },
+        actions = {
+            if (platform == SettingsPlatform.DESKTOP) {
+                PlaylistImportProgressIndicator()
+            }
         },
     ) { padding ->
         Box(if (isTv) Modifier.focusRequester(contentFocusRequester).focusGroup() else Modifier) {
@@ -1047,18 +996,17 @@ private fun SettingsRootGroup(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(NatuneRowGap),
         ) {
-            group.pages.forEachIndexed { index, pageId ->
-                registry[pageId]?.let { page ->
-                    NatuneSettingsPageRow(
-                        title = page.title,
-                        subtitle = page.subtitle,
-                        icon = page.icon,
-                        customIcon = customPageIcons[pageId],
-                        first = index == 0,
-                        last = index == group.pages.lastIndex,
-                        onClick = { onPageSelected(pageId) },
-                    )
-                }
+            val pages = group.pages.mapNotNull(registry::get)
+            pages.forEachIndexed { index, page ->
+                NatuneSettingsPageRow(
+                    title = page.title,
+                    subtitle = page.subtitle,
+                    icon = page.icon,
+                    customIcon = customPageIcons[pageId],
+                    first = index == 0,
+                    last = index == pages.lastIndex,
+                    onClick = { onPageSelected(page.id) },
+                )
             }
         }
     }
