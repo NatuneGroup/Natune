@@ -51,6 +51,10 @@ on:
         required: false
       LYPRIO_HMAC_KEY:
         required: false
+      SOURCE_PROVIDER_KEY:
+        required: false
+      SOURCE_PROVIDER_URL:
+        required: false
 
 jobs:
   package:
@@ -164,6 +168,8 @@ jobs:
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
           LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
           LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
+          SOURCE_PROVIDER_KEY: ${{ secrets.SOURCE_PROVIDER_KEY }}
+          SOURCE_PROVIDER_URL: ${{ secrets.SOURCE_PROVIDER_URL || vars.SOURCE_PROVIDER_URL }}
         run: |
           set -euo pipefail
           rm -f "$PACKAGE_ZIP" dist/Metrolist-Desktop-Windows.zip

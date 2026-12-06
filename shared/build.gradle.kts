@@ -626,26 +626,18 @@ val generateBuildConfig =
                 .get()
                 .trim()
 
-        fun configuredUrl(name: String): String =
+        fun configuredValue(name: String): String =
             providers
                 .gradleProperty(name)
-                .filter { it.isNotEmpty() }
-                .orElse(providers.environmentVariable(name).filter { it.isNotEmpty() })
-                .orElse(providers.provider { localProperties.getProperty(name).orEmpty() }.filter { it.isNotEmpty() })
-                .orElse(providers.provider { "" })
+                .map(String::trim)
+                .filter(String::isNotEmpty)
+                .orElse(providers.environmentVariable(name).map(String::trim).filter(String::isNotEmpty))
+                .orElse(providers.provider { localProperties.getProperty(name).orEmpty().trim() })
                 .get()
-                .trim()
-        val archivePoolBaseUrl = configuredUrl("ARCHIVEPOOL_BASE_URL")
-        val monochromeBaseUrl = configuredUrl("MONOCHROME_BASE_URL").ifBlank { "https://monochrome.st" }
-        val archivePoolReadKey =
-            providers
-                .gradleProperty("ARCHIVEPOOL_READ_KEY")
-                .filter { it.isNotEmpty() }
-                .orElse(providers.environmentVariable("ARCHIVEPOOL_READ_KEY").filter { it.isNotEmpty() })
-                .orElse(providers.provider { localProperties.getProperty("ARCHIVEPOOL_READ_KEY").orEmpty() }.filter { it.isNotEmpty() })
-                .orElse(providers.provider { "" })
-                .get()
-                .trim()
+
+        val sourceProviderUrl = configuredValue("SOURCE_PROVIDER_URL").ifBlank { configuredValue("ARCHIVEPOOL_BASE_URL") }
+        val sourceProviderKey = configuredValue("SOURCE_PROVIDER_KEY").ifBlank { configuredValue("ARCHIVEPOOL_READ_KEY") }
+        val monochromeBaseUrl = configuredValue("MONOCHROME_BASE_URL").ifBlank { "https://monochrome.st" }
         require(lyprioBaseUrl.isBlank() == lyprioHmacKey.isBlank()) {
             "LYPRIO_BASE_URL and LYPRIO_HMAC_KEY must be configured together"
         }
@@ -671,8 +663,8 @@ val generateBuildConfig =
         inputs.property("lyprioBaseUrl", if (isIzzyTask) "" else lyprioBaseUrl)
         inputs.property("lyprioHmacKey", if (isIzzyTask) "" else lyprioHmacKey)
         // Izzy builds carry no operator-hosted credentials. Build Izzy separately from the main channel.
-        inputs.property("archivePoolBaseUrl", if (isIzzyTask) "" else archivePoolBaseUrl)
-        inputs.property("archivePoolReadKey", if (isIzzyTask) "" else archivePoolReadKey)
+        inputs.property("sourceProviderUrl", if (isIzzyTask) "" else sourceProviderUrl)
+        inputs.property("sourceProviderKey", if (isIzzyTask) "" else sourceProviderKey)
         inputs.property("monochromeBaseUrl", monochromeBaseUrl)
         val sourceRevision =
             providers
@@ -692,6 +684,14 @@ val generateBuildConfig =
         outputs.cacheIf { false }
 
         doLast {
+            fun sourceProviderLiteral(name: String): String =
+                (inputs.properties[name] as String)
+                    .replace("\\", "\\\\")
+                    .replace("\"", "\\\"")
+                    .replace("\$", "\\\$")
+                    .replace("\n", "\\n")
+                    .replace("\r", "\\r")
+
             val configFile = outputDir.resolve("com/metrolist/shared/BuildConfig.kt")
             configFile.parentFile.mkdirs()
             configFile.writeText(
@@ -708,8 +708,8 @@ val generateBuildConfig =
                     const val LASTFM_SECRET = "${inputs.properties["lastFmSecret"]}"
                     const val LYPRIO_BASE_URL = "${inputs.properties["lyprioBaseUrl"]}"
                     const val LYPRIO_HMAC_KEY = "${inputs.properties["lyprioHmacKey"]}"
-                    const val ARCHIVEPOOL_BASE_URL = "${inputs.properties["archivePoolBaseUrl"]}"
-                    const val ARCHIVEPOOL_READ_KEY = "${inputs.properties["archivePoolReadKey"]}"
+                    const val SOURCE_PROVIDER_URL = "${sourceProviderLiteral("sourceProviderUrl")}"
+                    const val SOURCE_PROVIDER_KEY = "${sourceProviderLiteral("sourceProviderKey")}"
                     const val MONOCHROME_BASE_URL = "${inputs.properties["monochromeBaseUrl"]}"
                     const val APP_VERSION = "${inputs.properties["appVersion"]}"
                     const val SOURCE_REVISION = "${inputs.properties["sourceRevision"]}"

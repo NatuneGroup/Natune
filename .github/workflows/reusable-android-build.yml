@@ -88,6 +88,10 @@ on:
         required: false
       ARCHIVEPOOL_READ_KEY:
         required: false
+      SOURCE_PROVIDER_KEY:
+        required: false
+      SOURCE_PROVIDER_URL:
+        required: false
       MONOCHROME_BASE_URL:
         required: false
       DISCORD_SDK_TOKEN:
@@ -252,6 +256,8 @@ jobs:
           LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
           ARCHIVEPOOL_BASE_URL: ${{ secrets.ARCHIVEPOOL_BASE_URL }}
           ARCHIVEPOOL_READ_KEY: ${{ secrets.ARCHIVEPOOL_READ_KEY }}
+          SOURCE_PROVIDER_KEY: ${{ secrets.SOURCE_PROVIDER_KEY }}
+          SOURCE_PROVIDER_URL: ${{ secrets.SOURCE_PROVIDER_URL || vars.SOURCE_PROVIDER_URL }}
           MONOCHROME_BASE_URL: ${{ vars.MONOCHROME_BASE_URL }}
         run: |
           set -euo pipefail

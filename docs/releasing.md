@@ -40,6 +40,8 @@ Apps on the nightly update channel, the default for nightly builds and a switch 
 
 A signed Natune APK must update `app.natune` without uninstalling it. CI allocates the Android version code from UTC epoch seconds plus 6833, then checks the packaged code, application ID and signing certificate against the pre-KMP release. The previous release used code `1795269661`. Set the `KEYSTORE` (or `KEYSTORE_PATH`), `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` secrets to the existing Natune key. A different certificate is not an upgrade. Published KMP assets retain their existing filenames.
 
+Nightly and stable packages read ArchivePool's HTTPS base from `SOURCE_PROVIDER_URL` (an Actions secret or variable) and its client read key from the `SOURCE_PROVIDER_KEY` Actions secret. The older `ARCHIVEPOOL_BASE_URL` and `ARCHIVEPOOL_READ_KEY` names remain accepted as build inputs when the corresponding `SOURCE_PROVIDER_` values are unset. With no URL configured, the app uses the default ArchivePool endpoint; with no key, it uses public server discovery. The key is included in the app package and is sent only to the primary ArchivePool endpoint.
+
 IzzyOnDroid takes `Metrolist-izzy.apk`, built from the `izzy` build type in its own Gradle invocation. It has no Sentry, no in-app updater or install permission.
 
 1. Run the affected [checks](checks.md) before tagging.

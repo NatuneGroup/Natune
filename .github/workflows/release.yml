@@ -161,6 +161,8 @@ jobs:
       LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
       ARCHIVEPOOL_BASE_URL: ${{ secrets.ARCHIVEPOOL_BASE_URL }}
       ARCHIVEPOOL_READ_KEY: ${{ secrets.ARCHIVEPOOL_READ_KEY }}
+      SOURCE_PROVIDER_KEY: ${{ secrets.SOURCE_PROVIDER_KEY }}
+      SOURCE_PROVIDER_URL: ${{ secrets.SOURCE_PROVIDER_URL }}
       MONOCHROME_BASE_URL: ${{ vars.MONOCHROME_BASE_URL }}
 
   android-izzy:
@@ -208,6 +210,8 @@ jobs:
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
       LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
       LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
+      SOURCE_PROVIDER_KEY: ${{ secrets.SOURCE_PROVIDER_KEY }}
+      SOURCE_PROVIDER_URL: ${{ secrets.SOURCE_PROVIDER_URL }}
 
   windows:
     name: Windows
@@ -229,6 +233,8 @@ jobs:
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
       LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
       LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
+      SOURCE_PROVIDER_KEY: ${{ secrets.SOURCE_PROVIDER_KEY }}
+      SOURCE_PROVIDER_URL: ${{ secrets.SOURCE_PROVIDER_URL }}
 
   linux-native:
     name: Linux x64
@@ -248,6 +254,8 @@ jobs:
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
       LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
       LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
+      SOURCE_PROVIDER_KEY: ${{ secrets.SOURCE_PROVIDER_KEY }}
+      SOURCE_PROVIDER_URL: ${{ secrets.SOURCE_PROVIDER_URL }}
 
   linux:
     name: Linux
@@ -269,6 +277,8 @@ jobs:
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
       LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
       LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
+      SOURCE_PROVIDER_KEY: ${{ secrets.SOURCE_PROVIDER_KEY }}
+      SOURCE_PROVIDER_URL: ${{ secrets.SOURCE_PROVIDER_URL }}
 
   macos:
     name: macOS
@@ -290,6 +300,8 @@ jobs:
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
       LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
       LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
+      SOURCE_PROVIDER_KEY: ${{ secrets.SOURCE_PROVIDER_KEY }}
+      SOURCE_PROVIDER_URL: ${{ secrets.SOURCE_PROVIDER_URL }}
 
   ios:
     name: iOS
@@ -311,6 +323,8 @@ jobs:
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
       LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
       LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
+      SOURCE_PROVIDER_KEY: ${{ secrets.SOURCE_PROVIDER_KEY }}
+      SOURCE_PROVIDER_URL: ${{ secrets.SOURCE_PROVIDER_URL }}
 
   windows-manager:
     name: Windows manager

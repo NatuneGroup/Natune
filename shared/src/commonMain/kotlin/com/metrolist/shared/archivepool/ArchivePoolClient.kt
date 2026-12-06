@@ -46,8 +46,8 @@ import kotlin.time.Clock
 /**
  * Client for the ArchivePool backend. Authenticated endpoints send `Authorization: Bearer <readKey>` plus
  * `X-Pool-Client: v2`; sensitive fields come back as `enc:1:<b64 iv>:<b64 ciphertext+tag>` and are decrypted
- * with an AES-256-GCM key derived from the read key. The primary host is tried first; 402 or a 5xx (except
- * 503) falls over to the fallback host, while 401/403/429/503 are refusals that back off per `Retry-After`.
+ * with an AES-256-GCM key derived from the read key. Only the primary host receives authenticated
+ * requests. Refusals back off per `Retry-After`.
  */
 internal class ArchivePoolClient(
     private val primaryBaseUrl: String,
@@ -452,12 +452,12 @@ internal class ArchivePoolClient(
             }
 
         fun resolveConfiguredBaseUrl(): String {
-            val value = BuildConfig.ARCHIVEPOOL_BASE_URL
+            val value = BuildConfig.SOURCE_PROVIDER_URL
             return httpsEndpointOrNull(value.ifBlank { ArchivePoolConfig.DEFAULT_PRIMARY }).orEmpty()
         }
 
         fun resolveConfiguredReadKey(): String {
-            val key = BuildConfig.ARCHIVEPOOL_READ_KEY.trim()
+            val key = BuildConfig.SOURCE_PROVIDER_KEY.trim()
             return key.takeUnless { it.any(Char::isWhitespace) }.orEmpty()
         }
     }

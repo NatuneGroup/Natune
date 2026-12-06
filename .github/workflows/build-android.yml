@@ -37,4 +37,6 @@ jobs:
       LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
       ARCHIVEPOOL_BASE_URL: ${{ secrets.ARCHIVEPOOL_BASE_URL }}
       ARCHIVEPOOL_READ_KEY: ${{ secrets.ARCHIVEPOOL_READ_KEY }}
+      SOURCE_PROVIDER_KEY: ${{ inputs.variant == 'release' && secrets.SOURCE_PROVIDER_KEY || '' }}
+      SOURCE_PROVIDER_URL: ${{ inputs.variant == 'release' && secrets.SOURCE_PROVIDER_URL || '' }}
       MONOCHROME_BASE_URL: ${{ vars.MONOCHROME_BASE_URL }}
