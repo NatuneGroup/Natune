@@ -314,11 +314,11 @@ internal fun parseInstanceList(raw: String): List<String> =
         .mapNotNull(::httpsEndpointOrNull)
         .distinct()
 
-/** The user's own instances first, then the ones the Playback Pool discovered, deduplicated. */
+/** ArchivePool's instances first while it is on, then the user's own instances as the fallback, deduplicated. */
 internal fun mergedInstances(
     custom: String,
     service: PoolService,
-): List<String> = (parseInstanceList(custom) + ArchivePoolRefresh.instancesFor(service).mapNotNull(::httpsEndpointOrNull)).distinct()
+): List<String> = (ArchivePoolRefresh.instancesFor(service).mapNotNull(::httpsEndpointOrNull) + parseInstanceList(custom)).distinct()
 
 /** One catalog hit, the shape every ported provider reduces its search rows to. */
 internal data class ProviderHit(

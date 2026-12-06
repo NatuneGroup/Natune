@@ -17,8 +17,8 @@ import com.metrolist.shared.source.DirectStream
 import com.metrolist.shared.source.PlaybackSourceProvider
 import com.metrolist.shared.source.SourceSearchResult
 import com.metrolist.shared.source.SourceTrackRequest
+import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.utils.systemCountryCode
-import com.metrolist.shared.youtube.GlobalYouTube
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
