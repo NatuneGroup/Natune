@@ -1,7 +1,6 @@
 /*
  * Natune (2026)
- * Monochrome as a playback source: lossless FLAC from the tracks API servers the daily [MonochromeScrape] found,
- * matched the way Monochrome's own web player matches a track before the shared title gate checks it again.
+ * Monochrome lossless playback from discovered tracks servers and user-configured relays.
  * ArchiveTune (2026) | © Rukamori — github.com/rukamori | Portions © vossgraves — github.com/vossgraves
  * GPL-3.0 License | Contributors: see git history
  */
@@ -15,9 +14,14 @@ import com.metrolist.shared.source.providers.arr
 import com.metrolist.shared.source.providers.firstAnswer
 import com.metrolist.shared.source.providers.long
 import com.metrolist.shared.source.providers.obj
+import com.metrolist.shared.source.providers.parseInstanceList
 import com.metrolist.shared.source.providers.pathId
 import com.metrolist.shared.source.providers.str
+import com.metrolist.shared.source.providers.streamUrl
 import io.ktor.client.HttpClient
+import io.ktor.http.Url
+import io.ktor.http.decodeURLPart
+import io.ktor.http.encodeURLParameter
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -32,28 +36,33 @@ class MonochromeSource(
 
     private val http = ProviderHttp(client)
 
-    override fun isReady(): Boolean = Settings.shared.monochromeEnabled && MonochromeScrape.apiBases().isNotEmpty()
+    override fun isReady(): Boolean = Settings.shared.monochromeEnabled && servers().isNotEmpty()
+
+    private fun servers(): List<Server> =
+        parseInstanceList(Settings.shared.monochromeRelayUrls).map { Server(it, isRelay = true) } +
+            MonochromeScrape.apiBases().map { Server(it, isRelay = false) }
 
     override suspend fun resolve(request: SourceTrackRequest): DirectStream? {
-        val bases = MonochromeScrape.apiBases()
+        val servers = servers()
         request.pinnedTrackId?.let { id ->
-            val pinned = runCatching { pathId(id) }.getOrNull() ?: return null
-            return firstAnswer(bases, resolve = { base -> verify(stream(base, pinned, track = null)) })
+            return firstAnswer(servers, resolve = { server ->
+                val pinned = server.readPin(id) ?: return@firstAnswer null
+                verify(server, stream(server, pinned, track = null))
+            })
         }
         val query = listOf(request.artists.firstOrNull().orEmpty(), request.title).joinToString(" ").trim()
         if (query.isBlank()) return null
-        return firstAnswer(bases, resolve = { base ->
+        return firstAnswer(servers, resolve = { server ->
             val matches =
-                searchTracks(base, query, RESOLVE_LIMIT)
-                    .filter { it.playable }
+                searchTracks(server, query, RESOLVE_LIMIT)
                     .map { it to score(it, request) }
                     .filter { (_, score) -> score >= MIN_SCORE }
                     .sortedByDescending { (_, score) -> score }
             for ((track, _) in matches) {
-                val candidate = stream(base, track.trackId, track)
+                val candidate = stream(server, track.trackId, track)
                 val match = TitleMatch.evaluate(request.title, request.artists, request.album, request.durationMs, candidate)
                 if (!match.accepted) continue
-                val verified = verify(candidate) ?: continue
+                val verified = verify(server, candidate) ?: continue
                 if (TitleMatch.evaluate(request.title, request.artists, request.album, request.durationMs, verified).accepted) {
                     return@firstAnswer verified
                 }
@@ -67,14 +76,13 @@ class MonochromeSource(
         limit: Int,
     ): List<SourceSearchResult> {
         if (query.isBlank() || limit <= 0) return emptyList()
-        val bases = MonochromeScrape.apiBases()
-        return firstAnswer(bases, resolve = { base ->
-            searchTracks(base, query, limit)
-                .filter { it.playable }
+        return firstAnswer(servers(), resolve = { server ->
+            searchTracks(server, query, limit)
+                .take(limit)
                 .map { track ->
                     SourceSearchResult(
                         source = type,
-                        trackId = track.trackId,
+                        trackId = server.pin(track.trackId),
                         title = track.title,
                         artist = track.artists.joinToString(", "),
                         album = track.album,
@@ -87,26 +95,47 @@ class MonochromeSource(
     }
 
     private suspend fun searchTracks(
-        base: String,
+        server: Server,
         query: String,
         limit: Int,
     ): List<MonochromeTrack> {
-        val root = http.json("$base/search/tracks", params = mapOf("q" to query, "limit" to "$limit")) as? JsonObject
-        return root
-            ?.arr("tracks")
+        val response =
+            if (server.isRelay) {
+                http.json("${server.baseUrl}/search", params = mapOf("q" to query, "n" to "$limit"), headers = RELAY_HEADERS)
+            } else {
+                http.json("${server.baseUrl}/search/tracks", params = mapOf("q" to query, "limit" to "$limit"))
+            }
+        return (response as? JsonObject)
+            ?.arr(if (server.isRelay) "data" else "tracks")
             .orEmpty()
-            .mapNotNull { (it as? JsonObject)?.let(::parse) }
+            .mapNotNull { (it as? JsonObject)?.let { row -> parse(row, server.isRelay) } }
     }
 
-    private fun parse(obj: JsonObject): MonochromeTrack? {
-        val trackId = (obj.str("trackId") ?: obj.str("id"))?.let { runCatching { pathId(it) }.getOrNull() } ?: return null
-        val artistNames =
-            obj.arr("artistNames").orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) }
+    private fun parse(
+        obj: JsonObject,
+        isRelay: Boolean,
+    ): MonochromeTrack? {
+        if ((obj["playable"] as? JsonPrimitive)?.booleanOrNull == false) return null
+        val id = obj.str("trackId") ?: obj.str("id") ?: return null
+        val trackId = parseTrackId(id, isRelay) ?: return null
         val artists =
-            artistNames.ifEmpty {
-                obj.arr("artists").orEmpty().mapNotNull { (it as? JsonObject)?.str("name") }.ifEmpty {
-                    listOfNotNull(obj.obj("artist")?.str("name") ?: obj.str("artist"))
-                }
+            if (isRelay) {
+                obj
+                    .str("artist")
+                    .orEmpty()
+                    .split(RELAY_ARTIST_SEPARATOR)
+                    .map(String::trim)
+                    .filter(String::isNotEmpty)
+            } else {
+                obj
+                    .arr("artistNames")
+                    .orEmpty()
+                    .mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) }
+                    .ifEmpty {
+                        obj.arr("artists").orEmpty().mapNotNull { (it as? JsonObject)?.str("name") }.ifEmpty {
+                            listOfNotNull(obj.obj("artist")?.str("name") ?: obj.str("artist"))
+                        }
+                    }
             }
         // The tracks API reports `duration` in seconds on some servers and milliseconds on others.
         val durationMs = obj.long("durationMs") ?: obj.long("duration")?.let { if (it > 10_000) it else it * 1_000 }
@@ -114,10 +143,9 @@ class MonochromeSource(
             trackId = trackId,
             title = obj.str("title") ?: return null,
             artists = artists,
-            album = obj.str("albumTitle") ?: obj.str("releaseTitle") ?: obj.obj("release")?.str("title"),
+            album = obj.str("albumTitle") ?: obj.str("releaseTitle") ?: obj.obj("release")?.str("title") ?: obj.str("album"),
             artwork = (obj.str("artwork") ?: obj.str("cover"))?.takeIf { it.startsWith("https://") },
             durationMs = durationMs?.takeIf { it > 0L },
-            playable = (obj["playable"] as? JsonPrimitive)?.booleanOrNull != false,
         )
     }
 
@@ -159,14 +187,18 @@ class MonochromeSource(
         return score
     }
 
-    /** The tracks API serves the whole FLAC from `/track/{id}`, with range support, under a long-lived URL. */
     private fun stream(
-        base: String,
+        server: Server,
         trackId: String,
         track: MonochromeTrack?,
     ): DirectStream =
         DirectStream(
-            uri = "$base/track/$trackId",
+            uri =
+                if (server.isRelay) {
+                    "${server.baseUrl}/s/${trackId.encodeURLParameter()}?q=flac"
+                } else {
+                    "${server.baseUrl}/track/$trackId"
+                },
             mimeType = "audio/flac",
             codecs = "flac",
             contentLength = null,
@@ -179,14 +211,54 @@ class MonochromeSource(
             trustedDirectId = track == null,
         )
 
-    private suspend fun verify(stream: DirectStream): DirectStream? {
-        val probe = http.probe(stream.uri)?.takeIf { it.isFlac } ?: return null
+    private suspend fun verify(
+        server: Server,
+        stream: DirectStream,
+    ): DirectStream? {
+        val probe = http.probe(stream.uri, if (server.isRelay) RELAY_HEADERS else emptyMap())?.takeIf { it.isFlac } ?: return null
+        val playbackUrl =
+            if (server.isRelay) {
+                // Mochy Music's relay handshake returns a same-origin playback URL that requires no relay header.
+                relayPlaybackUrl(server.baseUrl, probe.headers["X-Relay-Stream"]) ?: return null
+            } else {
+                stream.uri
+            }
         return stream.copy(
+            uri = playbackUrl,
             contentLength = probe.length,
             sampleRate = probe.sampleRate,
             bitDepth = probe.bitDepth,
             matchedDurationMs = probe.durationMs ?: stream.matchedDurationMs,
         )
+    }
+
+    private fun relayPlaybackUrl(
+        baseUrl: String,
+        location: String?,
+    ): String? {
+        if (location == null || location.any { it == '\\' || it.isISOControl() }) return null
+        return runCatching {
+            val value = streamUrl(location)
+            val relay = Url(baseUrl)
+            val target = Url(value)
+            value.takeIf { target.host.equals(relay.host, ignoreCase = true) && target.port == relay.port }
+        }.getOrNull()
+    }
+
+    private class Server(
+        val baseUrl: String,
+        val isRelay: Boolean,
+    ) {
+        // A relay's IDs are local to that server. The encoded fields also keep ';' out of SongSourceTrackId.
+        private val pinPrefix = if (isRelay) "${baseUrl.encodeURLParameter()}|" else ""
+
+        fun pin(id: String): String = if (isRelay) pinPrefix + id.encodeURLParameter() else id
+
+        fun readPin(value: String): String? {
+            if (!value.startsWith(pinPrefix)) return null
+            val id = if (isRelay) runCatching { value.removePrefix(pinPrefix).decodeURLPart() }.getOrNull() else value
+            return id?.let { parseTrackId(it, isRelay) }
+        }
     }
 
     private data class MonochromeTrack(
@@ -196,7 +268,6 @@ class MonochromeSource(
         val album: String?,
         val artwork: String?,
         val durationMs: Long?,
-        val playable: Boolean,
     )
 
     private companion object {
@@ -204,5 +275,17 @@ class MonochromeSource(
         const val QUALITY_LABEL = "FLAC"
         const val RESOLVE_LIMIT = 8
         const val MIN_SCORE = 85
+        val RELAY_HEADERS = mapOf("X-Relay-Client" to "relay/2")
+        val RELAY_ARTIST_SEPARATOR = Regex("""(?<!\s)&(?!\s)""")
+
+        fun parseTrackId(
+            id: String,
+            isRelay: Boolean,
+        ): String? =
+            if (isRelay) {
+                id.takeIf { it.isNotBlank() && it.length <= 256 && it != "." && it != ".." && it.none(Char::isISOControl) }
+            } else {
+                runCatching { pathId(id) }.getOrNull()
+            }
     }
 }

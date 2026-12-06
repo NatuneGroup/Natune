@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.account
 import com.metrolist.shared.generated.resources.cancel
+import com.metrolist.shared.generated.resources.monochrome_relay_servers
+import com.metrolist.shared.generated.resources.monochrome_relay_servers_description
 import com.metrolist.shared.generated.resources.playback_sources
 import com.metrolist.shared.generated.resources.remove
 import com.metrolist.shared.generated.resources.save
@@ -31,6 +33,7 @@ import com.metrolist.shared.generated.resources.source_credential_empty
 import com.metrolist.shared.generated.resources.source_custom_instances
 import com.metrolist.shared.generated.resources.source_custom_instances_description
 import com.metrolist.shared.generated.resources.source_deezer
+import com.metrolist.shared.generated.resources.source_monochrome
 import com.metrolist.shared.generated.resources.source_qobuz
 import com.metrolist.shared.generated.resources.source_qobuz_add_account
 import com.metrolist.shared.generated.resources.source_qobuz_app_id
@@ -134,6 +137,17 @@ internal fun SettingsUiRegistryBuilder.registerSourceIntegrations() {
             ) { settings.qqMusicLoginType = it.toInt() }
         }
     }
+    page(SettingsPageId.INTEGRATION_MONOCHROME, stringResource(Res.string.source_monochrome), null, icon, SettingsTone.BLUE) {
+        group("monochromeServers", serversTitle) {
+            text(
+                id = "monochromeRelayUrls",
+                title = stringResource(Res.string.monochrome_relay_servers),
+                description = stringResource(Res.string.monochrome_relay_servers_description),
+                value = settings.monochromeRelayUrls,
+                multiline = true,
+            ) { settings.monochromeRelayUrls = it.trim() }
+        }
+    }
     rootGroup(
         stringResource(Res.string.playback_sources),
         SettingsPageId.INTEGRATION_TIDAL,
@@ -141,6 +155,7 @@ internal fun SettingsUiRegistryBuilder.registerSourceIntegrations() {
         SettingsPageId.INTEGRATION_DEEZER,
         SettingsPageId.INTEGRATION_AMAZON,
         SettingsPageId.INTEGRATION_QQ,
+        SettingsPageId.INTEGRATION_MONOCHROME,
     )
 
     if (addingQobuzAccount) {

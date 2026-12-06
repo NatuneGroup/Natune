@@ -27,6 +27,7 @@ import io.ktor.client.request.prepareRequest
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
+import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.URLProtocol
@@ -157,13 +158,17 @@ internal class ProviderHttp(
         }
 
     /** Reads only the media signature and FLAC stream info; a CDN ignoring Range cannot buffer the whole file. */
-    suspend fun probe(url: String): AudioProbe? =
+    suspend fun probe(
+        url: String,
+        requestHeaders: Map<String, String> = emptyMap(),
+    ): AudioProbe? =
         withTimeoutOrNull(timeoutMs) {
             try {
                 http
                     .prepareGet(streamUrl(url)) {
                         header(HttpHeaders.Range, "bytes=0-41")
                         header(HttpHeaders.Accept, "audio/*,*/*;q=0.8")
+                        requestHeaders.forEach { (key, value) -> header(key, value) }
                     }.execute { response ->
                         if (response.status.value !in 200..299) return@execute null
                         val type =
@@ -198,6 +203,7 @@ internal class ProviderHttp(
                             sampleRate = rate,
                             bitDepth = depth,
                             durationMs = rate?.let { (samples * 1000L / it).takeIf { duration -> duration > 0 } },
+                            headers = response.headers,
                             signature = prefix,
                         )
                     }
@@ -239,6 +245,7 @@ internal class AudioProbe(
     val sampleRate: Int?,
     val bitDepth: Int?,
     val durationMs: Long?,
+    val headers: Headers,
     private val signature: ByteArray,
 ) {
     val isFlac: Boolean get() = sampleRate != null && bitDepth != null
