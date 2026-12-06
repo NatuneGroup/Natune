@@ -6,6 +6,7 @@ import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.youtube.playback.PlaybackBandwidthMeter
 import com.metrolist.shared.youtube.playback.PlaybackEventKind
 import com.metrolist.shared.youtube.playback.PlaybackEventLog
+import com.metrolist.shared.youtube.playback.PlaybackResource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -55,6 +56,27 @@ internal val directMediaHttpClient =
         .addInterceptor(DirectMediaRedirectInterceptor)
         .retryOnConnectionFailure(true)
         .build()
+
+private val providerMediaHttpClient by lazy {
+    sharedOkHttpClient
+        .newBuilder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .addInterceptor { chain ->
+            val request = chain.request()
+            val url = request.url
+            if (!url.isHttps || url.username.isNotEmpty() || url.password.isNotEmpty()) {
+                throw IOException("Provider media requires an HTTPS URL without user info")
+            }
+            chain.proceed(request)
+        }.build()
+}
+
+/** Provider headers belong to the resolved audio URL. YouTube media keeps its own redirect policy. */
+fun PlaybackResource.rangeHttpClient(
+    mediaUrl: String = url,
+    defaultClient: OkHttpClient = directMediaHttpClient,
+): OkHttpClient = if (sourceStream?.uri == mediaUrl) providerMediaHttpClient else defaultClient
 
 class HttpRangeInputStream(
     private val httpClient: OkHttpClient = directMediaHttpClient,

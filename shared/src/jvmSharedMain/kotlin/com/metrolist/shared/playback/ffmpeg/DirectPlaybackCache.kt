@@ -123,7 +123,7 @@ object DirectPlaybackCache {
 
     suspend fun awaitCompletion(
         resource: PlaybackResource,
-        httpClient: OkHttpClient = directMediaHttpClient,
+        httpClient: OkHttpClient = resource.rangeHttpClient(),
     ): Boolean = find(resource)?.awaitCompletion(resource, httpClient) == true
 
     suspend fun copyComplete(
@@ -137,7 +137,7 @@ object DirectPlaybackCache {
     // Fetches only the ranges playback has not read yet, without waiting for the track to end.
     suspend fun complete(
         resource: PlaybackResource,
-        httpClient: OkHttpClient = directMediaHttpClient,
+        httpClient: OkHttpClient = resource.rangeHttpClient(),
         awaitReady: suspend () -> Unit = {},
     ): Boolean = resource.isDirectFile && find(resource)?.complete(resource, httpClient, awaitReady) == true
 
@@ -302,7 +302,7 @@ object DirectPlaybackCache {
 
         internal suspend fun awaitCompletion(
             resource: PlaybackResource? = null,
-            httpClient: OkHttpClient = directMediaHttpClient,
+            httpClient: OkHttpClient = resource?.rangeHttpClient() ?: directMediaHttpClient,
         ): Boolean {
             changes.first {
                 synchronized(this) { discarded || complete || playbackEnded }
