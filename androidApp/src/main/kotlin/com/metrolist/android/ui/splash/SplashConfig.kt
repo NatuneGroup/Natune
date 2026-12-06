@@ -15,7 +15,9 @@ package com.metrolist.android.ui.splash
 
 object SplashConfig {
     var AUTO_BURST: Boolean = true
-    var SLOTS_LOGO: Int = 28
+
+    // Natune's launch outline is 13 strokes; fewer slots cannot draw its outer ring and leaves.
+    var SLOTS_LOGO: Int = 64
     var SLOTS_BOLT: Int = 24
     var SLOTS_CROSS: Int = 24
 
