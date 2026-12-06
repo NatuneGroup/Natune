@@ -121,7 +121,7 @@ class SplashEngine {
         rebuildSlots()
 
         val center = SplashSlots.center(w, h)
-        val activeMembers = SplashConfig.getSlotCount(shape).coerceIn(12, minOf(memberBudget, MAX_MEMBERS))
+        val activeMembers = slotBudget()
 
         for (i in 0 until activeMembers) {
             val r = SplashConfig.Spawn.RING_INNER + Random.nextFloat() * SplashConfig.Spawn.RING_WIDTH
@@ -170,9 +170,12 @@ class SplashEngine {
 
     fun rebuildSlots() {
         if (width <= 0f || height <= 0f) return
-        currentShapeData = SplashSlots.build(shape, width, height, density)
+        currentShapeData = SplashSlots.build(shape, width, height, density, slotBudget())
         bindSlots()
     }
+
+    // Every slot needs a member to light it, so the outline is cut from the same budget as the particles.
+    private fun slotBudget(): Int = SplashConfig.getSlotCount(shape).coerceIn(12, minOf(memberBudget, MAX_MEMBERS))
 
     fun setShapeFromPathData(pathData: String) {
         if (pathData.isBlank() || width <= 0f || height <= 0f) return

@@ -54,6 +54,7 @@ object SplashSlots {
         val loops: List<IntRange>,
         val tips: List<Offset>,
         val outlinePath: Path,
+        val openLoops: Set<Int> = emptySet(),
     )
 
     fun center(
@@ -264,11 +265,13 @@ object SplashSlots {
         totalSlots: Int = SLOT_COUNT,
     ): ShapeSlots {
         val contourLengths = ArrayList<Float>()
+        val contourClosed = ArrayList<Boolean>()
         val measure = PathMeasure(path, false)
         do {
             val len = measure.length
             if (len > 0f) {
                 contourLengths.add(len)
+                contourClosed.add(measure.isClosed)
             }
         } while (measure.nextContour())
 
@@ -276,24 +279,12 @@ object SplashSlots {
             return ShapeSlots(emptyList(), listOf(0 until totalSlots), emptyList(), path)
         }
 
-        val totalLength = contourLengths.sum()
-        if (totalLength <= 0f) {
-            return ShapeSlots(emptyList(), listOf(0 until totalSlots), emptyList(), path)
-        }
-
-        val counts =
-            contourLengths
-                .map { len ->
-                    ((len / totalLength * totalSlots).toInt()).coerceAtLeast(3)
-                }.toMutableList()
-
-        val longestIndex = contourLengths.indices.maxByOrNull { contourLengths[it] } ?: 0
-        val diff = totalSlots - counts.sum()
-        counts[longestIndex] += diff
+        val counts = contourSlotCounts(contourLengths, contourClosed, totalSlots)
 
         val samplingMeasure = PathMeasure(path, false)
         val slots = ArrayList<Offset>(totalSlots)
         val loops = ArrayList<IntRange>(contourLengths.size)
+        val openLoops = HashSet<Int>()
         var contourIdx = 0
         val pos = FloatArray(2)
 
@@ -302,16 +293,18 @@ object SplashSlots {
             if (len <= 0f) continue
             if (contourIdx >= counts.size) break
             val count = counts[contourIdx]
-            val startIndex = slots.size
-            if (count > 0) {
-                val step = len / count
-                for (i in 0 until count) {
-                    samplingMeasure.getPosTan(i * step, pos, null)
-                    slots.add(Offset(pos[0], pos[1]))
-                }
-            }
-            loops.add(startIndex until slots.size)
+            val closed = contourClosed[contourIdx]
             contourIdx++
+            if (count <= 0) continue
+            val startIndex = slots.size
+            // An open stroke needs a point on both of its ends, a closed one wraps back to its start.
+            val step = if (closed) len / count else len / (count - 1)
+            for (i in 0 until count) {
+                samplingMeasure.getPosTan(minOf(len, i * step), pos, null)
+                slots.add(Offset(pos[0], pos[1]))
+            }
+            if (!closed) openLoops.add(loops.size)
+            loops.add(startIndex until slots.size)
         } while (samplingMeasure.nextContour())
 
         val centroid =
@@ -338,16 +331,52 @@ object SplashSlots {
             loops = loops,
             tips = tips,
             outlinePath = path,
+            openLoops = openLoops,
         )
     }
+
+    /**
+     * Spreads [totalSlots] over the outline's strokes so every drawn stroke stays recognisable and never gets a
+     * negative share. Closed shapes are kept before open strokes, longer before shorter, when the budget cannot
+     * hold every stroke's minimum; the rest of the slots go where the gap between neighbouring points is widest.
+     */
+    private fun contourSlotCounts(
+        lengths: List<Float>,
+        closed: List<Boolean>,
+        totalSlots: Int,
+    ): IntArray {
+        val counts = IntArray(lengths.size)
+        var used = 0
+        lengths.indices
+            .sortedWith(compareBy<Int> { !closed[it] }.thenByDescending { lengths[it] })
+            .forEach { index ->
+                val minimum = if (closed[index]) MIN_CLOSED_CONTOUR_SLOTS else MIN_OPEN_CONTOUR_SLOTS
+                if (used + minimum <= totalSlots) {
+                    counts[index] = minimum
+                    used += minimum
+                }
+            }
+        repeat(totalSlots - used) {
+            val widest =
+                lengths.indices
+                    .filter { counts[it] > 0 }
+                    .maxByOrNull { lengths[it] / (if (closed[it]) counts[it] else counts[it] - 1) }
+                    ?: return counts
+            counts[widest]++
+        }
+        return counts
+    }
+
+    private const val MIN_CLOSED_CONTOUR_SLOTS = 5
+    private const val MIN_OPEN_CONTOUR_SLOTS = 2
 
     fun build(
         shape: String,
         width: Float,
         height: Float,
         density: Float = 1f,
+        totalSlots: Int = SplashConfig.getSlotCount(shape),
     ): ShapeSlots {
-        val totalSlots = SplashConfig.getSlotCount(shape)
         if (width <= 0f || height <= 0f) {
             return ShapeSlots(
                 emptyList(),

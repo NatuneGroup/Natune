@@ -271,9 +271,11 @@ class SplashRenderer {
             } else {
                 SplashSlots.SLOT_COUNT
             }
-        for (range in loops) {
+        val openLoops = engine.currentShapeData.openLoops
+        for ((loopIndex, range) in loops.withIndex()) {
             val count = range.count()
-            for (i in 0 until count) {
+            val links = if (loopIndex in openLoops) count - 1 else count
+            for (i in 0 until links) {
                 val idx1 = range.first + i
                 val idx2 = range.first + ((i + 1) % count)
                 if (idx1 !in slotLookup.indices || idx2 !in slotLookup.indices) continue
