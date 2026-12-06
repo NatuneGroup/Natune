@@ -6012,7 +6012,7 @@
     <string name="natune_player_design_title">Player design</string>
     <string name="natune_player_design_overview">Player styles, backdrops, sliders, artwork, and menus</string>
     <string name="natune_lyrics_title">Lyrics design</string>
-    <string name="natune_lyrics_overview">Karaoke renderers, romanization, translation, and glow</string>
+    <string name="natune_lyrics_overview">Choose the lyrics style, engine, and background.</string>
     <string name="natune_liquid_glass_title">Liquid glass</string>
     <string name="natune_liquid_glass_overview">Refraction, blur, tint, and depth for glass surfaces</string>
     <string name="natune_home_design_title">Home design</string>
@@ -6035,10 +6035,12 @@
     <string name="natune_player_audio_quality_badge">Show audio quality badge</string>
     <string name="natune_mini_player_background">Mini player background</string>
     <string name="natune_mini_player_background_description">Surface drawn behind the mini player</string>
-    <string name="natune_lyrics_renderer">Lyrics renderer</string>
-    <string name="natune_lyrics_renderer_description">Layout used for synced lyrics</string>
+    <string name="natune_lyrics_style">Lyrics style</string>
+    <string name="natune_lyrics_engine">Lyrics engine</string>
+    <string name="natune_lyrics_enhanced">Enhanced</string>
+    <string name="natune_lyrics_metrolist_settings">Metrolist lyrics settings</string>
     <string name="natune_lyrics_word_by_word">Word-by-word highlight</string>
-    <string name="natune_lyrics_blur_inactive">Dim inactive lines</string>
+    <string name="natune_lyrics_blur_inactive">Blur inactive lines</string>
     <string name="natune_lyrics_glow_active">Glow the active line</string>
     <string name="natune_lyrics_center">Center lyrics</string>
     <string name="natune_lyrics_font_size">Lyrics font size</string>
@@ -6199,11 +6201,6 @@
     <string name="little_player_by_artists">by - %1$s</string>
     <string name="lyrics_from_source">Lyrics from %1$s</string>
     <string name="lyrics_auto_created">Created automatically</string>
-    <string name="natune_lyrics_v2_bounce">V2 word bounce</string>
-    <string name="natune_lyrics_v2_glow">V2 word glow</string>
-    <string name="natune_lyrics_v2_fill_width">V2 sweep edge width</string>
-    <string name="natune_lyrics_v2_line_bounce">V2 line bounce for line-timed lyrics</string>
-    <string name="natune_lyrics_v2_soft_reveal">V2 soft word reveal</string>
     <string name="natune_home_style_natune">Natune</string>
     <string name="share_selected">Share selected</string>
     <string name="lyrics_now_singing">Now singing: %1$s</string>
@@ -6213,6 +6210,8 @@
     <string name="follow_system_animations_description">Use the animation speed set in Android developer options instead of 1x</string>
     <string name="natune_lyrics_background">Lyrics background</string>
     <string name="natune_lyrics_background_description">How the lyrics page is painted behind the text.</string>
+    <string name="natune_lyrics_background_moving_blur">Moving blur</string>
+    <string name="natune_lyrics_background_coloring">Album colors</string>
     <string name="tiktok_feed_fullscreen">Full screen</string>
     <string name="unsynced">Unsynced</string>
     <string name="view_count_value">%1$s views</string>

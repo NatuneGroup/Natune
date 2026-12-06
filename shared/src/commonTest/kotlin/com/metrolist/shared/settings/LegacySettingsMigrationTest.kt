@@ -108,6 +108,40 @@ class LegacySettingsMigrationTest {
     }
 
     @Test
+    fun upgradingOrRestoringOldLyricsSettingsKeepsAWorkingRenderer() {
+        val previousChoices =
+            listOf(
+                1 to NatuneLyricsEngine.ENHANCED,
+                2 to NatuneLyricsEngine.ENHANCED,
+                3 to NatuneLyricsEngine.METROLIST,
+            )
+        for ((previousMode, expectedEngine) in previousChoices) {
+            val oldPreferences =
+                MapSettings(
+                    "settingsMigrationVersion" to 15,
+                    "natuneLyricsMode" to previousMode,
+                )
+            val upgraded = Settings(oldPreferences)
+            val restored = Settings(MapSettings())
+            restored.importBackupSettings(
+                PortableSettings(
+                    entries =
+                        listOf(
+                            PortableSetting("natuneLyricsMode", SettingType.INT, previousMode.toString()),
+                            PortableSetting("natuneLyricsV2GlowFactor", SettingType.FLOAT, "1.2"),
+                        ),
+                ),
+            )
+            for (settings in listOf(upgraded, restored, Settings(oldPreferences))) {
+                val expectedStyle = if (previousMode == 3) NatuneLyricsStyle.SIMPMUSIC else NatuneLyricsStyle.DEFAULT
+                assertEquals(expectedStyle, settings.natuneLyricsStyle)
+                assertEquals(expectedEngine, settings.natuneLyricsEngine)
+                assertFalse(settings.exportBackupSettings().entries.any { it.key == "natuneLyricsMode" })
+            }
+        }
+    }
+
+    @Test
     fun navigationBarSettingsSavedBeforeThePortAreConverted() {
         // Saved before the port: other names, the height in dp, the compact mode by position and settings now removed.
         val old =

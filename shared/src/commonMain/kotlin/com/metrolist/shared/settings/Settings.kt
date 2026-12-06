@@ -167,6 +167,7 @@ import com.metrolist.shared.constants.LastFmPhotoCacheJsonKey
 import com.metrolist.shared.constants.LastLibraryRefreshAccountKey
 import com.metrolist.shared.constants.LastLibraryRefreshEpochKey
 import com.metrolist.shared.constants.LastRemoteLibraryItemKeysJsonKey
+import com.metrolist.shared.constants.LegacyNatuneLyricsModeKey
 import com.metrolist.shared.constants.LibraryGridColumnsKey
 import com.metrolist.shared.constants.LibraryManualOrderKey
 import com.metrolist.shared.constants.LibraryPinchColumnsKey
@@ -239,13 +240,14 @@ import com.metrolist.shared.constants.NatuneLiquidGlassTintOpacityKey
 import com.metrolist.shared.constants.NatuneLyricsBackgroundStyleKey
 import com.metrolist.shared.constants.NatuneLyricsBlurInactiveKey
 import com.metrolist.shared.constants.NatuneLyricsCenterAlignedKey
+import com.metrolist.shared.constants.NatuneLyricsEngineKey
 import com.metrolist.shared.constants.NatuneLyricsFontSizeKey
 import com.metrolist.shared.constants.NatuneLyricsGlowActiveKey
 import com.metrolist.shared.constants.NatuneLyricsLineSpacingKey
-import com.metrolist.shared.constants.NatuneLyricsRendererStyleKey
 import com.metrolist.shared.constants.NatuneLyricsShareCardDarkKey
 import com.metrolist.shared.constants.NatuneLyricsShowRomanizationKey
 import com.metrolist.shared.constants.NatuneLyricsShowTranslationKey
+import com.metrolist.shared.constants.NatuneLyricsStyleKey
 import com.metrolist.shared.constants.NatuneLyricsV2BounceFactorKey
 import com.metrolist.shared.constants.NatuneLyricsV2FillTransitionWidthKey
 import com.metrolist.shared.constants.NatuneLyricsV2GlowFactorKey
@@ -1430,7 +1432,8 @@ class Settings(
     var natuneMiniPlayerShowSwipeHint by preference(NatuneMiniPlayerShowSwipeHintKey, true)
 
     // Natune Lyrics Visuals & AI/Romanization Controls
-    var natuneLyricsRendererStyle by preference(NatuneLyricsRendererStyleKey, NatuneLyricsRendererStyle.METROLIST)
+    var natuneLyricsEngine by preference(NatuneLyricsEngineKey, NatuneLyricsEngine.METROLIST)
+    var natuneLyricsStyle by preference(NatuneLyricsStyleKey, NatuneLyricsStyle.DEFAULT)
     var natuneLyricsBackgroundStyle by preference(NatuneLyricsBackgroundStyleKey, NatuneLyricsBackgroundStyle.DEFAULT)
     var natuneLyricsWordByWordEnabled by preference(NatuneLyricsWordByWordEnabledKey, true)
     var natuneLyricsBlurInactive by preference(NatuneLyricsBlurInactiveKey, true)
@@ -1440,11 +1443,6 @@ class Settings(
     var natuneLyricsCenterAligned by preference(NatuneLyricsCenterAlignedKey, false)
     var natuneLyricsShowRomanization by preference(NatuneLyricsShowRomanizationKey, true)
     var natuneLyricsShowTranslation by preference(NatuneLyricsShowTranslationKey, true)
-    var natuneLyricsV2BounceFactor by preference(NatuneLyricsV2BounceFactorKey, 1f)
-    var natuneLyricsV2GlowFactor by preference(NatuneLyricsV2GlowFactorKey, 1f)
-    var natuneLyricsV2FillTransitionWidth by preference(NatuneLyricsV2FillTransitionWidthKey, 8f)
-    var natuneLyricsV2LrcBounce by preference(NatuneLyricsV2LrcBounceKey, true)
-    var natuneLyricsV2SoftWordReveal by preference(NatuneLyricsV2SoftWordRevealKey, true)
     var natuneLyricsShareCardDark by preference(NatuneLyricsShareCardDarkKey, true)
 
     // Read these non-reactive payloads on demand to avoid retaining a second copy in Compose state.
@@ -1641,6 +1639,10 @@ class Settings(
                     it.key in excludedKeys || it.key in retiredPortableSettingTypes
                 }.associateBy { it.key }
                 .toMutableMap()
+        val oldLyricsMode = backup.entries.firstOrNull { it.key == LegacyNatuneLyricsModeKey }
+        legacyNatuneLyricsChoices(oldLyricsMode?.value).forEach { (key, value) ->
+            if (key !in entries) entries[key] = PortableSetting(key, SettingType.INT, value.toString())
+        }
         if ("keepScreenOnMode" !in entries) {
             backup.entries.firstOrNull { it.key == "keepScreenOn" }?.let { legacy ->
                 val mode = if (legacy.value.toBooleanStrict()) KeepScreenOnMode.PLAYER_AND_LYRICS else KeepScreenOnMode.NEVER
@@ -1982,6 +1984,12 @@ internal val retiredPortableSettingTypes =
         AnimatedCoverCacheSizeKey to SettingType.INT,
         "keepScreenOn" to SettingType.BOOLEAN,
         PromptContinuePlaybackKey to SettingType.BOOLEAN,
+        LegacyNatuneLyricsModeKey to SettingType.INT,
+        NatuneLyricsV2BounceFactorKey to SettingType.FLOAT,
+        NatuneLyricsV2FillTransitionWidthKey to SettingType.FLOAT,
+        NatuneLyricsV2GlowFactorKey to SettingType.FLOAT,
+        NatuneLyricsV2LrcBounceKey to SettingType.BOOLEAN,
+        NatuneLyricsV2SoftWordRevealKey to SettingType.BOOLEAN,
         "useLoginForBrowse" to SettingType.BOOLEAN,
         "enableAppleMusicArtwork" to SettingType.BOOLEAN,
         "appleMusicArtworkCacheJson" to SettingType.STRING,

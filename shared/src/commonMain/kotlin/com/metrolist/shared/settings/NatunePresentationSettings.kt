@@ -157,13 +157,14 @@ enum class NatuneLyricsBackgroundStyle {
     COLORING,
 }
 
-/** Natune lyrics renderer styles wired to Metrolist's LyricsRepository. */
-enum class NatuneLyricsRendererStyle {
-    ENHANCED,
-    SPOTIFY,
-    V2,
-    SIMPMUSIC,
+enum class NatuneLyricsEngine {
     METROLIST,
+    ENHANCED,
+}
+
+enum class NatuneLyricsStyle {
+    DEFAULT,
+    SIMPMUSIC,
 }
 
 /** Natune palette tonal style presets. */

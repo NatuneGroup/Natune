@@ -99,6 +99,7 @@ import com.metrolist.shared.generated.resources.jiosaavn_credit_description
 import com.metrolist.shared.generated.resources.jiosaavn_enable
 import com.metrolist.shared.generated.resources.jiosaavn_enable_description
 import com.metrolist.shared.generated.resources.jiosaavn_specific
+import com.metrolist.shared.generated.resources.lyrics_color_follow_theme
 import com.metrolist.shared.generated.resources.mochy_hide_settings_descriptions
 import com.metrolist.shared.generated.resources.mochy_hide_settings_descriptions_description
 import com.metrolist.shared.generated.resources.monochrome_enable
@@ -132,23 +133,21 @@ import com.metrolist.shared.generated.resources.natune_liquid_glass_tint
 import com.metrolist.shared.generated.resources.natune_liquid_glass_title
 import com.metrolist.shared.generated.resources.natune_liquid_glass_vibrancy
 import com.metrolist.shared.generated.resources.natune_lyrics_background
+import com.metrolist.shared.generated.resources.natune_lyrics_background_coloring
 import com.metrolist.shared.generated.resources.natune_lyrics_background_description
+import com.metrolist.shared.generated.resources.natune_lyrics_background_moving_blur
 import com.metrolist.shared.generated.resources.natune_lyrics_blur_inactive
 import com.metrolist.shared.generated.resources.natune_lyrics_center
+import com.metrolist.shared.generated.resources.natune_lyrics_engine
+import com.metrolist.shared.generated.resources.natune_lyrics_enhanced
 import com.metrolist.shared.generated.resources.natune_lyrics_font_size
 import com.metrolist.shared.generated.resources.natune_lyrics_glow_active
 import com.metrolist.shared.generated.resources.natune_lyrics_line_spacing
-import com.metrolist.shared.generated.resources.natune_lyrics_renderer
-import com.metrolist.shared.generated.resources.natune_lyrics_renderer_description
+import com.metrolist.shared.generated.resources.natune_lyrics_metrolist_settings
 import com.metrolist.shared.generated.resources.natune_lyrics_romanization
-import com.metrolist.shared.generated.resources.natune_lyrics_share_dark
+import com.metrolist.shared.generated.resources.natune_lyrics_style
 import com.metrolist.shared.generated.resources.natune_lyrics_title
 import com.metrolist.shared.generated.resources.natune_lyrics_translation
-import com.metrolist.shared.generated.resources.natune_lyrics_v2_bounce
-import com.metrolist.shared.generated.resources.natune_lyrics_v2_fill_width
-import com.metrolist.shared.generated.resources.natune_lyrics_v2_glow
-import com.metrolist.shared.generated.resources.natune_lyrics_v2_line_bounce
-import com.metrolist.shared.generated.resources.natune_lyrics_v2_soft_reveal
 import com.metrolist.shared.generated.resources.natune_lyrics_word_by_word
 import com.metrolist.shared.generated.resources.natune_mini_player_background
 import com.metrolist.shared.generated.resources.natune_mini_player_background_description
@@ -240,6 +239,8 @@ import com.metrolist.shared.generated.resources.saavn_quality_320
 import com.metrolist.shared.generated.resources.saavn_quality_96
 import com.metrolist.shared.generated.resources.save
 import com.metrolist.shared.generated.resources.set_source_priority
+import com.metrolist.shared.generated.resources.settings_default
+import com.metrolist.shared.generated.resources.settings_lyrics_description
 import com.metrolist.shared.generated.resources.slider_standard
 import com.metrolist.shared.generated.resources.slim
 import com.metrolist.shared.generated.resources.source_amazon_enable
@@ -280,6 +281,9 @@ import com.metrolist.shared.generated.resources.squiggly
 import com.metrolist.shared.settings.NatuneAppFontPreference
 import com.metrolist.shared.settings.NatuneHomeScreenStyle
 import com.metrolist.shared.settings.NatuneInterfaceStyle
+import com.metrolist.shared.settings.NatuneLyricsBackgroundStyle
+import com.metrolist.shared.settings.NatuneLyricsEngine
+import com.metrolist.shared.settings.NatuneLyricsStyle
 import com.metrolist.shared.settings.NatuneNavigationBarCompactBehavior
 import com.metrolist.shared.settings.NatuneNavigationBarStyle
 import com.metrolist.shared.settings.NatunePlayerDesignStyle
@@ -909,18 +913,52 @@ fun NatuneDesignSettingsScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun NatuneLyricsSettingsScreen(modifier: Modifier = Modifier) {
+fun NatuneLyricsSettingsScreen(
+    onOpenMetrolistSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val settings = Settings.shared
+    val useSimpMusic = settings.natuneLyricsStyle == NatuneLyricsStyle.SIMPMUSIC
+    val useMetrolist = !useSimpMusic && settings.natuneLyricsEngine == NatuneLyricsEngine.METROLIST
     NatuneSettingsPage(title = stringResource(Res.string.natune_lyrics_title), modifier = modifier) {
         NatuneEnumChoice(
             first = true,
-            last = true,
-            title = stringResource(Res.string.natune_lyrics_renderer),
-            description = stringResource(Res.string.natune_lyrics_renderer_description),
-            current = settings.natuneLyricsRendererStyle,
-            labels = emptyMap(),
-            onSelect = { settings.natuneLyricsRendererStyle = it },
+            last = useSimpMusic,
+            title = stringResource(Res.string.natune_lyrics_style),
+            description = null,
+            current = settings.natuneLyricsStyle,
+            labels =
+                mapOf(
+                    NatuneLyricsStyle.DEFAULT to stringResource(Res.string.settings_default),
+                    NatuneLyricsStyle.SIMPMUSIC to stringResource(Res.string.natune_style_simpmusic),
+                ),
+            onSelect = { settings.natuneLyricsStyle = it },
         )
+        if (!useSimpMusic) {
+            NatuneEnumChoice(
+                last = !useMetrolist,
+                title = stringResource(Res.string.natune_lyrics_engine),
+                description = null,
+                current = settings.natuneLyricsEngine,
+                labels =
+                    mapOf(
+                        NatuneLyricsEngine.METROLIST to stringResource(Res.string.natune_style_metrolist),
+                        NatuneLyricsEngine.ENHANCED to stringResource(Res.string.natune_lyrics_enhanced),
+                    ),
+                onSelect = { settings.natuneLyricsEngine = it },
+            )
+        }
+        if (useMetrolist) {
+            NatuneSettingsPageRow(
+                title = stringResource(Res.string.natune_lyrics_metrolist_settings),
+                subtitle = stringResource(Res.string.settings_lyrics_description),
+                icon = MetrolistIcons.Outlined.Lyrics,
+                customIcon = null,
+                first = false,
+                last = true,
+                onClick = onOpenMetrolistSettings,
+            )
+        }
         Spacer(Modifier.height(12.dp))
         NatuneEnumChoice(
             first = true,
@@ -928,93 +966,70 @@ fun NatuneLyricsSettingsScreen(modifier: Modifier = Modifier) {
             title = stringResource(Res.string.natune_lyrics_background),
             description = stringResource(Res.string.natune_lyrics_background_description),
             current = settings.natuneLyricsBackgroundStyle,
-            labels = emptyMap(),
+            labels =
+                mapOf(
+                    NatuneLyricsBackgroundStyle.DEFAULT to stringResource(Res.string.settings_default),
+                    NatuneLyricsBackgroundStyle.MOVING_BLUR to stringResource(Res.string.natune_lyrics_background_moving_blur),
+                    NatuneLyricsBackgroundStyle.FOLLOW_THEME to stringResource(Res.string.lyrics_color_follow_theme),
+                    NatuneLyricsBackgroundStyle.COLORING to stringResource(Res.string.natune_lyrics_background_coloring),
+                ),
             onSelect = { settings.natuneLyricsBackgroundStyle = it },
         )
+        if (useMetrolist) return@NatuneSettingsPage
+
         Spacer(Modifier.height(12.dp))
         NatuneSwitchRow(
             first = true,
-            title = stringResource(Res.string.natune_lyrics_word_by_word),
-            checked = settings.natuneLyricsWordByWordEnabled,
-            onCheckedChange = { settings.natuneLyricsWordByWordEnabled = it },
-        )
-        NatuneSwitchRow(
             title = stringResource(Res.string.natune_lyrics_blur_inactive),
             checked = settings.natuneLyricsBlurInactive,
             onCheckedChange = { settings.natuneLyricsBlurInactive = it },
         )
-        NatuneSwitchRow(
-            title = stringResource(Res.string.natune_lyrics_glow_active),
-            checked = settings.natuneLyricsGlowActive,
-            onCheckedChange = { settings.natuneLyricsGlowActive = it },
-        )
-        NatuneSwitchRow(
-            title = stringResource(Res.string.natune_lyrics_center),
-            checked = settings.natuneLyricsCenterAligned,
-            onCheckedChange = { settings.natuneLyricsCenterAligned = it },
-        )
+        if (useSimpMusic) {
+            NatuneSwitchRow(
+                title = stringResource(Res.string.natune_lyrics_word_by_word),
+                checked = settings.natuneLyricsWordByWordEnabled,
+                onCheckedChange = { settings.natuneLyricsWordByWordEnabled = it },
+            )
+            NatuneSwitchRow(
+                title = stringResource(Res.string.natune_lyrics_glow_active),
+                checked = settings.natuneLyricsGlowActive,
+                onCheckedChange = { settings.natuneLyricsGlowActive = it },
+            )
+            NatuneSwitchRow(
+                title = stringResource(Res.string.natune_lyrics_center),
+                checked = settings.natuneLyricsCenterAligned,
+                onCheckedChange = { settings.natuneLyricsCenterAligned = it },
+            )
+        }
         NatuneSwitchRow(
             title = stringResource(Res.string.natune_lyrics_romanization),
             checked = settings.natuneLyricsShowRomanization,
             onCheckedChange = { settings.natuneLyricsShowRomanization = it },
         )
         NatuneSwitchRow(
+            last = true,
             title = stringResource(Res.string.natune_lyrics_translation),
             checked = settings.natuneLyricsShowTranslation,
             onCheckedChange = { settings.natuneLyricsShowTranslation = it },
         )
-        NatuneSwitchRow(
-            last = true,
-            title = stringResource(Res.string.natune_lyrics_share_dark),
-            checked = settings.natuneLyricsShareCardDark,
-            onCheckedChange = { settings.natuneLyricsShareCardDark = it },
-        )
         Spacer(Modifier.height(12.dp))
         NatuneSliderRow(
             first = true,
+            last = !useSimpMusic,
             title = stringResource(Res.string.natune_lyrics_font_size),
             value = settings.natuneLyricsFontSize,
             valueRange = 16f..40f,
             onChange = { settings.natuneLyricsFontSize = it },
         )
-        NatuneSliderRow(
-            last = true,
-            title = stringResource(Res.string.natune_lyrics_line_spacing),
-            value = settings.natuneLyricsLineSpacing,
-            valueRange = 1f..2.2f,
-            onChange = { settings.natuneLyricsLineSpacing = it },
-        )
-        Spacer(Modifier.height(12.dp))
-        NatuneSliderRow(
-            first = true,
-            title = stringResource(Res.string.natune_lyrics_v2_bounce),
-            value = settings.natuneLyricsV2BounceFactor,
-            valueRange = 0f..2f,
-            onChange = { settings.natuneLyricsV2BounceFactor = it },
-        )
-        NatuneSliderRow(
-            title = stringResource(Res.string.natune_lyrics_v2_glow),
-            value = settings.natuneLyricsV2GlowFactor,
-            valueRange = 0f..2f,
-            onChange = { settings.natuneLyricsV2GlowFactor = it },
-        )
-        NatuneSliderRow(
-            title = stringResource(Res.string.natune_lyrics_v2_fill_width),
-            value = settings.natuneLyricsV2FillTransitionWidth,
-            valueRange = 0f..24f,
-            onChange = { settings.natuneLyricsV2FillTransitionWidth = it },
-        )
-        NatuneSwitchRow(
-            title = stringResource(Res.string.natune_lyrics_v2_line_bounce),
-            checked = settings.natuneLyricsV2LrcBounce,
-            onCheckedChange = { settings.natuneLyricsV2LrcBounce = it },
-        )
-        NatuneSwitchRow(
-            last = true,
-            title = stringResource(Res.string.natune_lyrics_v2_soft_reveal),
-            checked = settings.natuneLyricsV2SoftWordReveal,
-            onCheckedChange = { settings.natuneLyricsV2SoftWordReveal = it },
-        )
+        if (useSimpMusic) {
+            NatuneSliderRow(
+                last = true,
+                title = stringResource(Res.string.natune_lyrics_line_spacing),
+                value = settings.natuneLyricsLineSpacing,
+                valueRange = 1f..2.2f,
+                onChange = { settings.natuneLyricsLineSpacing = it },
+            )
+        }
     }
 }
 

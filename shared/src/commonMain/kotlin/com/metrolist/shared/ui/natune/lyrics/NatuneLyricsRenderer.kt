@@ -28,7 +28,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -50,7 +49,7 @@ import com.metrolist.shared.model.AgentInfo
 import com.metrolist.shared.model.LyricsEntry
 import com.metrolist.shared.model.LyricsTimingKind
 import com.metrolist.shared.playback.PlaybackSeekSource
-import com.metrolist.shared.settings.NatuneLyricsRendererStyle
+import com.metrolist.shared.settings.NatuneLyricsStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.lyrics.LyricsSelectionState
 import com.metrolist.shared.ui.components.lyrics.rememberSmoothLyricsPositionState
@@ -87,6 +86,7 @@ internal class NatuneLyricsInput(
     val agents: Map<String, AgentInfo>,
     val onSelectLine: ((Int) -> Unit)?,
     val credits: LyricsCredits,
+    val songId: Any?,
 ) {
     /** Starts selecting from the entry that a rendered line starting at [startMs] came from. */
     fun selectLineAt(startMs: Int) {
@@ -96,15 +96,11 @@ internal class NatuneLyricsInput(
             }
         if (index != null) onSelectLine?.invoke(index)
     }
-
-    fun selectEntry(entry: LyricsEntry) {
-        val index = lyrics.indexOf(entry)
-        if (index >= 0 && entry.text.isNotBlank()) onSelectLine?.invoke(index)
-    }
 }
 
 @Composable
-fun NatuneLyricsRenderer(
+internal fun NatuneLyricsRenderer(
+    style: NatuneLyricsStyle,
     lyrics: List<LyricsEntry>,
     noLyricsText: String,
     isLoading: Boolean,
@@ -121,6 +117,7 @@ fun NatuneLyricsRenderer(
     selection: LyricsSelectionState = remember(lyrics) { LyricsSelectionState() },
     onShareSelection: ((String) -> Unit)? = null,
     songwriters: List<String> = emptyList(),
+    songId: Any? = null,
 ) {
     val credits = remember(songwriters) { LyricsCredits(songwriters.filter { it.isNotBlank() }.distinct()) }
     val input =
@@ -139,19 +136,11 @@ fun NatuneLyricsRenderer(
             agents,
             if (onShareSelection != null) selection::select else null,
             credits,
+            songId,
         )
-    LyricsFontTheme {
-        when (Settings.shared.natuneLyricsRendererStyle) {
-            NatuneLyricsRendererStyle.SIMPMUSIC -> NatuneSimpMusicLyrics(input, modifier)
-
-            NatuneLyricsRendererStyle.SPOTIFY -> NatuneSpotifyLyrics(input, modifier)
-
-            NatuneLyricsRendererStyle.V2 -> NatuneV2Lyrics(input, modifier)
-
-            NatuneLyricsRendererStyle.ENHANCED,
-            NatuneLyricsRendererStyle.METROLIST,
-            -> NatuneEnhancedLyrics(input, modifier)
-        }
+    when (style) {
+        NatuneLyricsStyle.DEFAULT -> LyricsFontTheme { NatuneEnhancedLyrics(input, modifier) }
+        NatuneLyricsStyle.SIMPMUSIC -> NatuneSimpMusicLyrics(input, modifier)
     }
     if (onShareSelection != null && selection.isActive) {
         NatuneLyricsSelectionSheet(lyrics, selection, onShareSelection)
@@ -178,7 +167,7 @@ internal fun rememberNatuneLyricsClock(
                 )
             derivedStateOf { state.longValue }
         } else {
-            remember(input.currentPosition) { mutableLongStateOf(input.currentPosition) }
+            rememberUpdatedState(input.currentPosition)
         }
     val offset = rememberUpdatedState(input.timingOffsetMs)
     val lead = rememberUpdatedState(leadMs)
@@ -189,14 +178,15 @@ internal fun rememberNatuneLyricsClock(
 internal fun NatuneLyricsMessage(
     input: NatuneLyricsInput,
     modifier: Modifier = Modifier,
+    isEmpty: Boolean = input.lyrics.isEmpty(),
 ): Boolean {
-    if (input.isLoading && input.lyrics.isEmpty()) {
+    if (input.isLoading && isEmpty) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = input.textColor.copy(alpha = 0.7f))
         }
         return true
     }
-    if (input.lyrics.isEmpty()) {
+    if (isEmpty) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
                 text = input.noLyricsText,
@@ -260,7 +250,7 @@ internal fun NatuneEnhancedLyrics(
     val wordSynced = remember(input.lyrics) { lyricsTimingKind(input.lyrics) == LyricsTimingKind.WORD_SYNCED }
     val leadMs = if (wordSynced) 0L else LRC_LEAD_MS
     val synced = remember(input.lyrics) { buildNatuneSyncedLyrics(input.lyrics) }
-    val songKey = remember(input.lyrics) { input.lyrics.firstOrNull()?.time to input.lyrics.size }
+    val songKey = input.songId ?: remember(input.lyrics) { input.lyrics.hashCode() }
     val clock = rememberNatuneLyricsClock(input, leadMs, songKey)
     val listState = key(songKey) { rememberLyricsLazyListState() }
     val showTranslation = settings.natuneLyricsShowTranslation && remember(input.lyrics) { hasTranslations(input.lyrics) }

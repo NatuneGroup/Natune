@@ -41,6 +41,10 @@ internal fun organizeSettingsRegistry(registry: SettingsUiRegistry): SettingsUiR
         ).withPageLinks(
             SettingsPageId.PLAYER,
             stringResource(Res.string.settings_section_player_content),
+            SettingsPageId.NATUNE_LYRICS,
+        ).withPageLinks(
+            SettingsPageId.NATUNE_LYRICS,
+            moreSettings,
             SettingsPageId.LYRICS,
         ).withPageLinks(
             SettingsPageId.APPEARANCE,

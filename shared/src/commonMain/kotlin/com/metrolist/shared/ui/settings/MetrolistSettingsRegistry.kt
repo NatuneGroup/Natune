@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.generated.resources.source_settings
 import com.metrolist.shared.generated.resources.source_settings_subtitle
+import com.metrolist.shared.settings.NatuneLyricsEngine
+import com.metrolist.shared.settings.NatuneLyricsStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import org.jetbrains.compose.resources.stringResource
@@ -129,6 +131,30 @@ fun rememberMetrolistSettingsRegistry(
                             Res.string.eq_wizard,
                             Res.string.import_from_file,
                         )
+                    }
+
+                    SettingsPageId.NATUNE_LYRICS -> {
+                        val settings = Settings.shared
+                        val useSimpMusic = settings.natuneLyricsStyle == NatuneLyricsStyle.SIMPMUSIC
+                        buildList {
+                            add(Res.string.natune_lyrics_style)
+                            add(Res.string.natune_lyrics_background)
+                            if (!useSimpMusic) add(Res.string.natune_lyrics_engine)
+                            if (!useSimpMusic && settings.natuneLyricsEngine == NatuneLyricsEngine.METROLIST) {
+                                add(Res.string.natune_lyrics_metrolist_settings)
+                            } else {
+                                add(Res.string.natune_lyrics_blur_inactive)
+                                add(Res.string.natune_lyrics_font_size)
+                                add(Res.string.natune_lyrics_romanization)
+                                add(Res.string.natune_lyrics_translation)
+                            }
+                            if (useSimpMusic) {
+                                add(Res.string.natune_lyrics_word_by_word)
+                                add(Res.string.natune_lyrics_line_spacing)
+                                add(Res.string.natune_lyrics_glow_active)
+                                add(Res.string.natune_lyrics_center)
+                            }
+                        }
                     }
 
                     SettingsPageId.DEVTOOLS -> {

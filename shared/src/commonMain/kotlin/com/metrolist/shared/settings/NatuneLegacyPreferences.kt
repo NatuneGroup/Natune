@@ -1,5 +1,6 @@
 package com.metrolist.shared.settings
 
+import com.metrolist.shared.constants.LegacyNatuneLyricsModeKey
 import com.metrolist.shared.constants.NatuneAppFontKey
 import com.metrolist.shared.constants.NatuneAppleMusicExperienceKey
 import com.metrolist.shared.constants.NatuneAppleMusicMenusChosenKey
@@ -20,9 +21,10 @@ import com.metrolist.shared.constants.NatuneLiquidGlassRefractionHeightKey
 import com.metrolist.shared.constants.NatuneLiquidGlassShadowDepthKey
 import com.metrolist.shared.constants.NatuneLiquidGlassTintOpacityKey
 import com.metrolist.shared.constants.NatuneLyricsBlurInactiveKey
+import com.metrolist.shared.constants.NatuneLyricsEngineKey
 import com.metrolist.shared.constants.NatuneLyricsFontSizeKey
 import com.metrolist.shared.constants.NatuneLyricsLineSpacingKey
-import com.metrolist.shared.constants.NatuneLyricsRendererStyleKey
+import com.metrolist.shared.constants.NatuneLyricsStyleKey
 import com.metrolist.shared.constants.NatuneMiniPlayerBackgroundStyleKey
 import com.metrolist.shared.constants.NatuneNavStyleBeforeAppleMusicKey
 import com.metrolist.shared.constants.NatuneNavigationBarStyleKey
@@ -93,7 +95,9 @@ internal fun mappedNatunePreferences(read: (String) -> Any?): Map<String, Any> =
         choice("playerBackgroundStyle", NatunePlayerBackgroundStyleKey, NatunePlayerBackgroundStyle.entries)
         choice("miniPlayerBackgroundStyle", NatuneMiniPlayerBackgroundStyleKey, NatuneMiniPlayerBackgroundStyle.entries)
         choice("sliderStyle", NatunePlayerSliderStyleKey, NatuneSliderStyle.entries, mapOf("Standard" to "DEFAULT", "Wavy" to "SQUIGGLY"))
-        choice("lyricsMode", NatuneLyricsRendererStyleKey, NatuneLyricsRendererStyle.entries)
+        legacyNatuneLyricsChoices(read(LegacyNatuneLyricsModeKey) ?: read("lyricsMode")).forEach { (key, value) ->
+            if (read(key) == null) put(key, value)
+        }
         inverted("hide_liked_songs_card", "showLikedPlaylist")
         inverted("hide_offline_card", "showDownloadedPlaylist")
         inverted("hide_cached_card", "showCachedPlaylist")
@@ -141,3 +145,16 @@ internal fun mappedNatunePreferences(read: (String) -> Any?): Map<String, Any> =
         flag("liquidGlassBackdropVibrancy", NatuneLiquidGlassBackdropVibrancyKey)
         flag("liquidGlassAdaptiveLuminance", NatuneLiquidGlassAdaptiveLuminanceKey)
     }
+
+// Pre-KMP stored enum names; earlier KMP settings and portable backups stored ordinals.
+internal fun legacyNatuneLyricsChoices(mode: Any?): Map<String, Int> {
+    val stored = mode?.toString()
+    val engine =
+        when (stored) {
+            "0", "1", "2", "ENHANCED", "SPOTIFY", "V2" -> NatuneLyricsEngine.ENHANCED
+            "3", "4", "SIMPMUSIC", "METROLIST" -> NatuneLyricsEngine.METROLIST
+            else -> return emptyMap()
+        }
+    val style = if (stored == "3" || stored == "SIMPMUSIC") NatuneLyricsStyle.SIMPMUSIC else NatuneLyricsStyle.DEFAULT
+    return mapOf(NatuneLyricsEngineKey to engine.ordinal, NatuneLyricsStyleKey to style.ordinal)
+}
