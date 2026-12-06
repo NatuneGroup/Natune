@@ -686,7 +686,6 @@ private fun AppleMusicControlsColumn(
                     CodecBadge(
                         quality = scope.quality,
                         contentColor = Color.White,
-                        onClick = actions.showSongDetails,
                         modifier = Modifier.align(Alignment.Center),
                     )
                 }

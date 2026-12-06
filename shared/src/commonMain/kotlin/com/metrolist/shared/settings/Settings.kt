@@ -116,6 +116,8 @@ import com.metrolist.shared.constants.DeviceConnectExperimentalEnabledKey
 import com.metrolist.shared.constants.DeviceConnectServerPortKey
 import com.metrolist.shared.constants.DevtoolsBenchmarkClientsKey
 import com.metrolist.shared.constants.DevtoolsPlaybackClientKey
+import com.metrolist.shared.constants.DevtoolsShowDiscordDebugKey
+import com.metrolist.shared.constants.DevtoolsShowNerdStatsKey
 import com.metrolist.shared.constants.DevtoolsUnlockedKey
 import com.metrolist.shared.constants.DisableAnimatedArtworkOnMobileDataKey
 import com.metrolist.shared.constants.DisableAnimationsKey
@@ -331,6 +333,7 @@ import com.metrolist.shared.constants.QobuzBackupBaseUrlKey
 import com.metrolist.shared.constants.QobuzBackupEnabledKey
 import com.metrolist.shared.constants.QobuzCustomInstancesKey
 import com.metrolist.shared.constants.QobuzEnabledKey
+import com.metrolist.shared.constants.QobuzTokensKey
 import com.metrolist.shared.constants.QqMusicAudioQualityKey
 import com.metrolist.shared.constants.QqMusicEnabledKey
 import com.metrolist.shared.constants.QqMusicKeyKey
@@ -1589,6 +1592,7 @@ class Settings(
     var tidalCountryCode by preference(TidalCountryCodeKey, "")
     var qobuzAudioQuality by preference(QobuzAudioQualityKey, "LOSSLESS")
     var qobuzCustomInstances by preference(QobuzCustomInstancesKey, "")
+    var qobuzTokens by preference(QobuzTokensKey, "")
     var qobuzBackupBaseUrl by preference(QobuzBackupBaseUrlKey, "https://mls.kouzu.in")
     var deezerAudioQuality by preference(DeezerAudioQualityKey, "FLAC")
     var deezerCustomInstances by preference(DeezerCustomInstancesKey, "")
@@ -1609,6 +1613,8 @@ class Settings(
     var splashOverlayEnabled by preference(SplashOverlayEnabledKey, true)
     var forceHighRefreshRate by preference(ForceHighRefreshRateKey, true)
     var showCodecOnPlayer by preference(ShowCodecOnPlayerKey, true)
+    var devtoolsShowDiscordDebug by preference(DevtoolsShowDiscordDebugKey, false)
+    var devtoolsShowNerdStats by preference(DevtoolsShowNerdStatsKey, false)
     var swipeUpToOpenQueue by preference(SwipeUpToOpenQueueKey, true)
     var natunePlayerDesignStyle by preference(NatunePlayerDesignStyleKey, NatunePlayerDesignStyle.Default)
     var natunePlayerMenuStyle by preference(NatunePlayerMenuStyleKey, NatunePlayerMenuStyle.Default)

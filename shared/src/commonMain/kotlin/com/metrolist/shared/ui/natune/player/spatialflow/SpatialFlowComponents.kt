@@ -285,7 +285,6 @@ internal fun WavySliderWithLabels(
     contentSecondary: Color,
     isDark: Boolean,
     quality: StreamQuality? = null,
-    onQualityClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var isScrubbing by remember { mutableStateOf(false) }
@@ -321,7 +320,7 @@ internal fun WavySliderWithLabels(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(text = formatDuration(displayPos), style = MaterialTheme.typography.labelSmall, color = contentSecondary)
-            if (quality != null) CodecBadge(quality = quality, contentColor = contentColor, onClick = onQualityClick)
+            if (quality != null) CodecBadge(quality = quality, contentColor = contentColor)
             Text(text = formatDuration(duration), style = MaterialTheme.typography.labelSmall, color = contentSecondary)
         }
     }

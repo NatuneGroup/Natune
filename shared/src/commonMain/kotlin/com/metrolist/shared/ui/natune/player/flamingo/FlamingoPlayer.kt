@@ -102,6 +102,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -425,13 +426,13 @@ fun FlamingoPlayerContent(
                             }
                         }
 
-                        Box(
-                            modifier =
-                                Modifier
-                                    .matchParentSize()
-                                    .graphicsLayer { alpha = canvasSurfacesAlpha * canvasBackdropReveal }
-                                    .then(if (presentation.sharedBackground) Modifier else Modifier.background(FlamingoCanvasScrimBrush)),
-                        )
+                        if (canvasFrostAllowed) {
+                            Box(
+                                Modifier.matchParentSize().drawBehind {
+                                    drawRect(FlamingoCanvasScrimBrush, alpha = canvasSurfacesAlpha * canvasBackdropReveal)
+                                },
+                            )
+                        }
 
                         val flightModifier =
                             canvasFlightSlotRect?.let { slot ->
@@ -669,7 +670,6 @@ fun FlamingoPlayerContent(
                                         showControl.value = true
                                         lastClickTime.longValue = clock.elapsedNow().inWholeMilliseconds
                                     },
-                                    onQualityClick = actions.showSongDetails,
                                     availableHeight = boxMaxHeight,
                                     modifier = Modifier.padding(top = stages.topGap),
                                 )
@@ -970,7 +970,6 @@ private fun FlamingoLandscape(
                 onLyrics = actions.toggleLyrics,
                 onPlaylist = onPlaylist,
                 onSlider = {},
-                onQualityClick = actions.showSongDetails,
                 availableHeight = availableHeight,
                 modifier = Modifier.padding(top = 8.dp),
             )
@@ -1366,7 +1365,6 @@ private fun FlamingoPlayerControl(
     onLyrics: () -> Unit,
     onPlaylist: () -> Unit,
     onSlider: () -> Unit,
-    onQualityClick: () -> Unit = {},
     modifier: Modifier,
 ) {
     val haptics = rememberMetrolistHaptics()
@@ -1461,7 +1459,7 @@ private fun FlamingoPlayerControl(
             }
             if (LocalPlayerPresentation.current.showCodec && scope.quality != null) {
                 Box(modifier = Modifier.fillMaxWidth().height(20.dp), contentAlignment = Alignment.Center) {
-                    CodecBadge(quality = scope.quality, onClick = onQualityClick)
+                    CodecBadge(quality = scope.quality)
                 }
             }
         }

@@ -13,6 +13,7 @@ import com.metrolist.shared.constants.DelegatedSessionIdKey
 import com.metrolist.shared.constants.DiscordPendingAuthSessionKey
 import com.metrolist.shared.constants.LyricsOpenRouterOAuthKey
 import com.metrolist.shared.constants.LyricsOpenRouterOAuthSessionKey
+import com.metrolist.shared.constants.QobuzTokensKey
 import com.metrolist.shared.constants.QqMusicKeyKey
 import com.metrolist.shared.constants.QqMusicUinKey
 import com.metrolist.shared.constants.TidalAccessTokenKey
@@ -24,6 +25,7 @@ internal val sourceCredentialSettingsKeys =
         ArchivePoolCustomBaseUrlKey,
         ArchivePoolCustomReadKeyKey,
         TidalAccessTokenKey,
+        QobuzTokensKey,
         DeezerArlKey,
         AppleMusicDevTokenKey,
         AppleMusicMediaUserTokenKey,

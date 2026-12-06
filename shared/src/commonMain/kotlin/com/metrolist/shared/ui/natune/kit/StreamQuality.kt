@@ -17,7 +17,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -31,12 +30,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,6 +50,7 @@ import com.metrolist.shared.generated.resources.flamingo_quality_lossless
 import com.metrolist.shared.generated.resources.flamingo_quality_unverified
 import com.metrolist.shared.generated.resources.natune_flamingo_quality_lossless
 import com.metrolist.shared.generated.resources.natune_player_graphic_eq
+import com.metrolist.shared.generated.resources.stream_details
 import com.metrolist.shared.playback.LocalPlayerSession
 import com.metrolist.shared.ui.utils.rememberFileSizeFormatter
 import com.metrolist.shared.youtube.playback.PlaybackResource
@@ -150,34 +154,23 @@ fun StreamQuality.label(): String =
 
 /**
  * The codec badge every player style shows: a small smooth-cornered pill with the lossless glyph
- * (or an EQ glyph for lossy streams) and the label at low emphasis. [onClick] opens the stream
- * details where a style offers them; without it the badge is a label.
+ * (or an EQ glyph for lossy streams) and the label at low emphasis. Tapping opens the live stream details.
  */
 @Composable
 fun CodecBadge(
     quality: StreamQuality?,
     modifier: Modifier = Modifier,
     contentColor: Color = LocalContentColor.current,
-    onClick: (() -> Unit)? = null,
 ) {
     if (quality == null) return
     val text = quality.label()
     val lossless = quality.isLossless
     val glow = contentColor.luminance() > 0.5f
-    val clickModifier =
-        if (onClick == null) {
-            Modifier
-        } else {
-            Modifier.clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            )
-        }
+    var showDetails by remember { mutableStateOf(false) }
     Box(
         modifier =
             modifier
-                .then(clickModifier)
+                .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.stream_details)) { showDetails = true }
                 .then(if (glow) Modifier.overlayEffect() else Modifier)
                 .background(color = contentColor.copy(alpha = 0.08f), shape = FlamingoSmoothCornerShape(5.dp))
                 .height(20.dp)
@@ -212,6 +205,7 @@ fun CodecBadge(
             }
         }
     }
+    if (showDetails) StreamInfoDialog(onDismiss = { showDetails = false })
 }
 
 /** The badge between the timestamps on the lyrics page and in the BitChord and SimpMusic players. */
@@ -220,9 +214,8 @@ fun LosslessOrStats(
     quality: StreamQuality?,
     modifier: Modifier = Modifier,
     contentColor: Color = Color.White,
-    onClick: (() -> Unit)? = null,
 ) {
-    CodecBadge(quality = quality, modifier = modifier, contentColor = contentColor, onClick = onClick)
+    CodecBadge(quality = quality, modifier = modifier, contentColor = contentColor)
 }
 
 private const val BADGE_ALPHA = 0.45f

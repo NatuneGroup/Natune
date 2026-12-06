@@ -643,7 +643,7 @@ internal fun SimpMusicProgressRow(
             Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 Text(text = simpMusicClockTime(shown), style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.55f))
             }
-            if (LocalPlayerPresentation.current.showCodec) LosslessOrStats(quality = scope.quality, onClick = scope.actions.showSongDetails)
+            if (LocalPlayerPresentation.current.showCodec) LosslessOrStats(quality = scope.quality)
             Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = if (hasDuration) simpMusicClockTime(duration) else "",

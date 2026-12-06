@@ -32,7 +32,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
@@ -251,7 +250,6 @@ fun ShadowImageWithCache(
                 .aspectRatio(1f)
                 .dropShadow(shape, shadowAlpha, shadowType, shadowOverlay)
                 .graphicsLayer {
-                    compositingStrategy = CompositingStrategy.Offscreen
                     clip = true
                     this.shape = shape
                 },

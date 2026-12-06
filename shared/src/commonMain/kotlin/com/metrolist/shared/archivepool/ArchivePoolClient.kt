@@ -13,7 +13,6 @@ import com.metrolist.shared.deviceconnect.DeviceCrypto
 import com.metrolist.shared.network.ExpectedHttpFailureStatusCodes
 import com.metrolist.shared.network.bodyAsTextLimited
 import com.metrolist.shared.network.createHttpClient
-import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.source.providers.httpsEndpointOrNull
 import com.metrolist.shared.utils.Logger
 import io.ktor.client.HttpClient
@@ -453,19 +452,12 @@ internal class ArchivePoolClient(
             }
 
         fun resolveConfiguredBaseUrl(): String {
-            val value = Settings.shared.archivePoolCustomBaseUrl.ifBlank { BuildConfig.ARCHIVEPOOL_BASE_URL }
+            val value = BuildConfig.ARCHIVEPOOL_BASE_URL
             return httpsEndpointOrNull(value.ifBlank { ArchivePoolConfig.DEFAULT_PRIMARY }).orEmpty()
         }
 
         fun resolveConfiguredReadKey(): String {
-            val settings = Settings.shared
-            val key =
-                settings.archivePoolCustomReadKey.trim().ifBlank {
-                    BuildConfig.ARCHIVEPOOL_READ_KEY
-                        .trim()
-                        .takeIf { settings.archivePoolCustomBaseUrl.isBlank() }
-                        .orEmpty()
-                }
+            val key = BuildConfig.ARCHIVEPOOL_READ_KEY.trim()
             return key.takeUnless { it.any(Char::isWhitespace) }.orEmpty()
         }
     }

@@ -22,11 +22,41 @@ import com.metrolist.shared.utils.md5Hex
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.doubleOrNull
 import kotlin.time.Clock
+
+@Serializable
+internal class QobuzPersonalAccount(
+    val token: String,
+    val appId: String,
+    val appSecret: String,
+    val label: String = "",
+    val userId: String = "",
+    val subscription: String = "",
+    val poolId: Long? = null,
+)
+
+private val qobuzAccountJson = Json { ignoreUnknownKeys = true }
+
+internal fun decodeQobuzAccounts(raw: String): List<QobuzPersonalAccount> {
+    if (raw.isBlank()) return emptyList()
+    val entries = runCatching { qobuzAccountJson.parseToJsonElement(raw) as? JsonArray }.getOrNull().orEmpty()
+    return entries
+        .mapNotNull { runCatching { qobuzAccountJson.decodeFromJsonElement<QobuzPersonalAccount>(it) }.getOrNull() }
+        .filter { it.token.isNotBlank() && it.appId.isNotBlank() && it.appSecret.isNotBlank() }
+        .distinctBy { it.token }
+}
+
+internal fun saveQobuzAccounts(accounts: List<QobuzPersonalAccount>) {
+    Settings.shared.qobuzTokens = qobuzAccountJson.encodeToString(accounts)
+}
 
 class QobuzSource(
     client: HttpClient = createHttpClient(),
@@ -58,10 +88,17 @@ class QobuzSource(
             },
         )
 
-    private fun accounts(): List<PoolAccount> =
-        ArchivePoolRefresh.accountsFor(PoolService.QOBUZ).filter { account ->
-            !account.appId.isNullOrBlank() && !account.token.isNullOrBlank() && !account.appSecret.isNullOrBlank()
-        }
+    private fun accounts(): List<PoolAccount> {
+        val personal =
+            decodeQobuzAccounts(Settings.shared.qobuzTokens).map {
+                PoolAccount(service = PoolService.QOBUZ.id, token = it.token, appId = it.appId, appSecret = it.appSecret)
+            }
+        val pooled =
+            ArchivePoolRefresh.accountsFor(PoolService.QOBUZ).filter { account ->
+                !account.appId.isNullOrBlank() && !account.token.isNullOrBlank() && !account.appSecret.isNullOrBlank()
+            }
+        return (personal + pooled).distinctBy { Triple(it.token, it.appId, it.appSecret) }
+    }
 
     private fun instances(): List<String> = mergedInstances(Settings.shared.qobuzCustomInstances, PoolService.QOBUZ)
 

@@ -5,6 +5,7 @@
 
 package com.metrolist.shared.ui.natune.player.v9
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,9 +31,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -49,12 +55,14 @@ import com.metrolist.shared.generated.resources.repeat_mode_off
 import com.metrolist.shared.generated.resources.repeat_mode_one
 import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.generated.resources.sleep_timer
+import com.metrolist.shared.generated.resources.stream_details
 import com.metrolist.shared.ui.natune.kit.LocalPlayerPresentation
 import com.metrolist.shared.ui.natune.kit.NatunePlayerScope
 import com.metrolist.shared.ui.natune.kit.PlayerControlKind
 import com.metrolist.shared.ui.natune.kit.REPEAT_MODE_ALL
 import com.metrolist.shared.ui.natune.kit.REPEAT_MODE_OFF
 import com.metrolist.shared.ui.natune.kit.REPEAT_MODE_ONE
+import com.metrolist.shared.ui.natune.kit.StreamInfoDialog
 import com.metrolist.shared.ui.natune.kit.playerControlMotion
 import com.metrolist.shared.ui.natune.kit.rememberStreamDetails
 import com.metrolist.shared.ui.natune.player.natuneSleepTimeLeft
@@ -101,17 +109,26 @@ internal fun V9Dock(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (LocalPlayerPresentation.current.showCodec) {
+            val streamSummary = rememberStreamDetails()
+            var showDetails by remember { mutableStateOf(false) }
             // Keeps its height until the stream resolves, so the player does not jump.
             Box(Modifier.height(CodecHeight).padding(horizontal = 30.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    text = rememberStreamDetails().orEmpty(),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = FontFamily.Monospace,
-                    color = contentColor.copy(alpha = 0.6f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (streamSummary != null) {
+                    Text(
+                        text = streamSummary,
+                        modifier =
+                            Modifier.clickable(role = Role.Button, onClickLabel = stringResource(Res.string.stream_details)) {
+                                showDetails = true
+                            },
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = contentColor.copy(alpha = 0.6f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
+            if (showDetails) StreamInfoDialog(onDismiss = { showDetails = false })
         }
         if (scope.sleepTimerActive) {
             Surface(

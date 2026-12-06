@@ -29,10 +29,12 @@ import kotlinx.coroutines.withContext
 import okio.Path.Companion.toPath
 import java.util.concurrent.TimeUnit
 
+private const val MAX_ARTWORK_MEMORY_BYTES = 48L * 1024 * 1024
+
 fun createAppImageLoader(context: Context): ImageLoader {
     val appContext = context.applicationContext
     val maxImageCacheSize = Settings.shared.maxImageCacheSize
-    val memoryCacheRatio = 0.25
+    val artworkMemoryBudget = (Runtime.getRuntime().maxMemory() / 8).coerceAtMost(MAX_ARTWORK_MEMORY_BYTES)
     val okHttpClient =
         sharedOkHttpClient
             .newBuilder()
@@ -59,7 +61,7 @@ fun createAppImageLoader(context: Context): ImageLoader {
             }.memoryCache {
                 MemoryCache
                     .Builder()
-                    .maxSizeBytes((Runtime.getRuntime().maxMemory() * memoryCacheRatio).toLong())
+                    .maxSizeBytes(artworkMemoryBudget)
                     .build()
             }.diskCache {
                 ResizableImageDiskCache(

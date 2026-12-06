@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -88,14 +89,11 @@ fun FlamingoFloatingLight(
             animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
             label = "flamingoFloatingLightLoss",
         )
-        if (alpha > 0f) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { this.alpha = alpha }
-                    .background(Color(0x33000000)),
-            )
-        }
+        Box(
+            Modifier.fillMaxSize().drawBehind {
+                drawRect(Color.Black, alpha = 0.2f * alpha)
+            },
+        )
     }
 }
 
