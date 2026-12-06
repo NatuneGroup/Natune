@@ -15,6 +15,7 @@ import com.metrolist.shared.constants.DownloadedCollectionSortDirectionKey
 import com.metrolist.shared.constants.DownloadedCollectionSortKey
 import com.metrolist.shared.constants.EnableLandscapeScalingKey
 import com.metrolist.shared.constants.ForceBottomNavBarKey
+import com.metrolist.shared.constants.LegacyNatuneLyricsModeKey
 import com.metrolist.shared.constants.LoudnessLevelKey
 import com.metrolist.shared.constants.ResumeOnOpenModeKey
 import com.metrolist.shared.constants.YouTubeCanvasQualityKey
@@ -329,6 +330,13 @@ internal fun migrateLegacySettings(settings: KmpSettings) {
     if (migrationVersion < LEGACY_MIGRATION_VERSION) {
         mappedNatunePreferences { key -> if (settings.hasKey(key)) rawLegacyValue(settings, key) else null }
             .forEach { (key, value) -> writeValue(settings, key, value) }
+    }
+    if (settings.hasKey(LegacyNatuneLyricsModeKey)) {
+        val choices = legacyNatuneLyricsChoices(rawLegacyValue(settings, LegacyNatuneLyricsModeKey))
+        choices.forEach { (key, value) ->
+            if (!settings.hasKey(key)) settings.putInt(key, value)
+        }
+        settings.remove(LegacyNatuneLyricsModeKey)
     }
     // Earlier migrations could mark the store complete with legacy enum names still present.
     enumTypes.keys.forEach { key ->

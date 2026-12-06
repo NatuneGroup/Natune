@@ -168,7 +168,7 @@ fun SharedSettingsScreen(
                     }
 
                     SettingsPageId.NATUNE_LYRICS -> {
-                        NatuneLyricsSettingsScreen()
+                        NatuneLyricsSettingsScreen(onOpenMetrolistSettings = { onNavigate(SettingsPageId.LYRICS) })
                     }
 
                     SettingsPageId.NATUNE_LIQUID_GLASS -> {

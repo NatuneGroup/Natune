@@ -123,7 +123,8 @@ import com.metrolist.shared.model.LyricsEntry
 import com.metrolist.shared.model.LyricsTranslationProgress
 import com.metrolist.shared.model.MlxMeta
 import com.metrolist.shared.playback.PlaybackSeekSource
-import com.metrolist.shared.settings.NatuneLyricsRendererStyle
+import com.metrolist.shared.settings.NatuneLyricsEngine
+import com.metrolist.shared.settings.NatuneLyricsStyle
 import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.zoomedLyricsTextSize
@@ -306,12 +307,18 @@ fun LyricsView(
 ) {
     val compactLines = LocalCompactPlayerLyrics.current
     val textColor = resolveLyricsTextColor(textColor)
-    if (Settings.shared.natuneLyricsRendererStyle != NatuneLyricsRendererStyle.METROLIST) {
+    val settings = Settings.shared
+    val lyricsStyle = settings.natuneLyricsStyle
+    DisposableEffect(Unit) {
+        onDispose(onLyricsClosed)
+    }
+    if (lyricsStyle == NatuneLyricsStyle.SIMPMUSIC || settings.natuneLyricsEngine == NatuneLyricsEngine.ENHANCED) {
         NatuneLyricsRenderer(
+            style = lyricsStyle,
             lyrics = lyrics,
             noLyricsText = noLyricsText,
             isLoading = isLoading,
-            isPlaying = isPlaying && isVisible,
+            isPlaying = isPlaying && isVisible && !isBuffering,
             currentPosition = currentPosition,
             currentPositionFlow = currentPositionFlow,
             positionReader = positionReader,
@@ -324,6 +331,7 @@ fun LyricsView(
             selection = selectionState ?: remember(songId, lyrics) { LyricsSelectionState() },
             onShareSelection = onShareSelection,
             songwriters = songwriters,
+            songId = songId,
         )
         return
     }
@@ -362,10 +370,6 @@ fun LyricsView(
             it.value = currentPosition
             LaunchedEffect(currentPosition) { it.value = currentPosition }
         }
-
-    DisposableEffect(Unit) {
-        onDispose(onLyricsClosed)
-    }
 
     val validSongwriters =
         remember(songwriters) {
