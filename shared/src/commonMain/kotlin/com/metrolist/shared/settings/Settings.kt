@@ -66,6 +66,8 @@ import com.metrolist.shared.constants.AutoBackupFrequencyKey
 import com.metrolist.shared.constants.AutoBackupLastSuccessEpochKey
 import com.metrolist.shared.constants.AutoInstallUpdatesKey
 import com.metrolist.shared.constants.AutoPureBlackKey
+import com.metrolist.shared.constants.AutomixEnabledKey
+import com.metrolist.shared.constants.AutomixPerformanceModeKey
 import com.metrolist.shared.constants.BlockAiSlopArtistsKey
 import com.metrolist.shared.constants.BlockedArtistsUndoHintShownKey
 import com.metrolist.shared.constants.BlockedSongsUndoHintShownKey
@@ -405,6 +407,7 @@ import com.metrolist.shared.model.PlaylistPickerSort
 import com.metrolist.shared.model.PlaylistSongSort
 import com.metrolist.shared.model.SortDirection
 import com.metrolist.shared.playback.SleepTimerDefaults
+import com.metrolist.shared.playback.automix.AutomixPerformanceMode
 import com.metrolist.shared.update.ReleaseVersion
 import com.metrolist.shared.youtube.playback.PlaybackNetworkState
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
@@ -767,6 +770,18 @@ class Settings(
     var carLightsRearRole by preference(CarLightsRearRoleKey, CarLightRole.TERTIARY)
     var carLightsVivid by preference(CarLightsVividKey, true)
     var crossfadeEnabled by preference(false)
+    var automixEnabled by preference(AutomixEnabledKey, false)
+    var automixPerformanceMode by preference(AutomixPerformanceModeKey, AutomixPerformanceMode.BALANCED)
+    val playbackTransitionsEnabled: Boolean get() = crossfadeEnabled || automixEnabled
+    val playbackTransitionDurationMs: Long
+        get() {
+            val duration = (crossfadeDuration * 1_000f).toLong()
+            return if (automixEnabled) {
+                (duration.takeIf { it > 0L } ?: 6_000L).coerceAtLeast(500L)
+            } else {
+                duration
+            }
+        }
     var crossfadeDuration by preference(10f)
     var crossfadeGapless by preference(true)
     var sponsorBlockEnabled by preference(SponsorBlockEnabledKey, false)

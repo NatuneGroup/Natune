@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import com.metrolist.shared.equalizer.ClarityPreset
 import com.metrolist.shared.equalizer.MIN_DSP_LIMITER_CEILING_DB
 import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.playback.automix.AutomixPerformanceMode
 import com.metrolist.shared.settings.KeepScreenOnMode
 import com.metrolist.shared.settings.LoudnessLevel
 import com.metrolist.shared.settings.ResumeOnOpenMode
@@ -276,10 +277,40 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                 id = "crossfadeEnabled",
                 title = stringResource(Res.string.crossfade),
                 description = stringResource(Res.string.track_transition_fade_desc),
-                checked = settings.crossfadeEnabled,
+                checked = settings.crossfadeEnabled && !settings.automixEnabled,
             ) {
+                if (it) settings.automixEnabled = false
                 settings.crossfadeEnabled = it
                 host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
+            }
+            switch(
+                id = "automixEnabled",
+                title = stringResource(Res.string.automix),
+                description = stringResource(Res.string.automix_description),
+                checked = settings.automixEnabled,
+            ) {
+                if (it) settings.crossfadeEnabled = false
+                settings.automixEnabled = it
+                host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
+            }
+            if (settings.automixEnabled) {
+                val automixModes =
+                    AutomixPerformanceMode.entries.map { mode ->
+                        val label =
+                            when (mode) {
+                                AutomixPerformanceMode.EFFICIENT -> Res.string.automix_efficient
+                                AutomixPerformanceMode.BALANCED -> Res.string.automix_balanced
+                                AutomixPerformanceMode.PERFORMANCE -> Res.string.automix_performance
+                            }
+                        SettingsChoice(mode.name, stringResource(label))
+                    }
+                choice(
+                    id = "automixPerformanceMode",
+                    title = stringResource(Res.string.automix_analysis_budget),
+                    valueLabel = automixModes.first { it.id == settings.automixPerformanceMode.name }.label,
+                    choices = automixModes,
+                    selectedChoiceId = settings.automixPerformanceMode.name,
+                ) { settings.automixPerformanceMode = AutomixPerformanceMode.valueOf(it) }
             }
             inlineSlider(
                 id = "crossfadeDuration",
@@ -294,7 +325,7 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                 defaultValue = settings.defaultValue(settings::crossfadeDuration),
                 range = 1f..15f,
                 steps = 13,
-                enabled = settings.crossfadeEnabled,
+                enabled = settings.playbackTransitionsEnabled,
             ) {
                 settings.crossfadeDuration = it.roundToInt().toFloat()
                 host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
@@ -304,7 +335,7 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                 title = stringResource(Res.string.crossfade_gapless),
                 description = stringResource(Res.string.crossfade_gapless_desc),
                 checked = settings.crossfadeGapless,
-                enabled = settings.crossfadeEnabled,
+                enabled = settings.playbackTransitionsEnabled,
             ) {
                 settings.crossfadeGapless = it
                 host.onSettingChanged(SettingsChangeEffect.AUDIO, null)

@@ -7,6 +7,7 @@ import com.metrolist.shared.constants.AnimatedCoverCacheSizeKey
 import com.metrolist.shared.constants.AnimatedCoverResolutionKey
 import com.metrolist.shared.constants.AppleMusicArtistVideoResolutionKey
 import com.metrolist.shared.constants.AppleMusicArtistVideosKey
+import com.metrolist.shared.constants.AutomixPerformanceModeKey
 import com.metrolist.shared.constants.CanvasCacheSizeKey
 import com.metrolist.shared.constants.DensityScaleKey
 import com.metrolist.shared.constants.DownloadedCollectionSortDirectionKey
@@ -26,6 +27,7 @@ import com.metrolist.shared.equalizer.ClarityPreset
 import com.metrolist.shared.model.CollectionSort
 import com.metrolist.shared.model.PlaylistSongSort
 import com.metrolist.shared.model.SortDirection
+import com.metrolist.shared.playback.automix.AutomixPerformanceMode
 import com.russhwolf.settings.Settings as KmpSettings
 
 private const val LEGACY_MIGRATION_VERSION_KEY = "settingsMigrationVersion"
@@ -166,6 +168,7 @@ private val enumTypes =
     mapOf(
         LoudnessLevelKey to LoudnessLevel.entries.map { it.name },
         DspClarityPresetKey to ClarityPreset.entries.map { it.name },
+        AutomixPerformanceModeKey to AutomixPerformanceMode.entries.map { it.name },
         "themeMode" to ThemeMode.entries.map { it.name },
         "appLayout" to AppLayout.entries.map { it.name },
         "sliderStyle" to SliderStyle.entries.map { it.name },

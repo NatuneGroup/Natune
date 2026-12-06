@@ -186,6 +186,8 @@ val DspLimiterCeilingDbKey = "dspLimiterCeilingDb"
 val DspDitherKey = "dspDither"
 val DspDitherBitsKey = "dspDitherBits"
 val DspDitherSeedKey = "dspDitherSeed"
+val AutomixEnabledKey = "automixEnabled"
+val AutomixPerformanceModeKey = "automixPerformanceMode"
 
 val MusicVideoCacheJsonKey = "musicVideoCacheJson"
 val MusicVideoQualityKey = "musicVideoQuality"

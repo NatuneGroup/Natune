@@ -72,6 +72,7 @@ import com.metrolist.shared.playback.QueueRemoval
 import com.metrolist.shared.playback.SeekableMediaSource
 import com.metrolist.shared.playback.YouTubePlaybackReporter
 import com.metrolist.shared.playback.asManuallyAddedQueueItem
+import com.metrolist.shared.playback.automix.AUTOMIX_PREPARATION_LEAD_MS
 import com.metrolist.shared.playback.ffmpeg.DirectPlaybackCache
 import com.metrolist.shared.playback.ffmpeg.HttpRangeInputStream
 import com.metrolist.shared.playback.ffmpeg.SabrInputStream
@@ -117,6 +118,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
@@ -387,6 +389,7 @@ class ExoPlaybackPlayer(
     private val silenceSupport = mutableMapOf<ExoPlayer, SilenceSkippingSupport>()
     private val normalizationProcessors = WeakHashMap<ExoPlayer, NormalizationAudioProcessor>()
     private val audioTrackConfigurations = WeakHashMap<ExoPlayer, AudioTrackConfig>()
+    private val audioTrackConfigurationChanges = MutableStateFlow(0L)
     private val playerInstanceIds = WeakHashMap<Player, Long>()
     private val pendingVolumeLogs = mutableMapOf<Player, Job>()
     private val systemAudioEffects = SystemAudioEffects(this.context)
@@ -523,6 +526,7 @@ class ExoPlaybackPlayer(
                             audioTrackConfig: AudioTrackConfig,
                         ) {
                             audioTrackConfigurations[player] = audioTrackConfig
+                            audioTrackConfigurationChanges.value++
                             if (player === exo) {
                                 recordPlaybackState("Android AudioTrack initialized.")
                             } else {
@@ -534,6 +538,10 @@ class ExoPlaybackPlayer(
                             eventTime: AnalyticsListener.EventTime,
                             audioTrackConfig: AudioTrackConfig,
                         ) {
+                            if (audioTrackConfigurations[player] == audioTrackConfig) {
+                                audioTrackConfigurations.remove(player)
+                                audioTrackConfigurationChanges.value++
+                            }
                             if (player === exo) {
                                 recordPlaybackState("Android AudioTrack released.")
                             } else {
@@ -969,7 +977,7 @@ class ExoPlaybackPlayer(
             snapshotFlow {
                 Triple(
                     EqualizerProfiles.configuration,
-                    Settings.shared.skipSilence to Settings.shared.crossfadeEnabled,
+                    Settings.shared.skipSilence to Settings.shared.playbackTransitionsEnabled,
                     Settings.shared.playbackNormalizationEnabled to Settings.shared.loudnessLevel,
                 )
             }.combine(AudioSpectrumMeter.hasConsumers) { _, _ -> Unit }
@@ -1002,7 +1010,13 @@ class ExoPlaybackPlayer(
                     _playbackSpeed,
                 ) { playing, wantsPlayback, state, visible, speed ->
                     Triple(shouldSamplePlaybackProgress(playing, wantsPlayback, state), visible, speed)
-                }.combine(snapshotFlow { Settings.shared.crossfadeEnabled to Settings.shared.crossfadeDuration }) { playback, crossfade ->
+                }.combine(
+                    snapshotFlow {
+                        val settings = Settings.shared
+                        val lead = if (settings.automixEnabled) AUTOMIX_PREPARATION_LEAD_MS else 0L
+                        settings.playbackTransitionsEnabled to (settings.playbackTransitionDurationMs + lead)
+                    },
+                ) { playback, crossfade ->
                     playback to crossfade
                 }.collectLatest { (playback, crossfade) ->
                     val (sampleProgress, visible, speed) = playback
@@ -1016,7 +1030,7 @@ class ExoPlaybackPlayer(
                                 durationMs = exo.duration,
                                 playbackSpeed = speed,
                                 crossfadeEnabled = crossfade.first,
-                                crossfadeDurationMs = (crossfade.second * 1_000f).toLong().coerceAtLeast(1_000L),
+                                crossfadeDurationMs = crossfade.second.coerceAtLeast(1_000L),
                             )
                         delay(pollIntervalMs.milliseconds)
                         updateProgressState(reportSample = true)
@@ -1744,7 +1758,7 @@ class ExoPlaybackPlayer(
             if (startPaused && positionMs == 0L && !resource.hasVideo && !resource.isLive &&
                 currentResource?.hasVideo == false && currentResource?.isLive == false &&
                 (
-                    !Settings.shared.crossfadeEnabled ||
+                    !Settings.shared.playbackTransitionsEnabled ||
                         (Settings.shared.crossfadeGapless && songsShareAlbum(queue.currentSong(), queue.peekNext()))
                 )
             ) {
@@ -1788,6 +1802,22 @@ class ExoPlaybackPlayer(
             }
             val separateAudioSession = Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)
             // A PCM preload can move system effects off an offloaded track sharing its session.
+            if (Settings.shared.playbackTransitionsEnabled) {
+                updateOffloadPreferences(exo)
+                if (!separateAudioSession && audioTrackConfigurations[exo]?.offload == true) {
+                    val outgoing = exo
+                    val generation = nextGeneration
+                    val switched =
+                        withTimeoutOrNull(3_000L) {
+                            audioTrackConfigurationChanges.first { audioTrackConfigurations[outgoing]?.offload != true }
+                        }
+                    if (switched == null || generation != nextGeneration || outgoing !== exo ||
+                        currentInstance != expectedCurrentPlaybackInstanceId || currentResource?.videoId != expectedCurrentVideoId
+                    ) {
+                        return@withContext null
+                    }
+                }
+            }
             if (!separateAudioSession && (offloadRequested() || audioTrackConfigurations[exo]?.offload == true)) {
                 return@withContext null
             }
@@ -2068,7 +2098,7 @@ class ExoPlaybackPlayer(
                     skipSilence = Settings.shared.skipSilence,
                     speed = parameters.speed,
                     pitch = parameters.pitch,
-                    crossfade = Settings.shared.crossfadeEnabled,
+                    crossfade = Settings.shared.playbackTransitionsEnabled,
                     meterActive = AudioSpectrumMeter.hasConsumers.value,
                     audioResourceAvailable = resource != null,
                     outputFailed = offloadFailed,

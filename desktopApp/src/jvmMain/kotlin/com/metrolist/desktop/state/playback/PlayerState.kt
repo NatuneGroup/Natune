@@ -84,6 +84,7 @@ import com.metrolist.shared.playback.QueueRemoval
 import com.metrolist.shared.playback.TokenlessStreamRenewal
 import com.metrolist.shared.playback.VideoFrame
 import com.metrolist.shared.playback.VideoPlayerStats
+import com.metrolist.shared.playback.automix.AUTOMIX_PREPARATION_LEAD_MS
 import com.metrolist.shared.playback.enqueueOrStartQueue
 import com.metrolist.shared.playback.ffmpeg.isAudioOutputUnavailable
 import com.metrolist.shared.playback.findPlaybackHttpStatusCode
@@ -822,8 +823,6 @@ object PlayerState {
     val volume: Float get() = remoteVolume ?: localVolume
     internal val volumeState = MutableStateFlow(volume)
     var previousVolume by Settings.shared::previousVolume
-    var crossfadeEnabled by Settings.shared::crossfadeEnabled
-    var crossfadeDuration by Settings.shared::crossfadeDuration
     val isCrossfading: Boolean get() = transitions.isCrossfading
     private val transitions by lazy {
         DesktopQueueTransitions(
@@ -2189,7 +2188,7 @@ object PlayerState {
                 player.playbackSpeed,
                 snapshotFlow {
                     Triple(
-                        crossfadeEnabled to crossfadeDuration,
+                        Settings.shared.playbackTransitionsEnabled to Settings.shared.playbackTransitionDurationMs,
                         Settings.shared.crossfadeGapless to repeatMode,
                         Triple(sleepTimerStopAfterCurrentSong, sleepTimerFadeOut, deviceConnect.isActive),
                     )
@@ -2216,20 +2215,22 @@ object PlayerState {
                     val gapless =
                         Settings.shared.crossfadeGapless && songsShareAlbum(currentTrack, next)
                     val threshold =
-                        if (crossfadeEnabled) {
+                        if (Settings.shared.playbackTransitionsEnabled) {
                             playbackCrossfadeDurationMs(
                                 enabled = true,
                                 preserveSameAlbumGapless = Settings.shared.crossfadeGapless,
                                 sameAlbum = gapless,
-                                configuredDurationMs = (crossfadeDuration * 1000f).toLong(),
+                                configuredDurationMs = Settings.shared.playbackTransitionDurationMs,
                                 outgoingDurationMs = (dur / speed).toLong(),
                                 incomingDurationMs = ((next.duration?.times(1000L) ?: dur) / speed).toLong(),
                             )
                         } else {
                             0L
                         }
-                    player.setTransitionSampling(player.currentPlaybackInstanceId, threshold, threshold + TRANSITION_PREPARATION_LEAD_MS)
-                    if (remaining in 1L..(threshold + TRANSITION_PREPARATION_LEAD_MS) &&
+                    val preparationLead =
+                        if (Settings.shared.automixEnabled) AUTOMIX_PREPARATION_LEAD_MS else TRANSITION_PREPARATION_LEAD_MS
+                    player.setTransitionSampling(player.currentPlaybackInstanceId, threshold, threshold + preparationLead)
+                    if (remaining in 1L..(threshold + preparationLead) &&
                         pos > DESKTOP_PRELOAD_MIN_POSITION_MS && repeatMode != RepeatMode.ONE
                     ) {
                         transitions.nearEnd(next, gapless, threshold)

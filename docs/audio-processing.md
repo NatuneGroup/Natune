@@ -22,7 +22,21 @@ PCM16 bypasses DSP when filters and gains are at unity and the limiter has finis
 
 Android's System equalizer opens the installed audio-effects panel for the current audio session. The primary player, preloads and ordinary stream replacements share one session ID, so system effects stay attached across track changes and crossfades. Xiaomi devices retain a separate session for a next track prepared in its own player, as for crossfades and videos. HyperOS can stall a shared session after a muted track idles on it for about a minute in the background. On Xiaomi, the preload's ID becomes the current session when it is promoted, so that handoff sends one open and one close notification and may require reopening the system equalizer. Gapless playlist transitions keep the same session on all devices. The session stays open until its last attached player releases. Bluetooth stuck-output recovery prepares a fresh ID and adopts it after a successful handoff, with one close and one open notification. A failed replacement leaves the current session unchanged. MetroEQ and normalization still process PCM separately for each player. Panel availability depends on the device and route. Changing hardware audio processing requires restart because the sink reads it at construction.
 
-A PCM preload on an offloaded session can move its effect chain away from the playing track. When offload is requested or the current AudioTrack is still offloaded, Android skips separate-player next-track preloads that would share that session. The queue prepares the next track when playback advances instead. An existing shared-session secondary player keeps the primary on PCM until that secondary player releases. Gapless playlist preloads and Xiaomi's separate-session preloads remain available.
+A PCM preload on an offloaded session can move its effect chain away from the playing track. Android skips a separate-player preload that would share an offloaded session unless a transition requires PCM and the offloaded AudioTrack releases first. An existing shared-session secondary player keeps the primary on PCM until that secondary player releases. Gapless playlist preloads and Xiaomi's separate-session preloads remain available.
+
+## Automix
+
+Automix replaces the fixed crossfade window with a planned one. It analyzes the outgoing and incoming tracks on the device, places the transition on the outgoing track's timeline and cues the incoming track so that its content meets the outgoing one where the window opens. The fade runs through the same two-player machinery as the crossfade, so it keeps the existing gain, reporting and promotion paths.
+
+The player settings carry an Automix switch and an analysis budget next to the crossfade switch. The two are mutually exclusive: turning one on turns the other off, and the transition duration slider stays available for both. Crossfade keeps the smoothstep gain curve, while Automix uses an equal-power curve, because both tracks carry full level through the overlap.
+
+Analysis decodes audio to downsampled mono, measures beat and energy features, and caches the result by audio revision and analysis mode. One track is analyzed at a time. The player limits how long analysis can delay preparation.
+
+The planner uses those features to choose the transition window on the outgoing track and a cue point for the incoming track. Playback uses an equal-power blend. When analysis is unavailable, it uses the configured fade duration.
+
+Android uses the same PCM requirement for Automix and crossfade. The offload preference stays unchanged, and a shared-session preload waits for any existing offloaded AudioTrack to release.
+
+Desktop and Android preload the incoming track at its cue. iOS seeks the prepared player when the transition window opens and starts the fade once the incoming player renders. The compact analysis and planning code comes from Natune, BitChord and Orchard; see the bundled [Automix license](../shared/src/commonMain/composeResources/files/licenses/automix/AGPL-3.0.txt).
 
 ## Tempo and pitch
 
@@ -44,6 +58,6 @@ The shared 18-band meter captures PCM only while the MetroEQ page is visible. An
 
 ## Verification
 
-Run affected [platform checks](checks.md#platform-checks). Check audible output on each affected route with effects on and off, speed/pitch changes, silence skipping, crossfade and interruption. iOS HLS needs a separate check for its unavailable-processing state. Backend tests cannot verify offload, Bluetooth output or tap installation on devices.
+Run affected [platform checks](checks.md#platform-checks). Check audible output on each affected route with effects on and off, speed/pitch changes, silence skipping, crossfade, automix and interruption. iOS HLS needs a separate check for its unavailable-processing state. Backend tests cannot verify offload, Bluetooth output or tap installation on devices.
 
 On a Pixel, enable a noticeable system equalizer preset and change tracks manually and at EOF, with crossfade on and off and with video playback enabled. The effect should remain active without reopening its panel. While an offload-compatible track plays, queue a video and confirm the effect stays active before the boundary and the video starts when playback advances. With a PCM video preload ready, disable software effects and confirm the primary stays on PCM until the preload releases. On Xiaomi with HyperOS, leave a crossfade or video preload waiting in the background for more than a minute and confirm the current track keeps playing. Cancel a silent preload on either device and confirm the current effects session stays open.

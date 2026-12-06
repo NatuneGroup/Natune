@@ -662,11 +662,18 @@ class AudioPlayer(
         return dur
     }
 
-    internal fun prebuffer(frameCount: Int = DEFAULT_PREBUFFER_FRAMES): Boolean {
+    internal fun prebuffer(
+        frameCount: Int = DEFAULT_PREBUFFER_FRAMES,
+        startPositionMs: Long = 0L,
+    ): Boolean {
         require(frameCount > 0) { "Prebuffer frame count must be positive" }
         val currentDecoder = decoder ?: return false
         if (isRunning || decodeThread?.isAlive == true || renderThread?.isAlive == true) return false
         return try {
+            if (startPositionMs > 0L) {
+                currentDecoder.seekTo(startPositionMs)
+                renderer?.resetPosition(currentDecoder.getCurrentPosition())
+            }
             repeat(frameCount) {
                 val frame = currentDecoder.readPCMFrame(null)
                 if (frame == null) {

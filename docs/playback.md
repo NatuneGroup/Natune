@@ -28,6 +28,8 @@ Cancellation after a native handover commits the playing track's identity, resou
 
 Other crossfades keep separate players and their gain ramps. Same-album gapless transitions use the playlist path and do not ramp, even when crossfade is enabled. Video, live streams and tracks restored at a nonzero position keep the separate-player preload path. Queue edits, repeat-one and end-of-song sleep timers cancel the queued source.
 
+Automix uses that same transition path on Android, desktop and iOS. It analyzes both tracks on the device, plans the window on the outgoing track and cues the incoming track. Preparation happens while the hardware offload preference stays on, and the outgoing player leaves offload for the transition, so the transition still happens instead of falling back to a hard cut. Without a usable plan the transition falls back to the configured crossfade window. See [audio processing](audio-processing.md#automix).
+
 On Android, `MusicService.seekTo` cancels an active crossfade and leaves an unstarted preload queued. A ready preload is discarded before EOF or crossfade handoff if its requested audio/video mode no longer matches the current settings.
 
 ## Seek diagnostics

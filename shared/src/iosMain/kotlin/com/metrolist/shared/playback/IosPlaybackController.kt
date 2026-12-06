@@ -838,15 +838,15 @@ internal class IosPlaybackController(
                                         // Queue the suggestion just before the crossfade window so it can be prepared
                                         // and faded into. Earlier promotion would persist an unplayed recommendation.
                                         combine(player.currentPosition, player.duration) { position, duration ->
-                                            val leadMs = (Settings.shared.crossfadeDuration * 1000f).toLong() + SUGGESTION_PREPARE_LEAD_MS
-                                            Settings.shared.crossfadeEnabled && duration > 0L && duration - position <= leadMs
+                                            val leadMs = Settings.shared.playbackTransitionDurationMs + SUGGESTION_PREPARE_LEAD_MS
+                                            Settings.shared.playbackTransitionsEnabled && duration > 0L && duration - position <= leadMs
                                         }.first { it }
                                         // Waiting can outlive a signed URL; the resolver reuses only fresh cache entries.
                                         resource = resolveAudioResource(nextSong)
                                         currentCoroutineContext().ensureActive()
                                         if (guestLocked || pendingPlayback.value != null || inListenTogether ||
                                             sleepTimerController.isStopAfterCurrentSong ||
-                                            !Settings.shared.crossfadeEnabled ||
+                                            !Settings.shared.playbackTransitionsEnabled ||
                                             repeatMode.value != RepeatMode.OFF ||
                                             (isFiniteQueue && !canAutoLoadMore) ||
                                             player.playbackInstance.value?.first != playbackInstanceId ||
@@ -893,12 +893,17 @@ internal class IosPlaybackController(
         scope.launch {
             combine(
                 snapshotFlow {
-                    Triple(Settings.shared.autoLoadMore, Settings.shared.disableLoadMoreWhenRepeatAll, Settings.shared.crossfadeEnabled)
+                    Triple(
+                        Settings.shared.autoLoadMore,
+                        Settings.shared.disableLoadMoreWhenRepeatAll,
+                        Settings.shared.playbackTransitionsEnabled,
+                    )
                 },
                 repeatMode,
                 player.isCrossfadeReportingActive,
             ) { _, mode, overlapping ->
-                (!Settings.shared.crossfadeEnabled || mode != RepeatMode.OFF || (isFiniteQueue && !canAutoLoadMore)) to overlapping
+                (!Settings.shared.playbackTransitionsEnabled || mode != RepeatMode.OFF || (isFiniteQueue && !canAutoLoadMore)) to
+                    overlapping
             }.distinctUntilChanged()
                 .collect { (disallowed, overlapping) ->
                     if (disallowed) {

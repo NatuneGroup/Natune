@@ -1197,6 +1197,7 @@ class MusicPlayer(
         expectedCurrentPlaybackInstanceId: Long = currentPlaybackInstanceId,
         expectedCurrentVideoId: String? = primaryVideoId,
         startPaused: Boolean = false,
+        startPositionMs: Long = 0L,
         shouldCommit: () -> Boolean = { true },
     ): PlaybackPreloadToken? {
         val preloadPlayer =
@@ -1247,7 +1248,7 @@ class MusicPlayer(
                 discardPreparedNext(preloadPlayer, generation)
                 return null
             }
-            if (!preloadPlayer.prebuffer()) {
+            if (!preloadPlayer.prebuffer(startPositionMs = startPositionMs)) {
                 discardPreparedNext(preloadPlayer, generation)
                 return null
             }

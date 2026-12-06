@@ -640,6 +640,7 @@ class MusicService :
                 player = player,
                 scope = serviceScope,
                 audioCacheManager = audioCacheManager,
+                automixAnalyzer = AndroidAutomixAnalyzer(this),
                 musicVideoResolver = musicVideoResolver,
                 queue = queueCoordinator,
                 fetchPlaybackResource = { song, wantVideo -> fetchPlaybackResource(song, wantVideo).resource },
