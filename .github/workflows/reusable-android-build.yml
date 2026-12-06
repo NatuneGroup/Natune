@@ -92,12 +92,18 @@ on:
         required: false
       DISCORD_SDK_TOKEN:
         required: false
+    outputs:
+      version-code:
+        description: Allocated versionCode of signed builds, empty otherwise
+        value: ${{ jobs.build.outputs.version-code }}
 
 jobs:
   build:
     name: APK
     runs-on: blacksmith-8vcpu-ubuntu-2604
     timeout-minutes: 20
+    outputs:
+      version-code: ${{ steps.config.outputs.version_code }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -164,6 +170,7 @@ jobs:
               code=$(( $(date -u +%s) + 6833 ))
               (( code > 1795269661 && code <= 2147483647 )) || { echo "Invalid Natune upgrade version code" >&2; exit 1; }
               echo "VERSION_CODE_OVERRIDE=$code" >> "$GITHUB_ENV"
+              echo "version_code=$code" >> "$GITHUB_OUTPUT"
             fi
           fi
 

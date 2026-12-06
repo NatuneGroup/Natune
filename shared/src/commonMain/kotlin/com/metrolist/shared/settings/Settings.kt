@@ -1280,7 +1280,7 @@ class Settings(
     var qobuzBackupEnabled by preference(QobuzBackupEnabledKey, false)
     var amazonEnabled by preference(AmazonEnabledKey, false)
     var monochromeEnabled by preference(MonochromeEnabledKey, false)
-    var archivePoolEnabled by preference(ArchivePoolEnabledKey, false)
+    var archivePoolEnabled by preference(ArchivePoolEnabledKey, true)
     var modulesEnabled by preference(ModulesEnabledKey, false)
     var monochromeLastScrapeMs by preference(MonochromeLastScrapeMsKey, 0L)
     var monochromeApiBases by preference(MonochromeApiBasesKey, "")

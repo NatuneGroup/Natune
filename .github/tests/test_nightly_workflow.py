@@ -1,5 +1,6 @@
 """Check nightly build routing and publication without GitHub or signing credentials."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -268,6 +269,35 @@ class NightlyWorkflowTest(unittest.TestCase):
                 self.assertIn('artifacts/notes/nightly-notes.md', calls[-1])
                 self.assertIn('--draft=false', calls[-1])
                 self.assertEqual('N202601010000', calls[-1][calls[-1].index('--title') + 1])
+
+    def test_update_feed_manifest_points_old_installs_at_the_nightly_apk(self):
+        for code, valid in (('1795269662', True), ('1795269661', False)):
+            with self.subTest(code=code), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                (root / 'nightly-assets').mkdir()
+                (root / 'nightly-assets/Metrolist.apk').write_bytes(b'signed apk')
+                (root / 'artifacts/notes').mkdir(parents=True)
+                (root / 'artifacts/notes/nightly-notes.md').write_text('Built from source\n')
+                gh = root / 'gh'
+                gh.write_text(f'#!/usr/bin/env bash\nprintf "%s\\n" "$*" >> {root}/calls.txt\n')
+                gh.chmod(0o755)
+                result = self.run_step('Publish update feed manifest', root, VERSION_CODE=code,
+                                       PATH=f'{root}:{os.environ["PATH"]}')
+                if not valid:
+                    self.assertNotEqual(0, result.returncode)
+                    self.assertFalse((root / 'calls.txt').exists())
+                    continue
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertEqual('release upload update-feed nightly.json --clobber', (root / 'calls.txt').read_text().strip())
+                manifest = json.loads((root / 'nightly.json').read_text())
+                self.assertEqual((1, 'nightly', 'N202601010000', 'N202601010000', 1795269662, 'abcdef0123456789'),
+                                 tuple(manifest[key] for key in ('schema', 'channel', 'tag', 'versionName', 'versionCode', 'commit')))
+                self.assertEqual('Built from source\n', manifest['notes'])
+                self.assertIn('app-gms-mobile-arm64-nightly.apk', [asset['name'] for asset in manifest['assets']])
+                for asset in manifest['assets']:
+                    self.assertEqual('https://github.com/test/repo/releases/download/nightly/Metrolist.apk', asset['url'])
+                    self.assertEqual(len(b'signed apk'), asset['size'])
+                    self.assertEqual(hashlib.sha256(b'signed apk').hexdigest(), asset['sha256'])
 
 
 if __name__ == '__main__':

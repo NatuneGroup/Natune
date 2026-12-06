@@ -260,3 +260,49 @@ jobs:
           gh release edit nightly --target "$GITHUB_SHA" \
             --title "$NIGHTLY_NAME" --notes-file artifacts/notes/nightly-notes.md \
             --draft=false --prerelease --latest=false
+
+      - name: Publish update feed manifest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NIGHTLY_NAME: ${{ needs.version.outputs.name }}
+          VERSION_CODE: ${{ needs.android.outputs.version-code }}
+        run: |
+          set -euo pipefail
+          # Pre-KMP Natune installs read update-feed/nightly.json instead of the release list.
+          python3 - <<'PY'
+          import datetime
+          import hashlib
+          import json
+          import os
+          import pathlib
+
+          data = pathlib.Path('nightly-assets/Metrolist.apk').read_bytes()
+          code = int(os.environ['VERSION_CODE'])
+          if code <= 1795269661:
+              raise SystemExit('The version code does not upgrade the last pre-KMP Natune nightly')
+          repo = os.environ['GH_REPO']
+          name = os.environ['NIGHTLY_NAME']
+          asset = {
+              'url': f'https://github.com/{repo}/releases/download/nightly/Metrolist.apk',
+              'size': len(data),
+              'sha256': hashlib.sha256(data).hexdigest(),
+          }
+          # The universal APK replaces each pre-KMP phone build that installs updates in place.
+          names = [f'app-gms-mobile-{abi}-nightly.apk' for abi in ('arm64', 'armeabi', 'universal', 'x86_64')]
+          manifest = {
+              'schema': 1,
+              'channel': 'nightly',
+              'tag': name,
+              'versionName': name,
+              'versionCode': code,
+              'commit': os.environ['GITHUB_SHA'],
+              'publishedAt': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+              'releaseUrl': f'https://github.com/{repo}/releases/tag/nightly',
+              'notes': pathlib.Path('artifacts/notes/nightly-notes.md').read_text(),
+              'assets': [{'name': asset_name, **asset} for asset_name in names],
+          }
+          pathlib.Path('nightly.json').write_text(json.dumps(manifest, indent=2) + '\n')
+          PY
+          gh release upload update-feed nightly.json --clobber
