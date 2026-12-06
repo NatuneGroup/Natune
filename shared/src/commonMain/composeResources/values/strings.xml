@@ -2757,6 +2757,8 @@
     <string name="monochrome_enable">Stream from Monochrome</string>
     <string name="monochrome_enable_description">Stream lossless FLAC from Monochrome. Its server list is refreshed from the Monochrome site once a day</string>
     <string name="monochrome_refresh_now">Refresh servers now</string>
+    <string name="monochrome_relay_servers">Relay servers</string>
+    <string name="monochrome_relay_servers_description">One HTTPS relay URL per line. Natune tries these before the built-in servers.</string>
     <string name="source_refresh_complete">Refresh complete</string>
     <string name="source_refresh_failed">Could not refresh. Try again.</string>
     <string name="source_search_in_progress">Searching…</string>

@@ -67,6 +67,8 @@ Open Sources directly from Settings, put a disabled provider first, save, and re
 
 On Android, desktop and iOS, use Play from on a cached song and select a track on an enabled source. Check that playback switches at the current position and keeps its play or pause state. Try a source whose stream fails to start and confirm playback can recover. Turn off YouTube in Sources and check that an online song with no available source reports a playback error. Repeat offline with a downloaded song. Restore an ArchiveTune v32 `.backup` and a Natune v39 `.backup` and compare likes, playlist order, listening history and edited lyrics. Natune's desktop `portable-state.db` archives use a separate format and are rejected before restore.
 
+To check a Monochrome relay, add its HTTPS base in Integrations > Monochrome and enable Monochrome in Sources. Search in Play from, pick a result, and check the codec details for FLAC, sample rate and bit depth. Reopen the same track to verify the saved selection uses that relay. Remove the relay URL and check that an unpinned track can still use a discovered Monochrome server.
+
 On Android, open and close Flamingo's full player repeatedly while a song plays. Compare `dumpsys meminfo app.natune` with the miniplayer, full player, and settled miniplayer, including the graphics line. Repeat with animated artwork on and off. Check that the selected portrait player has one set of controls and that the background, queue, lyrics, and playback remain available.
 
 ### Collections and pages

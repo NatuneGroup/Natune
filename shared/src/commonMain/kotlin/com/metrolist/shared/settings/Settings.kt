@@ -199,6 +199,7 @@ import com.metrolist.shared.constants.ModulesEnabledKey
 import com.metrolist.shared.constants.MonochromeApiBasesKey
 import com.metrolist.shared.constants.MonochromeEnabledKey
 import com.metrolist.shared.constants.MonochromeLastScrapeMsKey
+import com.metrolist.shared.constants.MonochromeRelayUrlsKey
 import com.metrolist.shared.constants.MultilineSongTitlesKey
 import com.metrolist.shared.constants.MusicVideoCacheJsonKey
 import com.metrolist.shared.constants.MusicVideoPlaybackEnabledKey
@@ -1283,6 +1284,7 @@ class Settings(
     var qobuzBackupEnabled by preference(QobuzBackupEnabledKey, false)
     var amazonEnabled by preference(AmazonEnabledKey, false)
     var monochromeEnabled by preference(MonochromeEnabledKey, false)
+    var monochromeRelayUrls by preference(MonochromeRelayUrlsKey, "")
     var archivePoolEnabled by preference(ArchivePoolEnabledKey, true)
     var modulesEnabled by preference(ModulesEnabledKey, false)
     var monochromeLastScrapeMs by preference(MonochromeLastScrapeMsKey, 0L)
