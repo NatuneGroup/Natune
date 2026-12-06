@@ -1002,7 +1002,7 @@ private fun SettingsRootGroup(
                     title = page.title,
                     subtitle = page.subtitle,
                     icon = page.icon,
-                    customIcon = customPageIcons[pageId],
+                    customIcon = customPageIcons[page.id],
                     first = index == 0,
                     last = index == pages.lastIndex,
                     onClick = { onPageSelected(page.id) },

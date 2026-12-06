@@ -78,6 +78,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.archivepool.ArchivePoolConfig
 import com.metrolist.shared.archivepool.ArchivePoolRefresh
 import com.metrolist.shared.constants.ArchivePoolCustomBaseUrlKey
 import com.metrolist.shared.constants.ArchivePoolCustomReadKeyKey
@@ -85,6 +86,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.app_font_inter
 import com.metrolist.shared.generated.resources.app_font_system
 import com.metrolist.shared.generated.resources.archivepool_custom_base_url
+import com.metrolist.shared.generated.resources.archivepool_custom_base_url_description
 import com.metrolist.shared.generated.resources.archivepool_enable
 import com.metrolist.shared.generated.resources.archivepool_enable_description
 import com.metrolist.shared.generated.resources.archivepool_read_key
@@ -1869,7 +1871,7 @@ fun NatuneSourcesSettingsScreen(modifier: Modifier = Modifier) {
         NatuneSourceTextRow(
             title = stringResource(Res.string.archivepool_custom_base_url),
             value = settings.archivePoolCustomBaseUrl,
-            description = null,
+            description = stringResource(Res.string.archivepool_custom_base_url_description, ArchivePoolConfig.DEFAULT_PRIMARY),
             inputError = { if (it.isNotEmpty() && httpsEndpointOrNull(it) == null) poolUrlError else null },
             onSave = { input ->
                 val base = httpsEndpointOrNull(input).orEmpty()

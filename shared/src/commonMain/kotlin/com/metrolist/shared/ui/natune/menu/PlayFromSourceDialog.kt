@@ -150,7 +150,7 @@ fun PlayFromSourceDialog(
             (listOf(song.title) + song.artists.map { it.name }).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
         }
     var searchMode by rememberSaveable(song.id) { mutableStateOf(false) }
-    var searchField by remember(song.id) { mutableStateOf(TextFieldValue("")) }
+    var searchField by rememberSaveable(song.id, stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
     var sourceFilter by rememberSaveable(song.id) { mutableStateOf<AudioSourceType?>(null) }
     LaunchedEffect(searchableSources) { if (sourceFilter !in searchableSources) sourceFilter = null }
 

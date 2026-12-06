@@ -92,6 +92,6 @@ data class PoolSnapshot(
 )
 
 object ArchivePoolConfig {
-    const val DEFAULT_PRIMARY = "https://archivepool.natune.workers.dev"
-    const val DEFAULT_FALLBACK = "https://archivepool.vercel.app"
+    const val DEFAULT_PRIMARY = "https://archivepool.vercel.app"
+    const val DEFAULT_FALLBACK = "https://archivepool.natune.workers.dev"
 }

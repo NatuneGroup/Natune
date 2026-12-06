@@ -2754,8 +2754,8 @@
     <string name="source_pool_https_required">Enter an HTTPS server address without credentials, a query, or a fragment.</string>
     <string name="source_search_in_progress">Searching…</string>
     <string name="archivepool_settings">ArchivePool</string>
-    <string name="archivepool_enable">Use pool accounts and instances</string>
-    <string name="archivepool_enable_description">Fetch Tidal, Qobuz, Deezer and Amazon accounts from the pool once a day</string>
+    <string name="archivepool_enable">Use ArchivePool accounts</string>
+    <string name="archivepool_enable_description">Fetch source accounts and servers from ArchivePool once a day. When the pool is unavailable, sources use their own server addresses</string>
     <string name="source_tidal_enable">Stream from Tidal</string>
     <string name="source_tidal_enable_description">Use your account, Playback Pool accounts or public Tidal instances</string>
     <string name="source_qobuz_enable">Stream from Qobuz</string>
@@ -2785,6 +2785,7 @@
     <string name="source_credential_configured">Saved. Tap to replace or clear it.</string>
     <string name="source_credential_empty">Not configured</string>
     <string name="archivepool_custom_base_url">Custom pool URL</string>
+    <string name="archivepool_custom_base_url_description">Leave empty to use %1$s</string>
     <string name="archivepool_read_key">Pool read key</string>
     <string name="archivepool_refresh_now">Refresh pool now</string>
     <string name="playback_sources">Sources</string>
