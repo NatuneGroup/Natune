@@ -13,11 +13,14 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.metrolist.listentogether.codec.MessageCodec
 import com.metrolist.shared.listentogether.network.ApproveSuggestionPayload
+import com.metrolist.shared.listentogether.network.CHAT_MESSAGE_TYPE
 import com.metrolist.shared.listentogether.network.ErrorPayload
 import com.metrolist.shared.listentogether.network.JoinRejectedPayload
 import com.metrolist.shared.listentogether.network.JoinRoomPayload
+import com.metrolist.shared.listentogether.network.JsonListenTogetherCodec
 import com.metrolist.shared.listentogether.network.KickUserPayload
 import com.metrolist.shared.listentogether.network.MessageTypes
+import com.metrolist.shared.listentogether.network.NATUNE_CHAT_SERVER_URL
 import com.metrolist.shared.listentogether.network.PlaybackActionPayload
 import com.metrolist.shared.listentogether.network.PlaybackActions
 import com.metrolist.shared.listentogether.network.PortableMessageCodec
@@ -96,6 +99,71 @@ import io.ktor.server.cio.CIO as ServerCIO
 import io.ktor.server.websocket.WebSockets as ServerWebSockets
 
 class ListenTogetherManagerLifecycleTest {
+    @Test
+    fun originalNatuneChatRelayUsesTextFramesAndPersistsTheRoomEcho() =
+        runBlocking {
+            val codec = JsonListenTogetherCodec()
+            val server =
+                embeddedServer(ServerCIO, host = "127.0.0.1", port = 0, watchPaths = emptyList()) {
+                    install(ServerWebSockets)
+                    routing {
+                        webSocket("/") {
+                            for (frame in incoming) {
+                                check(frame is Frame.Text)
+                                val (type, bytes) = codec.decode(frame.data)
+                                when (type) {
+                                    MessageTypes.CREATE_ROOM -> {
+                                        send(
+                                            Frame.Text(
+                                                """{"type":"room_created","payload":{"room_code":"A1B2C3D4","user_id":"host","session_token":"fixture"}}""",
+                                            ),
+                                        )
+                                    }
+
+                                    CHAT_MESSAGE_TYPE -> {
+                                        val body = bytes.decodeToString().removePrefix("{")
+                                        send(
+                                            Frame.Text(
+                                                """{"type":"chat","payload":{"user_id":"host","username":"Host","timestamp":1234,$body}""",
+                                            ),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }.start(wait = false)
+            val port =
+                server.engine
+                    .resolvedConnectors()
+                    .single()
+                    .port
+            val client =
+                HttpClient(CIO) { install(WebSockets) }.also {
+                    it.requestPipeline.intercept(HttpRequestPipeline.Before) {
+                        check(context.url.host == "devilmi-vivi-music-listen-together.hf.space")
+                        context.url.host = "127.0.0.1"
+                        context.url.port = port
+                        context.url.protocol = URLProtocol.WS
+                    }
+                }
+            Settings.shared.listenTogetherServerUrl = NATUNE_CHAT_SERVER_URL
+            val manager = handoffManager(this, client, sessionPersistenceEnabled = false)
+            try {
+                assertTrue(manager.createRoom("Host"))
+                withTimeout(5_000L) { manager.isInRoom.first { it } }
+                assertTrue(manager.chat.send("Ready to listen", null))
+                val messages = withTimeout(5_000L) { manager.chat.messages.first { it.isNotEmpty() } }
+                assertEquals("Ready to listen", messages.single().text)
+                assertEquals(1_234L, messages.single().timestamp)
+                assertTrue(Settings.shared.listenTogetherChatHistory.contains("Ready to listen"))
+            } finally {
+                manager.close()
+                client.close()
+                server.stop(0L, 1_000L)
+            }
+        }
+
     @Test
     fun blockingUsersHintsOnceAfterAValidBlockAndKeepsTheFlagAfterUnblocking() =
         runTest {

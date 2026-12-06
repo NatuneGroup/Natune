@@ -1,5 +1,8 @@
 package com.metrolist.shared.listentogether.network
 
+import com.metrolist.shared.listentogether.RoomChatControl
+import com.metrolist.shared.listentogether.RoomChatReply
+import com.metrolist.shared.listentogether.RoomChatWire
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -7,6 +10,36 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class PortableMessageCodecTest {
+    @Test
+    fun originalNatuneRelayPreservesChatTextAndControlEnvelopes() {
+        val jsonCodec = JsonListenTogetherCodec()
+        val reply = RoomChatReply("Guest", "What are we listening to?")
+        val song = TrackInfo("example-song", "Song", "Artist", duration = 180_000L)
+        val wire = RoomChatWire.encodeMessage("This one", reply, song)
+        val encoded = jsonCodec.encode(CHAT_MESSAGE_TYPE, SendChatPayload(wire))
+        val (type, sent) = jsonCodec.decode(encoded)
+        val relay =
+            """{"type":"chat","payload":{"user_id":"host","username":"Host","timestamp":1234,${sent.decodeToString().removePrefix("{")}}"""
+        val (relayType, payload) = jsonCodec.decode(relay.encodeToByteArray())
+        val echo = jsonCodec.decodePayload(relayType, payload) as IncomingChatPayload
+        val message = checkNotNull(RoomChatWire.decodeMessage(echo, echo.username))
+        assertEquals(CHAT_MESSAGE_TYPE, type)
+        assertEquals("This one", message.text)
+        assertEquals(reply, message.reply)
+        assertEquals(song, message.song)
+
+        // Natune/ArchiveTune use this marker over the relay's ordinary message field.
+        val control = RoomChatControl("edit", 1234, "host", text = "This song")
+        val edit = RoomChatWire.encodeControl(control)
+        assertEquals(control, RoomChatWire.decodeControl(edit))
+        assertNull(RoomChatWire.decodeMessage(echo.copy(message = edit), "Host"))
+        assertFailsWith<IllegalArgumentException> { codec.encode(CHAT_MESSAGE_TYPE, SendChatPayload(wire)) }
+
+        val (approvalType, approvalPayload) =
+            jsonCodec.decode("""{"type":"suggestion_approved","payload":{"suggestion_id":"suggestion"}}""".encodeToByteArray())
+        assertEquals(JsonSuggestionApproved("suggestion"), jsonCodec.decodePayload(approvalType, approvalPayload))
+    }
+
     @Test
     fun defaultRestartAndEmptyStateAreValidProtoMessages() {
         assertEquals(ServerRestartingPayload(0, null), codec.decodePayload(MessageTypes.SERVER_RESTARTING, byteArrayOf()))

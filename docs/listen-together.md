@@ -27,6 +27,14 @@ Import shared network models rather than generated JVM types. Native targets use
 
 Encode on `Dispatchers.Default` in send order, capturing negotiated compression. Decode sequentially off the caller dispatcher. Discard results after a connection-generation change before updating room or playback state.
 
+## Room chat
+
+Select **Hugging Face Sync** in Listen Together settings to use the original Natune JSON room relay. Room members must select the same server. The Meowery remains the default and uses the protobuf transport. Its schema does not provide chat.
+
+The JSON relay echoes messages with the sender and server timestamp. The shared room screen uses Natune and ArchiveTune's reply, song and chat-control envelopes for replies, reactions, pins, edits, deletes and typing. Delete for me hides only the local copy. History is saved on the device by server, room and username and is excluded from backups. Chat does not send profile pictures.
+
+Unread messages appear on the room's Chat button. Android can also notify on unread messages while chat is closed or the app is in the background. The notification shows the unread count without including message text. Turn it off in Listen Together settings.
+
 ## Queue and recovery
 
 Retain the committed queue and station metadata until room audio preparation succeeds. Prepare remote queues paused. Guests resume after synchronization; host imports explicitly start playback. Failed or canceled loads preserve committed state. Recovery stays paused even if the host sends play. Empty sync snapshots cancel pending loads and pause without discarding the loaded track. A confirmed idle room with an empty queue clears upcoming entries and, when no track is loaded, the saved Android queue.

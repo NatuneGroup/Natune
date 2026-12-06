@@ -170,6 +170,7 @@ object AndroidListenTogetherManager {
         val formatter = DateTimeFormatter.ofPattern("HH:mm:ss.SSS").withZone(ZoneId.systemDefault())
         return ListenTogetherManager(
             callerScope = scope,
+            supportsChatNotifications = true,
             httpClient = createHttpClient(),
             playback = playback,
             resolver =

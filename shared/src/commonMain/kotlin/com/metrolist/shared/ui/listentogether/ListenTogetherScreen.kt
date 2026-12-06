@@ -145,6 +145,11 @@ import com.metrolist.shared.generated.resources.listen_together_became_host
 import com.metrolist.shared.generated.resources.listen_together_blocked_by_host
 import com.metrolist.shared.generated.resources.listen_together_blocked_users
 import com.metrolist.shared.generated.resources.listen_together_blocked_users_count
+import com.metrolist.shared.generated.resources.listen_together_chat
+import com.metrolist.shared.generated.resources.listen_together_chat_notifications
+import com.metrolist.shared.generated.resources.listen_together_chat_notifications_description
+import com.metrolist.shared.generated.resources.listen_together_chat_unavailable
+import com.metrolist.shared.generated.resources.listen_together_chat_unread
 import com.metrolist.shared.generated.resources.listen_together_connected
 import com.metrolist.shared.generated.resources.listen_together_connection_lost_guest
 import com.metrolist.shared.generated.resources.listen_together_copy_code
@@ -253,6 +258,7 @@ import com.metrolist.shared.listentogether.network.RejectionReasons
 import com.metrolist.shared.listentogether.network.RoomState
 import com.metrolist.shared.listentogether.network.TrackInfo
 import com.metrolist.shared.listentogether.network.UserInfo
+import com.metrolist.shared.listentogether.network.isNatuneChatServer
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.Dialog
@@ -573,6 +579,15 @@ internal fun listenTogetherSettingsPage(
                 checked = syncHostVolume,
                 onCheckedChange = manager::setSyncHostVolume,
             )
+            if (manager.supportsChatNotifications && isNatuneChatServer(serverUrl)) {
+                switch(
+                    id = "listenTogetherChatNotifications",
+                    title = stringResource(Res.string.listen_together_chat_notifications),
+                    description = stringResource(Res.string.listen_together_chat_notifications_description),
+                    checked = Settings.shared.listenTogetherChatNotifications,
+                    onCheckedChange = { Settings.shared.listenTogetherChatNotifications = it },
+                )
+            }
             action(
                 id = "listenTogetherBlockedUsers",
                 title = stringResource(Res.string.listen_together_blocked_users),
@@ -1501,6 +1516,10 @@ private fun ListenTogetherRoomScreen(
     bottomInset: Dp,
 ) {
     val isHost = listenTogetherControls(Settings.shared.listenTogetherEnabled, role, inRoom = true).canModerate
+    val serverUrl by manager.serverUrl.collectAsState()
+    val chatSupported = isNatuneChatServer(serverUrl)
+    val unread by manager.chat.unread.collectAsState()
+    var chatOpen by remember(manager, roomState.roomCode) { mutableStateOf(false) }
     val authenticated by manager.roomAuthenticated.collectAsState()
     val failedTrack by manager.failedRoomTrack.collectAsState()
     val submittedSuggestions by manager.submittedSuggestions.collectAsState()
@@ -1521,6 +1540,17 @@ private fun ListenTogetherRoomScreen(
         onNavigateBack = onNavigateBack,
         title = stringResource(Res.string.listen_together_room),
         actions = {
+            if (chatSupported) {
+                TextButton(onClick = { chatOpen = true }) {
+                    Text(
+                        if (unread > 0) {
+                            stringResource(Res.string.listen_together_chat_unread, unread)
+                        } else {
+                            stringResource(Res.string.listen_together_chat)
+                        },
+                    )
+                }
+            }
             var isShiftPressed by remember { mutableStateOf(false) }
             val shareParty = {
                 val link = manager.roomLink(useParty = true) ?: ShareUrls.party(roomState.roomCode, true)
@@ -1592,6 +1622,13 @@ private fun ListenTogetherRoomScreen(
                         roomCode = roomState.roomCode,
                         onCopyCode = { onCopyText(copyCodeLabel, roomState.roomCode) },
                     )
+                    if (!chatSupported) {
+                        Text(
+                            stringResource(Res.string.listen_together_chat_unavailable),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             val peopleItems: LazyListScope.() -> Unit = {
@@ -1746,6 +1783,7 @@ private fun ListenTogetherRoomScreen(
             }
         }
     }
+    if (chatSupported && chatOpen) ListenTogetherChatDialog(manager, isHost) { chatOpen = false }
 }
 
 @Composable

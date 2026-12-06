@@ -7,6 +7,8 @@ package com.metrolist.shared.constants
 
 val ListenTogetherEnabledKey = "listenTogetherEnabled"
 val ListenTogetherServerMetadataKey = "listenTogetherServerMetadata"
+val ListenTogetherChatHistoryKey = "listenTogetherChatHistory"
+val ListenTogetherChatNotificationsKey = "listenTogetherChatNotifications"
 val TokenLoginWarningDismissedKey = "tokenLoginWarningDismissed"
 val SupportPromptDismissedKey = "supportPromptDismissed"
 val SupportPromptLaunchesKey = "supportPromptLaunches"

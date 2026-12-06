@@ -4,24 +4,30 @@ import androidx.compose.runtime.snapshotFlow
 import com.metrolist.shared.BuildConfig
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.listen_together_location_custom
+import com.metrolist.shared.generated.resources.listen_together_location_global
 import com.metrolist.shared.generated.resources.listen_together_location_poland
 import com.metrolist.shared.listentogether.network.ApproveJoinPayload
 import com.metrolist.shared.listentogether.network.ApproveSuggestionPayload
 import com.metrolist.shared.listentogether.network.BufferCompletePayload
 import com.metrolist.shared.listentogether.network.BufferReadyPayload
 import com.metrolist.shared.listentogether.network.BufferWaitPayload
+import com.metrolist.shared.listentogether.network.CHAT_MESSAGE_TYPE
 import com.metrolist.shared.listentogether.network.ClientCapabilities
 import com.metrolist.shared.listentogether.network.CreateRoomPayload
 import com.metrolist.shared.listentogether.network.ErrorPayload
 import com.metrolist.shared.listentogether.network.HostChangedPayload
+import com.metrolist.shared.listentogether.network.IncomingChatPayload
 import com.metrolist.shared.listentogether.network.JoinApprovedPayload
 import com.metrolist.shared.listentogether.network.JoinRejectedPayload
 import com.metrolist.shared.listentogether.network.JoinRequestPayload
 import com.metrolist.shared.listentogether.network.JoinRoomPayload
+import com.metrolist.shared.listentogether.network.JsonListenTogetherCodec
+import com.metrolist.shared.listentogether.network.JsonSuggestionApproved
 import com.metrolist.shared.listentogether.network.KickUserPayload
 import com.metrolist.shared.listentogether.network.KickedPayload
 import com.metrolist.shared.listentogether.network.ListenTogetherMessageCodec
 import com.metrolist.shared.listentogether.network.MessageTypes
+import com.metrolist.shared.listentogether.network.NATUNE_CHAT_SERVER_URL
 import com.metrolist.shared.listentogether.network.PingPayload
 import com.metrolist.shared.listentogether.network.PlaybackActionPayload
 import com.metrolist.shared.listentogether.network.PlaybackActions
@@ -34,6 +40,7 @@ import com.metrolist.shared.listentogether.network.RejectSuggestionPayload
 import com.metrolist.shared.listentogether.network.RejectionReasons
 import com.metrolist.shared.listentogether.network.RoomCreatedPayload
 import com.metrolist.shared.listentogether.network.RoomState
+import com.metrolist.shared.listentogether.network.SendChatPayload
 import com.metrolist.shared.listentogether.network.ServerCapabilities
 import com.metrolist.shared.listentogether.network.ServerClock
 import com.metrolist.shared.listentogether.network.ServerRestartingPayload
@@ -51,6 +58,7 @@ import com.metrolist.shared.listentogether.network.UserLeftPayload
 import com.metrolist.shared.listentogether.network.UserReconnectedPayload
 import com.metrolist.shared.listentogether.network.createListenTogetherMessageCodec
 import com.metrolist.shared.listentogether.network.isAllowedListenTogetherServerUrl
+import com.metrolist.shared.listentogether.network.isNatuneChatServer
 import com.metrolist.shared.listentogether.network.roomStateHash
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.settings.ContentUndoHints
@@ -123,6 +131,7 @@ class ListenTogetherManager(
     },
     private val roomRequestTimeoutMs: Long = ROOM_REQUEST_TIMEOUT_MS,
     private val codecDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    val supportsChatNotifications: Boolean = false,
 ) {
     private companion object {
         const val DEFAULT_SERVER_URL = "wss://metroserverx.meowery.eu/ws"
@@ -160,6 +169,7 @@ class ListenTogetherManager(
     private data class OutgoingMessage(
         val session: DefaultClientWebSocketSession,
         val bytes: ByteArray,
+        val textFrame: Boolean,
         val delivered: CompletableDeferred<Boolean> = CompletableDeferred(),
     ) {
         override fun equals(other: Any?): Boolean {
@@ -167,6 +177,7 @@ class ListenTogetherManager(
             if (other !is OutgoingMessage) return false
 
             if (session != other.session) return false
+            if (textFrame != other.textFrame) return false
             if (!bytes.contentEquals(other.bytes)) return false
             if (delivered != other.delivered) return false
 
@@ -176,6 +187,7 @@ class ListenTogetherManager(
         override fun hashCode(): Int {
             var result = session.hashCode()
             result = 31 * result + bytes.contentHashCode()
+            result = 31 * result + textFrame.hashCode()
             result = 31 * result + delivered.hashCode()
             return result
         }
@@ -206,6 +218,7 @@ class ListenTogetherManager(
     private val managerJob = SupervisorJob(callerScope.coroutineContext[Job])
     private val scope = CoroutineScope(callerScope.coroutineContext + managerJob)
     private val codec = createListenTogetherMessageCodec()
+    private val jsonCodec = JsonListenTogetherCodec()
     private val serverClock = ServerClock(monotonicClockMs)
     private val revisionFilter = PlaybackRevisionFilter()
     private val outgoing = Channel<OutgoingMessage>(OUTGOING_CAPACITY)
@@ -238,6 +251,24 @@ class ListenTogetherManager(
     val joinRequestSubmitted: StateFlow<Boolean> = _joinRequestSubmitted.asStateFlow()
     private val _roomAuthenticated = MutableStateFlow(false)
     val roomAuthenticated: StateFlow<Boolean> = _roomAuthenticated.asStateFlow()
+    val chat =
+        ListenTogetherChat(
+            scope,
+            context = {
+                val room = _roomState.value
+                val user = _userId.value
+                if (_isInRoom.value && usesNatuneChat && room != null && user != null) {
+                    ListenTogetherChat.Context(_serverUrl.value.trimEnd('/'), room, _username.value, user)
+                } else {
+                    null
+                }
+            },
+            sendWire = { message ->
+                usesNatuneChat && _roomAuthenticated.value && _isInRoom.value && send(CHAT_MESSAGE_TYPE, SendChatPayload(message))
+            },
+            nowMs = wallClockMs,
+        )
+    private val usesNatuneChat: Boolean get() = isNatuneChatServer(_serverUrl.value)
     private val _failedRoomTrack = MutableStateFlow<TrackInfo?>(null)
     val failedRoomTrack: StateFlow<TrackInfo?> = _failedRoomTrack.asStateFlow()
     private val _submittedSuggestions = MutableStateFlow<Map<String, TrackInfo>>(emptyMap())
@@ -353,6 +384,12 @@ class ListenTogetherManager(
     init {
         if (sessionPersistenceEnabled) restoreSession()
         scope.launch {
+            combine(_roomState, _serverUrl, _isInRoom, _username) { room, server, active, username ->
+                if (active && isNatuneChatServer(server)) room?.roomCode?.let { it to username } else null
+            }.distinctUntilChanged()
+                .collect { chat.syncRoom() }
+        }
+        scope.launch {
             for (message in outgoing) {
                 if (!Settings.shared.listenTogetherEnabled || socket !== message.session) {
                     message.delivered.complete(false)
@@ -360,7 +397,9 @@ class ListenTogetherManager(
                 }
                 val delivered =
                     try {
-                        message.session.send(Frame.Binary(true, message.bytes))
+                        val frame =
+                            if (message.textFrame) Frame.Text(message.bytes.decodeToString()) else Frame.Binary(true, message.bytes)
+                        message.session.send(frame)
                         true
                     } catch (cancelled: CancellationException) {
                         currentCoroutineContext().ensureActive()
@@ -426,31 +465,37 @@ class ListenTogetherManager(
                 var transport: DefaultClientWebSocketSession? = null
                 try {
                     if (!Settings.shared.listenTogetherEnabled) return@launch
-                    val session = httpClient.webSocketSession { url(_serverUrl.value) }
+                    val server = _serverUrl.value
+                    val textProtocol = isNatuneChatServer(server)
+                    val session = httpClient.webSocketSession { url(server) }
                     transport = session
                     if (!Settings.shared.listenTogetherEnabled || closed || generation != connectionGeneration) {
                         session.close()
                         return@launch
                     }
                     codec.compressionEnabled = false
-                    val capabilities =
-                        encode(
-                            MessageTypes.CLIENT_CAPABILITIES,
-                            ClientCapabilities(
-                                supportsProtobuf = true,
-                                supportsCompression = true,
-                                clientVersion = BuildConfig.APP_VERSION,
-                                features = ProtocolFeatures.supported,
-                            ),
-                        )
-                    session.send(Frame.Binary(true, capabilities))
                     val serverCapabilities =
-                        withTimeoutOrNull(CAPABILITY_TIMEOUT_MS.milliseconds) {
-                            val frame = session.incoming.receive() as? Frame.Binary ?: return@withTimeoutOrNull null
-                            withContext(codecDispatcher) { runCatching { codec.decodeServerCapabilities(frame.data) }.getOrNull() }
+                        if (textProtocol) {
+                            null
+                        } else {
+                            val capabilities =
+                                encode(
+                                    MessageTypes.CLIENT_CAPABILITIES,
+                                    ClientCapabilities(
+                                        supportsProtobuf = true,
+                                        supportsCompression = true,
+                                        clientVersion = BuildConfig.APP_VERSION,
+                                        features = ProtocolFeatures.supported,
+                                    ),
+                                )
+                            session.send(Frame.Binary(true, capabilities))
+                            withTimeoutOrNull(CAPABILITY_TIMEOUT_MS.milliseconds) {
+                                val frame = session.incoming.receive() as? Frame.Binary ?: return@withTimeoutOrNull null
+                                withContext(codecDispatcher) { runCatching { codec.decodeServerCapabilities(frame.data) }.getOrNull() }
+                            }
                         }
                     if (!Settings.shared.listenTogetherEnabled || closed || generation != connectionGeneration) return@launch
-                    if (serverCapabilities?.supportsProtobuf != true) {
+                    if (!textProtocol && serverCapabilities?.supportsProtobuf != true) {
                         protocolRejected = true
                         clearRoomRequest()
                         log(ListenTogetherLogLevel.ERROR, "Server protocol is incompatible")
@@ -459,8 +504,8 @@ class ListenTogetherManager(
                         session.close(CloseReason(CloseReason.Codes.PROTOCOL_ERROR, "Capability negotiation failed"))
                         return@launch
                     }
-                    codec.compressionEnabled = serverCapabilities.supportsCompression
-                    serverFeatures = serverCapabilities.features.toSet()
+                    codec.compressionEnabled = serverCapabilities?.supportsCompression == true
+                    serverFeatures = serverCapabilities?.features.orEmpty().toSet()
                     socket = session
                     reconnectJob?.cancel()
                     reconnectJob = null
@@ -478,7 +523,10 @@ class ListenTogetherManager(
                     sendPendingAction()
                     for (frame in session.incoming) {
                         if (generation != connectionGeneration || socket !== session) break
-                        if (frame is Frame.Binary) handleBinary(frame.data, generation)
+                        when {
+                            textProtocol && frame is Frame.Text -> handleBinary(frame.data, generation, jsonCodec)
+                            !textProtocol && frame is Frame.Binary -> handleBinary(frame.data, generation)
+                        }
                     }
                     if (generation == connectionGeneration && socket === session) {
                         val reason = withTimeoutOrNull(CLOSE_REASON_TIMEOUT_MS.milliseconds) { session.closeReason.await() }
@@ -637,6 +685,11 @@ class ListenTogetherManager(
 
     private fun sendSuggestionApproval(suggestionId: String) {
         launchSend(MessageTypes.APPROVE_SUGGESTION, ApproveSuggestionPayload(suggestionId)) {
+            if (usesNatuneChat && _role.value == ListenTogetherRoomRole.HOST) {
+                val suggestion = _pendingSuggestions.value.firstOrNull { it.id == suggestionId }
+                synchronized(participationLock) { autoApprovingSuggestions.remove(suggestionId) }
+                suggestion?.let { queueChatTrack(it.trackInfo) }
+            }
             if (ProtocolFeatures.REQUEST_ID !in serverFeatures) {
                 _pendingSuggestions.value = _pendingSuggestions.value.filterNot { it.id == suggestionId }
             }
@@ -657,6 +710,24 @@ class ListenTogetherManager(
 
     fun suggestTrack(song: SongItem) {
         suggestTrack(song.toTrackInfo())
+    }
+
+    internal fun queueChatTrack(track: TrackInfo) {
+        if (!usesNatuneChat || !_roomAuthenticated.value) return
+        if (_role.value == ListenTogetherRoomRole.GUEST) {
+            suggestTrack(track)
+            return
+        }
+        val generation = connectionGeneration
+        val room = _roomState.value?.roomCode ?: return
+        scope.launch {
+            val song = resolver.resolve(track) ?: track.toSongItem()
+            if (generation == connectionGeneration && room == _roomState.value?.roomCode &&
+                _role.value == ListenTogetherRoomRole.HOST && _roomAuthenticated.value
+            ) {
+                playback.addToQueueFromRemote(song)
+            }
+        }
     }
 
     fun suggestTrack(track: TrackInfo) {
@@ -685,6 +756,7 @@ class ListenTogetherManager(
                         continue
                     }
                     if (!send(MessageTypes.SUGGEST_TRACK, SuggestTrackPayload(suggestion.track))) return@withLock
+                    if (usesNatuneChat) emitNotice(ListenTogetherText.SUGGESTION_SUBMITTED)
                     synchronized(participationLock) {
                         if (outgoingSuggestions[suggestion.track.id] === suggestion) {
                             if (ProtocolFeatures.SUGGESTION_ACK in serverFeatures) {
@@ -841,7 +913,10 @@ class ListenTogetherManager(
         Settings.shared.listenTogetherBlockedUsers = persistSet(_blockedUsernames.value)
     }
 
-    fun roomLink(useParty: Boolean = false): String? = _roomState.value?.roomCode?.let { ShareUrls.party(it, useParty) }
+    fun roomLink(useParty: Boolean = false): String? =
+        _roomState.value?.roomCode?.let {
+            if (usesNatuneChat) "https://${NATUNE_CHAT_SERVER_URL.substringAfter("://")}/listen?code=$it" else ShareUrls.party(it, useParty)
+        }
 
     fun clearLogs() {
         _logs.value = emptyList()
@@ -1293,13 +1368,14 @@ class ListenTogetherManager(
     internal suspend fun handleBinary(
         data: ByteArray,
         expectedConnectionGeneration: Long? = null,
+        messageCodec: ListenTogetherMessageCodec = codec,
     ) {
         if (!Settings.shared.listenTogetherEnabled) return
         val generation = expectedConnectionGeneration ?: connectionGeneration
         if (generation != connectionGeneration) return
         val decoded =
             try {
-                withContext(codecDispatcher) { codec.decodeEnvelope(data) }
+                withContext(codecDispatcher) { messageCodec.decodeEnvelope(data) }
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
@@ -1310,7 +1386,7 @@ class ListenTogetherManager(
         val type = decoded.type
         val payload =
             try {
-                withContext(codecDispatcher) { codec.decodePayload(type, decoded.payload) }
+                withContext(codecDispatcher) { messageCodec.decodePayload(type, decoded.payload) }
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
@@ -1322,6 +1398,12 @@ class ListenTogetherManager(
         val suggestedTrackId = synchronized(participationLock) { suggestionRequests.remove(decoded.requestId) }
         val decidedSuggestionId = synchronized(participationLock) { suggestionDecisionRequests.remove(decoded.requestId) }
         when (type) {
+            CHAT_MESSAGE_TYPE -> {
+                if (messageCodec !== jsonCodec || !_roomAuthenticated.value) return
+                val message = payload as? IncomingChatPayload ?: return
+                if (!ListenTogetherModeration.isBlocked(message.username, _blockedUsernames.value)) chat.receive(message)
+            }
+
             MessageTypes.ACK -> {
                 if (decidedSuggestionId != null) {
                     _pendingSuggestions.value = _pendingSuggestions.value.filterNot { it.id == decidedSuggestionId }
@@ -1430,6 +1512,8 @@ class ListenTogetherManager(
                         emitNotice(ListenTogetherText.SUGGESTION_APPROVED)
                     }
                     _pendingSuggestions.value = _pendingSuggestions.value.filterNot { it.id == payload.suggestionId }
+                } else if (payload is JsonSuggestionApproved && _role.value == ListenTogetherRoomRole.GUEST) {
+                    emitNotice(ListenTogetherText.SUGGESTION_APPROVED)
                 }
             }
 
@@ -1709,7 +1793,7 @@ class ListenTogetherManager(
                         track.id == loadingTrackId
                     ) {
                         if (payload.replaceQueue || payload.revision > 0L) applyCanonicalQueue(_roomState.value?.queue.orEmpty())
-                        if (loadingTrackId == null) acknowledgeSameTrackChange(track, payload)
+                        if (loadingTrackId == null && !usesNatuneChat) acknowledgeSameTrackChange(track, payload)
                         return@let
                     }
                     startRemotePlayback(
@@ -1718,7 +1802,7 @@ class ListenTogetherManager(
                         position = payload.position ?: 0L,
                         playing = false,
                         effectiveAtServerTime = payload.serverTime,
-                        barrier = true,
+                        barrier = !usesNatuneChat,
                     )
                 }
             }
@@ -2504,6 +2588,7 @@ class ListenTogetherManager(
         val session = socket ?: return false
         val generation = connectionGeneration
         val compressionEnabled = codec.compressionEnabled
+        val textFrame = usesNatuneChat
         val requestId = if (ProtocolFeatures.REQUEST_ID in serverFeatures) trackRequest(type) else 0L
         if (requestId != 0L && payload is SuggestTrackPayload) {
             synchronized(participationLock) { suggestionRequests[requestId] = payload.trackInfo.id }
@@ -2522,7 +2607,11 @@ class ListenTogetherManager(
                 if (generation != connectionGeneration || socket !== session) return false
                 val bytes =
                     try {
-                        encode(type, payload, requestId, compressionEnabled)
+                        if (textFrame) {
+                            withContext(codecDispatcher) { jsonCodec.encode(type, payload, requestId) }
+                        } else {
+                            encode(type, payload, requestId, compressionEnabled)
+                        }
                     } catch (error: CancellationException) {
                         throw error
                     } catch (_: Exception) {
@@ -2530,7 +2619,7 @@ class ListenTogetherManager(
                         return false
                     }
                 if (generation != connectionGeneration || socket !== session) return false
-                OutgoingMessage(session, bytes).also {
+                OutgoingMessage(session, bytes, textFrame).also {
                     if (outgoing.trySend(it).isFailure) {
                         log(ListenTogetherLogLevel.ERROR, "Outgoing queue full")
                         socket = null
@@ -2655,10 +2744,13 @@ class ListenTogetherManager(
 
     private fun buildServers(): List<ListenTogetherServer> {
         val metadata = customServerMetadata()
-        return listOf(ListenTogetherServer("The Meowery", DEFAULT_SERVER_URL, Res.string.listen_together_location_poland, "Nyx")) +
+        return listOf(
+            ListenTogetherServer("The Meowery", DEFAULT_SERVER_URL, Res.string.listen_together_location_poland, "Nyx"),
+            ListenTogetherServer("Hugging Face Sync", NATUNE_CHAT_SERVER_URL, Res.string.listen_together_location_global, "VIVIDH"),
+        ) +
             parseSet(Settings.shared.listenTogetherCustomServers)
                 .filter(::isAllowedListenTogetherServerUrl)
-                .filterNot { it == DEFAULT_SERVER_URL }
+                .filterNot { it == DEFAULT_SERVER_URL || isNatuneChatServer(it) }
                 .map { url ->
                     val entry = metadata[url]
                     ListenTogetherServer(entry?.name, url, Res.string.listen_together_location_custom, entry?.operator, isCustom = true)
