@@ -47,6 +47,22 @@ internal class ListenTogetherNotifications(
                 .setName(application.getString(R.string.listen_together))
                 .build(),
         )
+        notifications.createNotificationChannel(
+            NotificationChannelCompat
+                .Builder(CHAT_CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+                .setName(application.getString(R.string.listen_together_chat_notification_title))
+                .build(),
+        )
+        notifications.cancel(CHAT_CHANNEL_ID, 0)
+        scope.launch {
+            combine(
+                manager.chat.unread,
+                snapshotFlow { Settings.shared.listenTogetherEnabled && Settings.shared.listenTogetherChatNotifications },
+            ) { unread, enabled -> if (enabled) unread else 0 }
+                .collect { unread ->
+                    if (unread == 0) notifications.cancel(CHAT_CHANNEL_ID, 0) else postChatUnread(unread)
+                }
+        }
         notifications.activeNotifications.filter { it.tag?.startsWith("metrolist-approval://") == true }.forEach {
             notifications.cancel(it.tag, it.id)
         }
@@ -110,6 +126,35 @@ internal class ListenTogetherNotifications(
                 }
                 posted = delivered
             }
+        }
+    }
+
+    private fun postChatUnread(unread: Int) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(application, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        val notification =
+            NotificationCompat
+                .Builder(application, CHAT_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(application.getString(R.string.listen_together_chat_notification_title))
+                .setContentText(application.resources.getQuantityString(R.plurals.listen_together_chat_notification_count, unread, unread))
+                .setNumber(unread)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(
+                    PendingIntent.getActivity(
+                        application,
+                        0,
+                        Intent(application, MainActivity::class.java).setAction(MainActivity.ACTION_LISTEN_TOGETHER),
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                    ),
+                ).setAutoCancel(true)
+                .build()
+        try {
+            notifications.notify(CHAT_CHANNEL_ID, 0, notification)
+        } catch (_: SecurityException) {
         }
     }
 
@@ -231,6 +276,7 @@ internal class ListenTogetherNotifications(
         private const val GROUP_KEY = "listen_together_approvals"
         private const val SUMMARY_TAG = "metrolist-approval://summary"
         private const val CHANNEL_ID = "listen_together_approvals"
+        private const val CHAT_CHANNEL_ID = "listen_together_chat"
         private const val ACTION_APPROVE = "com.metrolist.android.action.APPROVE_LISTEN_TOGETHER"
         private const val ACTION_REJECT = "com.metrolist.android.action.REJECT_LISTEN_TOGETHER"
     }

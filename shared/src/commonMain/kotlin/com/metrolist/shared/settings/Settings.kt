@@ -204,6 +204,8 @@ import com.metrolist.shared.constants.LikedSongsOrderAccountKey
 import com.metrolist.shared.constants.LikedSongsOrderCustomizedKey
 import com.metrolist.shared.constants.LikedSongsRecencyJsonKey
 import com.metrolist.shared.constants.ListenBrainzApiUrlKey
+import com.metrolist.shared.constants.ListenTogetherChatHistoryKey
+import com.metrolist.shared.constants.ListenTogetherChatNotificationsKey
 import com.metrolist.shared.constants.ListenTogetherEnabledKey
 import com.metrolist.shared.constants.ListenTogetherServerMetadataKey
 import com.metrolist.shared.constants.LoudnessLevelKey
@@ -1294,6 +1296,8 @@ class Settings(
     var listenTogetherServerUrl by preference(DEFAULT_LISTEN_TOGETHER_SERVER_URL)
     var listenTogetherCustomServers by preference("")
     var listenTogetherServerMetadata by preference(ListenTogetherServerMetadataKey, "{}")
+    internal var listenTogetherChatHistory by preference(ListenTogetherChatHistoryKey, "{}")
+    var listenTogetherChatNotifications by preference(ListenTogetherChatNotificationsKey, true)
     var listenTogetherAutoApproveJoinRequests by preference(false)
     var listenTogetherAutoApproveSongSuggestions by preference(false)
     var listenTogetherSyncHostVolume by preference(true)
@@ -2261,6 +2265,7 @@ class Settings(
                     "deviceConnectDeviceId",
                     "deviceConnectLastUsedDeviceId",
                     "listenTogetherAutoJoinPairedRoom",
+                    ListenTogetherChatHistoryKey,
                     "cachedAvailableUpdateJson",
                     "cachedUpdateReleasesJson",
                     "pendingUpdateReleaseJson",
