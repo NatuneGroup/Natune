@@ -91,6 +91,7 @@ import com.metrolist.shared.playback.enqueueSongs
 import com.metrolist.shared.playback.ffmpeg.DirectPlaybackCache
 import com.metrolist.shared.playback.ffmpeg.HttpRangeInputStream
 import com.metrolist.shared.playback.ffmpeg.SabrInputStream
+import com.metrolist.shared.playback.ffmpeg.rangeHttpClient
 import com.metrolist.shared.playback.findPlaybackHttpStatusCode
 import com.metrolist.shared.playback.normalizationGain
 import com.metrolist.shared.playback.playbackAudioQuality
@@ -4904,6 +4905,7 @@ private fun buildDirectDataSourceFactory(
     if ((boundedHttp || resource.requireBoundedRange || resource.useRangeChunks) && size != null && size > 0L) {
         val source =
             HttpRangeInputStream(
+                httpClient = resource.rangeHttpClient(url),
                 url = url,
                 requestHeaders = resource.headers,
                 mediaSize = size,
