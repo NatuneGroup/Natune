@@ -430,8 +430,9 @@ private fun processIosAudioTap(
     val frames = framesOut.pointed.value.toInt()
     if (!state.supportsFloat32 || frames <= 0 || frames > state.maxFrames) return
     val eq = state.equalizer ?: return
+    if (processingFlags and kMTAudioProcessingTapFlag_StartOfStream != 0u) eq.reset()
     val current = state.currentConfiguration()
-    eq.update(current.profile)
+    eq.update(current)
     val gainDb = current.preampDb.coerceIn(MIN_AUDIO_PREAMP_DB, MAX_AUDIO_BOOST_DB)
     val gain = state.normalizationGain.value
     if (gain == 1f && eq.canBypassUnityFloat(gainDb) && iosFloatAudioBuffersInRange(buffers, frames, state.channelCount)) {

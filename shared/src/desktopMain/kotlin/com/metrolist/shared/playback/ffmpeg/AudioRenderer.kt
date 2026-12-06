@@ -199,7 +199,7 @@ class AudioRenderer internal constructor(
                 if (closed) return
                 if (!isCurrent()) return
                 val current = configuration()
-                equalizer.update(current.profile)
+                equalizer.update(current)
                 val boostDb = current.preampDb.coerceIn(MIN_AUDIO_PREAMP_DB, MAX_AUDIO_BOOST_DB)
                 val mix = automixSplicer?.transition
                 val normalizes = mix != null && mix.headroom > 1f && sourceFrame + data.size / 4 > mix.startFrame

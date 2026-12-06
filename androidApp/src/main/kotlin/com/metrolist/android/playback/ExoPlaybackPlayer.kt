@@ -1225,8 +1225,8 @@ class ExoPlaybackPlayer(
             snapshotFlow {
                 Triple(
                     EqualizerProfiles.configuration,
-                    Triple(Settings.shared.skipSilence, Settings.shared.crossfadeEnabled, isMixQueue()),
-                    Settings.shared.audioNormalization to Settings.shared.loudnessLevel,
+                    Settings.shared.skipSilence to Settings.shared.crossfadeEnabled,
+                    Settings.shared.playbackNormalizationEnabled to Settings.shared.loudnessLevel,
                 )
             }.combine(AudioSpectrumMeter.hasConsumers) { _, _ -> Unit }
                 .collect { applyAudioPreferences() }
@@ -2675,9 +2675,13 @@ class ExoPlaybackPlayer(
         spliceProcessors.values.forEach { it.disarm(reason) }
     }
 
-    /** A replaced or reused player dropped the splice, so the preload would start the next song past a mix nobody heard. */
-    private fun isAutomixSpliceLost(token: AndroidPlaybackPlayer.PlaybackPreloadToken): Boolean =
-        token == automixToken && spliceProcessors[exo]?.isArmed != true
+    private fun PlaybackResource?.normalizationGain(): Float =
+        playbackNormalizationGain(
+            loudnessDb = this?.loudnessDb,
+            enabled = Settings.shared.playbackNormalizationEnabled,
+            level = Settings.shared.loudnessLevel,
+            perceptualLoudnessDb = this?.perceptualLoudnessDb,
+        )
 
     override fun startNextPlayback(): Boolean {
         if (playbackTransitions.recovering) return false

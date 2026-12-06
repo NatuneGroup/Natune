@@ -13,12 +13,17 @@ import com.metrolist.shared.constants.CanvasCacheSizeKey
 import com.metrolist.shared.constants.DensityScaleKey
 import com.metrolist.shared.constants.DownloadedCollectionSortDirectionKey
 import com.metrolist.shared.constants.DownloadedCollectionSortKey
+import com.metrolist.shared.constants.DspClarityPresetKey
+import com.metrolist.shared.constants.DspDitherBitsKey
+import com.metrolist.shared.constants.DspDitherSeedKey
+import com.metrolist.shared.constants.DspLimiterCeilingDbKey
 import com.metrolist.shared.constants.EnableLandscapeScalingKey
 import com.metrolist.shared.constants.ForceBottomNavBarKey
 import com.metrolist.shared.constants.LegacyNatuneLyricsModeKey
 import com.metrolist.shared.constants.LoudnessLevelKey
 import com.metrolist.shared.constants.ResumeOnOpenModeKey
 import com.metrolist.shared.constants.YouTubeCanvasQualityKey
+import com.metrolist.shared.equalizer.ClarityPreset
 import com.metrolist.shared.model.CollectionSort
 import com.metrolist.shared.model.PlaylistSongSort
 import com.metrolist.shared.model.SortDirection
@@ -26,7 +31,7 @@ import com.russhwolf.settings.Settings as MultiplatformSettings
 
 private const val LEGACY_MIGRATION_VERSION_KEY = "settingsMigrationVersion"
 private const val LEGACY_VALUE_MIGRATION_VERSION = 2
-private const val LEGACY_MIGRATION_VERSION = 15
+private const val LEGACY_MIGRATION_VERSION = 16
 
 private val localeSettingKeys = setOf("appLanguage", "contentLanguage", "contentCountry")
 
@@ -163,6 +168,7 @@ internal val legacyAliases =
 private val enumTypes =
     mapOf(
         LoudnessLevelKey to LoudnessLevel.entries.map { it.name },
+        DspClarityPresetKey to ClarityPreset.entries.map { it.name },
         "themeMode" to ThemeMode.entries.map { it.name },
         "appLayout" to AppLayout.entries.map { it.name },
         "sliderStyle" to SliderStyle.entries.map { it.name },
@@ -291,6 +297,8 @@ private val booleanKeys =
 
 private val intKeys =
     setOf(
+        DspDitherBitsKey,
+        DspDitherSeedKey,
         AnimatedArtworkCacheSizeKey,
         "minimumSongDurationSeconds",
         "seekDurationSeconds",
@@ -315,6 +323,7 @@ private val longKeys =
 private val floatKeys =
     setOf(
         DensityScaleKey,
+        DspLimiterCeilingDbKey,
         "sliderTrackThicknessDp",
         "playbackSpeed",
         "volume",

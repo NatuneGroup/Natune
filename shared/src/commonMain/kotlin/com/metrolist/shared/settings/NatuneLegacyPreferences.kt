@@ -43,6 +43,9 @@ import com.metrolist.shared.constants.SponsorBlockEnabledKey
 // Pre-KMP Android stored style names; shared Settings stores these enums as ordinals.
 internal fun mappedNatunePreferences(read: (String) -> Any?): Map<String, Any> =
     buildMap {
+        putAll(mappedNatuneEqualizerProfiles(read))
+        putAll(mappedNatuneDspEffects(read))
+
         fun add(
             source: String,
             target: String,

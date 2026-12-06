@@ -14,10 +14,8 @@ package com.metrolist.shared.ui.settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import com.metrolist.shared.equalizer.ClarityPreset
+import com.metrolist.shared.equalizer.MIN_DSP_LIMITER_CEILING_DB
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.playback.automix.Automix
 import com.metrolist.shared.settings.KeepScreenOnMode
@@ -271,10 +269,20 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
         }
         group("sound", stringResource(Res.string.settings_sound)) {
             switch(
+                id = "audioProcessingEnabled",
+                title = stringResource(Res.string.dsp_audio_processing),
+                description = stringResource(Res.string.dsp_audio_processing_summary),
+                checked = settings.audioProcessingEnabled,
+            ) {
+                settings.audioProcessingEnabled = it
+                host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
+            }
+            switch(
                 "audioNormalization",
                 stringResource(Res.string.audio_normalization),
                 checked = settings.audioNormalization,
                 description = stringResource(Res.string.settings_normalization_summary),
+                enabled = settings.audioProcessingEnabled,
             ) {
                 settings.audioNormalization = it
                 host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
@@ -285,7 +293,7 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                 valueLabel = loudnessLevelChoices.first { it.id == settings.loudnessLevel.name }.label,
                 choices = loudnessLevelChoices,
                 selectedChoiceId = settings.loudnessLevel.name,
-                enabled = settings.audioNormalization,
+                enabled = settings.playbackNormalizationEnabled,
                 description = stringResource(Res.string.settings_loudness_target_summary),
             ) {
                 settings.loudnessLevel = LoudnessLevel.valueOf(it)
@@ -336,6 +344,61 @@ internal fun SettingsUiRegistryBuilder.registerPlaybackSettings(host: SharedSett
                 settings.crossfadeGapless = it
                 host.onSettingChanged(SettingsChangeEffect.AUDIO, null)
             }
+        }
+        group("dsp", stringResource(Res.string.dsp_effects)) {
+            val clarityChoices =
+                ClarityPreset.entries.map { preset ->
+                    val label =
+                        when (preset) {
+                            ClarityPreset.OFF -> Res.string.dsp_clarity_off
+                            ClarityPreset.REFERENCE -> Res.string.dsp_clarity_reference
+                            ClarityPreset.SPEAKER -> Res.string.dsp_clarity_speaker
+                            ClarityPreset.HEADPHONE -> Res.string.dsp_clarity_headphone
+                            ClarityPreset.DAC -> Res.string.dsp_clarity_dac
+                        }
+                    SettingsChoice(preset.name, stringResource(label))
+                }
+            val effectsAvailable = settings.audioProcessingEnabled && host.isAudioProcessingAvailable
+            choice(
+                id = "dspClarityPreset",
+                title = stringResource(Res.string.dsp_clarity),
+                valueLabel = clarityChoices.first { it.id == settings.dspClarityPreset.name }.label,
+                choices = clarityChoices,
+                selectedChoiceId = settings.dspClarityPreset.name,
+                enabled = effectsAvailable,
+            ) { settings.dspClarityPreset = ClarityPreset.valueOf(it) }
+            switch(
+                id = "dspDcBlocker",
+                title = stringResource(Res.string.dsp_dc_blocker),
+                description = stringResource(Res.string.dsp_dc_blocker_summary),
+                checked = settings.dspDcBlocker,
+                enabled = effectsAvailable,
+            ) { settings.dspDcBlocker = it }
+            switch(
+                id = "dspLimiter",
+                title = stringResource(Res.string.dsp_limiter),
+                description = stringResource(Res.string.dsp_limiter_summary),
+                checked = settings.dspLimiter,
+                enabled = effectsAvailable,
+            ) { settings.dspLimiter = it }
+            val ceiling = settings.dspLimiterCeilingDb.coerceIn(MIN_DSP_LIMITER_CEILING_DB, 0f)
+            inlineSlider(
+                id = "dspLimiterCeilingDb",
+                title = stringResource(Res.string.dsp_limiter_ceiling),
+                valueLabel = stringResource(Res.string.dsp_ceiling_dbfs, ceiling),
+                value = ceiling,
+                range = MIN_DSP_LIMITER_CEILING_DB..0f,
+                steps = 47,
+                defaultValue = settings.defaultValue(settings::dspLimiterCeilingDb),
+                enabled = effectsAvailable && settings.dspLimiter,
+            ) { settings.dspLimiterCeilingDb = it }
+            switch(
+                id = "dspDither",
+                title = stringResource(Res.string.dsp_dither),
+                description = stringResource(Res.string.dsp_dither_summary),
+                checked = settings.dspDither,
+                enabled = effectsAvailable,
+            ) { settings.dspDither = it }
         }
         group("queue", stringResource(Res.string.queue)) {
             switch(

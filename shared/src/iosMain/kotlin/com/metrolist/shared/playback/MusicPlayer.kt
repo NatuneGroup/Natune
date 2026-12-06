@@ -628,23 +628,7 @@ class MusicPlayer internal constructor(
         configureRemoteCommands()
 
         scope.launch {
-            combine(
-                nowPlayingSong,
-                SongLikeState.likedSongIdsForDisplay,
-                snapshotFlow { Settings.shared.appLanguage },
-            ) { song, likedIds, language -> (song != null && song.id in likedIds) to language }
-                .distinctUntilChanged()
-                .collect { (liked, _) ->
-                    val environment = iosAppResourceEnvironment()
-                    val likeCommand = MPRemoteCommandCenter.sharedCommandCenter().likeCommand
-                    likeCommand.active = liked
-                    likeCommand.localizedTitle =
-                        getString(environment, if (liked) Res.string.menu_unlove_song else Res.string.menu_love_song)
-                    likeCommand.localizedShortTitle = getString(environment, if (liked) Res.string.unlike else Res.string.action_like)
-                }
-        }
-        scope.launch {
-            snapshotFlow { Settings.shared.audioNormalization to Settings.shared.loudnessLevel }.distinctUntilChanged().collect {
+            snapshotFlow { Settings.shared.playbackNormalizationEnabled to Settings.shared.loudnessLevel }.distinctUntilChanged().collect {
                 applyPlaybackVolume()
                 sampleChanges.trySend(Unit)
             }
@@ -1759,7 +1743,7 @@ class MusicPlayer internal constructor(
     }
 
     private fun applyPlaybackVolume(positionMs: Long = nativePositionMs()) {
-        val normalizationEnabled = Settings.shared.audioNormalization
+        val normalizationEnabled = Settings.shared.playbackNormalizationEnabled
         val level = Settings.shared.loudnessLevel
         val resource = _currentPlaybackResource.value
         val nextResource = preparedPlayback?.resource
