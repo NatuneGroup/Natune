@@ -86,6 +86,7 @@ import com.metrolist.shared.ui.listentogether.ListenTogetherGlobalEvents
 import com.metrolist.shared.ui.menu.ContentUndoHintsSnackbar
 import com.metrolist.shared.ui.menu.HiddenHomeItemsSnackbar
 import com.metrolist.shared.ui.menu.settingsPage
+import com.metrolist.shared.ui.natune.home.rememberSpotifyHomeState
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.navigation.LocalNavigator
 import com.metrolist.shared.ui.navigation.NavigationTransition
@@ -147,6 +148,7 @@ fun AppContentHost(
         PlayerState.listenTogetherPlaybackRequests.collect { pendingPlaybackRequest = it }
     }
     LaunchedEffect(route) { LayoutUtils.syncContentState(route) }
+    val spotifyHomeState = rememberSpotifyHomeState()
     val contentShape = RoundedCornerShape(16.dp)
     Box(
         modifier = modifier.background(colorScheme.surface, contentShape).clip(contentShape),
@@ -256,7 +258,7 @@ fun AppContentHost(
                     }
 
                     else -> {
-                        HomeScreen()
+                        HomeScreen(spotifyHomeState)
                     }
                 }
             }

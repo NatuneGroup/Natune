@@ -336,6 +336,8 @@ import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
 import com.metrolist.shared.ui.menu.settingsPage
 import com.metrolist.shared.ui.mobile.rememberSongsPlaylistAdder
 import com.metrolist.shared.ui.natune.home.HomeSourceToggleButton
+import com.metrolist.shared.ui.natune.home.SpotifyHomeState
+import com.metrolist.shared.ui.natune.home.rememberSpotifyHomeState
 import com.metrolist.shared.ui.natune.kit.NatuneSection
 import com.metrolist.shared.ui.natune.navigation.LocalCompactBottomBar
 import com.metrolist.shared.ui.natune.navigation.compactMiniPlayerInset
@@ -504,6 +506,7 @@ fun MetrolistApp(
         val startupPresentation = LocalStartupPresentation.current
         SideEffect { startupPresentation?.homeRequired = currentRoute == Screen.Home }
         val navigator = remember(navigationState) { Navigator(navigationState) }
+        val spotifyHomeState = rememberUpdatedState(rememberSpotifyHomeState())
         val homeScrollToTopEvents =
             remember {
                 MutableSharedFlow<Long>(
@@ -1776,6 +1779,7 @@ fun MetrolistApp(
                                                                 homeScrollToTopEvents,
                                                                 libraryScrollToTopEvents,
                                                                 libraryViewModel,
+                                                                spotifyHomeState = { spotifyHomeState.value },
                                                                 onSearchResultsVisible = { searchResultsVisible = it },
                                                             )
                                                         }
@@ -2628,6 +2632,7 @@ fun getEntryProvider(
     homeScrollToTopEvents: SharedFlow<Long>,
     libraryScrollToTopEvents: SharedFlow<Long>,
     libraryViewModel: LibraryViewModel,
+    spotifyHomeState: () -> SpotifyHomeState,
     onSearchResultsVisible: (Boolean) -> Unit = {},
 ): (NavKey) -> NavEntry<NavKey> =
     entryProvider<NavKey> {
@@ -2635,6 +2640,7 @@ fun getEntryProvider(
             HomeScreen(
                 onSearchYouTube = onSearchYouTube,
                 floatingActionsBottomInset = floatingActionsBottomInset,
+                spotifyHomeState = spotifyHomeState(),
                 onNavigateToAlbum = { albumId -> navigator.navigate(Screen.Album(albumId)) },
                 onNavigateToArtist = { artistId -> navigator.navigate(Screen.Artist(artistId)) },
                 onNavigateToPlaylist = { id, thumbnail -> navigator.navigate(Screen.Playlist(id, thumbnailHint = thumbnail)) },

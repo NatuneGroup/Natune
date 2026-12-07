@@ -44,6 +44,8 @@ Home and submitted searches distinguish HTTP failures from transport failures. I
 
 Spotify account imports first search with the source album in the query, then retry without it if no exact title, artist and duration match is found. This handles YouTube Music catalog entries whose album metadata differs while keeping the match checks unchanged.
 
+Spotify Home retains the current session's last feed and vertical scroll position in memory across navigation. Returning within five minutes reuses the feed without a request. Older data stays visible during refresh or a transient failure. Signing out, changing sessions or receiving an authentication error clears the cached feed.
+
 Android, desktop and iOS request suggestions after a 300 ms typing debounce and load results on submit. Only an empty field shows the search start page. Nonempty input keeps the suggestions page, with the typed query available as a search action while suggestions are unavailable. Existing suggestions stay visible while their replacement loads or fails. Clearing, submission and edits shorter than two characters discard remote suggestions; cancelled requests cannot publish old suggestions.
 
 Verify typing after submitted results, rapid edits, deletion to one character, clearing, failed requests, submission and Back. Desktop inline search uses the shared debounce and does not start a separate preview search.
