@@ -97,6 +97,7 @@ import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.localizedYouTubeRequestError
 import com.metrolist.shared.ui.natune.home.SpotifyHomeContent
+import com.metrolist.shared.ui.natune.home.SpotifyHomeState
 import com.metrolist.shared.ui.natune.home.showingSpotifyHome
 import com.metrolist.shared.ui.navigation.LocalRootContentActive
 import com.metrolist.shared.ui.requestErrorMessage
@@ -139,6 +140,7 @@ fun HomeScreen(
     onNavigateToHomeSection: (HomeShelf) -> Unit = {},
     onNavigateToLibrary: (LibraryFilterType?) -> Unit = {},
     floatingActionsBottomInset: State<Dp>,
+    spotifyHomeState: SpotifyHomeState,
     scrollToTopEvents: Flow<Long> = emptyFlow(),
     viewModel: HomeViewModel = koinViewModel<HomeViewModel>(),
 ) {
@@ -146,6 +148,7 @@ fun HomeScreen(
     if (showingSpotifyHome) {
         SideEffect { startupPresentation?.homeCacheReady = true }
         SpotifyHomeContent(
+            state = spotifyHomeState,
             onSearchYouTube = onSearchYouTube,
             login = androidSpotifyHomeLogin,
             contentPadding = PaddingValues(top = tabContentTopPadding(), bottom = LocalMiniPlayerBottomInset.current + 16.dp),

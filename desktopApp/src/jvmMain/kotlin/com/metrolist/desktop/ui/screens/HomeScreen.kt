@@ -73,6 +73,7 @@ import com.metrolist.shared.ui.menu.MediaContextMenu
 import com.metrolist.shared.ui.menu.contextMenuAnchor
 import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
 import com.metrolist.shared.ui.natune.home.SpotifyHomeContent
+import com.metrolist.shared.ui.natune.home.SpotifyHomeState
 import com.metrolist.shared.ui.natune.home.showingSpotifyHome
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.navigation.Screen
@@ -87,9 +88,10 @@ import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(spotifyHomeState: SpotifyHomeState) {
     if (showingSpotifyHome) {
         SpotifyHomeContent(
+            state = spotifyHomeState,
             onSearchYouTube = { SearchState.search(it) },
             login = desktopSpotifyHomeLogin,
             contentPadding = PaddingValues(top = MdSpacing.sm, bottom = 32.dp),

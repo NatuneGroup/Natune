@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -33,6 +34,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,12 +66,28 @@ import com.metrolist.shared.spotifyimport.spotifyHomeCatalog
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.utils.carouselScroll
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import meow.nyx.spotlib.SpotifyAuthException
 import meow.nyx.spotlib.TrackItem
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+
+private val SpotifyHomeFreshness = 5.minutes
+
+class SpotifyHomeState internal constructor() {
+    internal var shelves by mutableStateOf<List<SpotifyHomeShelf>?>(null)
+    internal var loadedAt: TimeMark? = null
+    internal var scrollPosition = 0 to 0
+}
+
+@Composable
+fun rememberSpotifyHomeState(): SpotifyHomeState = remember(Settings.shared.spotifySession) { SpotifyHomeState() }
 
 @Composable
 fun SpotifyHomeContent(
+    state: SpotifyHomeState,
     onSearchYouTube: (String) -> Unit,
     login: SpotifyHomeLoginContent,
     contentPadding: PaddingValues,
@@ -77,28 +95,43 @@ fun SpotifyHomeContent(
 ) {
     val catalog = spotifyHomeCatalog ?: return
     val session = Settings.shared.spotifySession
-    var revision by remember { mutableIntStateOf(0) }
-    var shelves by remember(session) { mutableStateOf<List<SpotifyHomeShelf>?>(null) }
+    var revision by remember(state) { mutableIntStateOf(0) }
+    var refreshing by remember(state) { mutableStateOf(false) }
     var failed by remember(session) { mutableStateOf(false) }
     var expired by remember(session) { mutableStateOf(false) }
     var signingIn by remember { mutableStateOf(false) }
     var playlist by remember(session) { mutableStateOf<SpotifyHomeTile?>(null) }
-    LaunchedEffect(session, revision) {
+    val listState = remember(state) { LazyListState(state.scrollPosition.first, state.scrollPosition.second) }
+    LaunchedEffect(state, listState) {
+        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }.collect { state.scrollPosition = it }
+    }
+    LaunchedEffect(state, session, revision) {
+        if (revision == 0 && state.loadedAt?.elapsedNow()?.let { it < SpotifyHomeFreshness } == true) return@LaunchedEffect
+        refreshing = true
         failed = false
         expired = false
         try {
-            shelves = catalog.shelves(session)
+            val shelves = catalog.shelves(session)
+            ensureActive()
+            state.shelves = shelves
+            state.loadedAt = TimeSource.Monotonic.markNow()
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
             failed = true
             expired = error is SpotifyAuthException
+            if (expired) {
+                state.shelves = null
+                state.loadedAt = null
+            }
+        } finally {
+            refreshing = false
         }
     }
     Box(modifier.fillMaxSize()) {
-        val loaded = shelves
-        if (!failed && !loaded.isNullOrEmpty()) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+        val loaded = state.shelves
+        if (!loaded.isNullOrEmpty()) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
                 item {
                     Text(stringResource(Res.string.spotify_home_search_hint), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 }
@@ -129,7 +162,14 @@ fun SpotifyHomeContent(
                         }
                     }
                 }
-                item { TextButton(onClick = { revision++ }) { Text(stringResource(Res.string.refresh)) } }
+                item {
+                    if (failed) {
+                        Text(stringResource(Res.string.home_load_failed), Modifier.padding(horizontal = 16.dp))
+                    }
+                    TextButton(onClick = { revision++ }, enabled = !refreshing) {
+                        Text(stringResource(if (failed) Res.string.retry else Res.string.refresh))
+                    }
+                }
             }
         } else {
             Column(
@@ -144,7 +184,7 @@ fun SpotifyHomeContent(
                     if (expired) {
                         TextButton(onClick = { signingIn = true }) { Text(stringResource(Res.string.spotify_sign_in_again)) }
                     }
-                    TextButton(onClick = { revision++ }) { Text(stringResource(Res.string.retry)) }
+                    TextButton(onClick = { revision++ }, enabled = !refreshing) { Text(stringResource(Res.string.retry)) }
                     TextButton(onClick = { Settings.shared.homeSource = HomeSource.YOUTUBE.name }) {
                         Text(stringResource(Res.string.home_switch_source, stringResource(Res.string.youtube_music)))
                     }

@@ -57,6 +57,8 @@ Home and submitted searches distinguish HTTP failures from transport failures. I
 
 A failed Home load keeps the content already shown. The inline error appears only when the feed is empty, and a manual refresh that fails over existing content reports it in a toast or snackbar on mobile. `HomeViewModel` retries a failed load up to five times over about two minutes, and again when the mobile app returns to the foreground or the network reconnects.
 
+Spotify Home retains the current session's last feed and vertical scroll position in memory across navigation. Returning within five minutes reuses the feed without a request. Older data stays visible during refresh or a transient failure. Signing out, changing sessions or receiving an authentication error clears the cached feed.
+
 Playlist imports look up YouTube IDs directly. If the requested recording is unavailable, the importer leaves it unmatched. For tracks without an ID, the importer searches by title and any artist and album information available. It can retry without the album and with simplified credits. Each search checks the original title, artist credits and recording version. When both durations are known, they must agree within five seconds.
 
 Without an artist, the importer accepts only one distinct exact title match across all searches. An unsupported link needs both a supplied title and artist. The importer skips titles inferred from URLs and paths, including on retry.
