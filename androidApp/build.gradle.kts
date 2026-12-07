@@ -382,8 +382,8 @@ sentry {
     ignoredFlavors.set(setOf("foss"))
     if (!includeCrashReporting) ignoredBuildTypes.add("release")
     tracingInstrumentation.enabled.set(false)
-    org.set("metrolistgroup")
-    projectName.set("metrolist-kmp")
+    org.set("natunegroup")
+    projectName.set("natune")
     authToken.set(sentryAuthToken)
 }
 
