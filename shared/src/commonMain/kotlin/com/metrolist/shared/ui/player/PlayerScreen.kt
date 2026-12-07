@@ -3668,7 +3668,7 @@ fun PlayerScreen(
                     }
 
                     if (useNatunePortraitPlayer && playerContentState.isVisible) {
-                        val natunePosition = viewModel.currentPosition.collectAsState()
+                        val natunePosition = viewModel.currentPosition.collectWhilePlayerActive(LocalPlayerPositionActive.current)
                         NatunePlayerHost(
                             style = natuneDesignStyle,
                             title = currentSong?.title.orEmpty(),

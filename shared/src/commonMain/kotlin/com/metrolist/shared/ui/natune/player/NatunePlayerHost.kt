@@ -9,6 +9,7 @@ package com.metrolist.shared.ui.natune.player
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import com.metrolist.shared.model.LyricsEntry
 import com.metrolist.shared.playback.LocalPlayerSession
@@ -52,6 +54,7 @@ import com.metrolist.shared.ui.natune.player.spatialflow.SpatialFlowPlayerConten
 import com.metrolist.shared.ui.natune.player.tiktok.TikTokPlayerContent
 import com.metrolist.shared.ui.natune.player.v8.V8PlayerContent
 import com.metrolist.shared.ui.natune.player.v9.V9PlayerContent
+import com.metrolist.shared.ui.player.LocalPlayerBackgroundAnimating
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import com.metrolist.shared.viewmodels.PlayerViewModel.PlayerUiState
 import com.metrolist.shared.viewmodels.PlayerViewModel.SongUiModel
@@ -164,10 +167,10 @@ fun NatunePlayerHost(
     onNavigateToSection: ((NatuneSection) -> Unit)? = null,
     currentSection: NatuneSection? = null,
 ) {
-    val positionMs = position.value.coerceAtLeast(0L)
     var showAod by rememberSaveable { mutableStateOf(false) }
 
     if (showAod) {
+        val positionMs = position.value.coerceAtLeast(0L)
         val currentLyricLine =
             remember(lyrics, positionMs) {
                 lyrics.lastOrNull { it.time <= positionMs && it.text.isNotBlank() }?.text
@@ -256,6 +259,12 @@ fun NatunePlayerHost(
         } else {
             null
         }
+    val lyricsTransition =
+        if (portedScope != null && style !in OwnLyricsStyles) {
+            updateTransition(isLyricsVisible, label = "Natune lyrics")
+        } else {
+            null
+        }
 
     ProvideNatuneAnimationPolicy {
         CompositionLocalProvider(
@@ -276,8 +285,15 @@ fun NatunePlayerHost(
                         dominantColor = dominantColor,
                         gradientColors = gradientColors,
                         trackKey = title,
-                        isAnimating = isPlaying,
-                        modifier = Modifier.fillMaxSize(),
+                        isAnimating =
+                            isPlaying && LocalPlayerBackgroundAnimating.current &&
+                                !(lyricsTransition != null && isLyricsVisible),
+                        modifier =
+                            Modifier.fillMaxSize().drawWithContent {
+                                if (lyricsTransition?.let { it.currentState && it.targetState && !it.isRunning } != true) {
+                                    drawContent()
+                                }
+                            },
                         forceMesh = style == NatunePlayerDesignStyle.BITCHORD || style == NatunePlayerDesignStyle.TIKTOK,
                         forceBlurredArtwork = style == NatunePlayerDesignStyle.APPLE_MUSIC,
                     )
@@ -291,15 +307,13 @@ fun NatunePlayerHost(
                     ) {
                         NatuneClassicQueueOverlay(portedScope, onClose = { showClassicQueue = false })
                     }
-                    if (style !in OwnLyricsStyles) {
+                    lyricsTransition?.AnimatedVisibility(
+                        visible = { it },
                         // Metrolist's own lyrics transition: the page fades in a beat after the player starts to fade out.
-                        AnimatedVisibility(
-                            visible = isLyricsVisible,
-                            enter = fadeIn(animationSpec = tween(400, delayMillis = 90)),
-                            exit = fadeOut(animationSpec = tween(400)),
-                        ) {
-                            NatuneLyricsScreen(portedScope, Modifier.fillMaxSize())
-                        }
+                        enter = fadeIn(animationSpec = tween(400, delayMillis = 90)),
+                        exit = fadeOut(animationSpec = tween(400)),
+                    ) {
+                        NatuneLyricsScreen(portedScope, Modifier.fillMaxSize())
                     }
                 } else {
                     NatuneLegacyStyleContent(
@@ -321,7 +335,7 @@ fun NatunePlayerHost(
                         isCasting = isCasting,
                         supportsCasting = supportsCasting,
                         sleepTimerActive = sleepTimerActive,
-                        positionMs = positionMs,
+                        position = position,
                         durationMs = durationMs,
                         lyrics = lyrics,
                         sliderStyle = sliderStyle,
@@ -479,7 +493,7 @@ private fun NatuneLegacyStyleContent(
     isCasting: Boolean,
     supportsCasting: Boolean,
     sleepTimerActive: Boolean,
-    positionMs: Long,
+    position: State<Long>,
     durationMs: Long,
     lyrics: List<LyricsEntry>,
     sliderStyle: NatuneSliderStyle,
@@ -491,6 +505,7 @@ private fun NatuneLegacyStyleContent(
     artworkSwipeModifier: Modifier,
     artworkOverlay: @Composable (Modifier) -> Unit,
 ) {
+    val positionMs = position.value.coerceAtLeast(0L)
     val progress = if (durationMs > 0L) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
     val currentLyricLine =
         remember(lyrics, positionMs) {

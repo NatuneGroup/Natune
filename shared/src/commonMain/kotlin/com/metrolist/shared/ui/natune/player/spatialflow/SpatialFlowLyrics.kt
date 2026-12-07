@@ -77,6 +77,7 @@ import com.metrolist.shared.ui.natune.kit.NatunePlayerScope
 import com.metrolist.shared.ui.natune.kit.blurBackdropFootprint
 import com.metrolist.shared.ui.natune.kit.movingBlurWanderMaxDriftDp
 import com.metrolist.shared.ui.natune.kit.rememberBlurWanderDrift
+import com.metrolist.shared.ui.player.LocalPlayerBackgroundAnimating
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.hypot
@@ -237,7 +238,8 @@ private fun SpatialFlowLyricsMovingBlur(
     }
     BoxWithConstraints(modifier = modifier.fillMaxSize().clipToBounds()) {
         val wanderMaxDrift = movingBlurWanderMaxDriftDp(maxWidth, maxHeight)
-        val blurWander = rememberBlurWanderDrift(active = true, maxDriftDp = wanderMaxDrift)
+        val blurWander =
+            rememberBlurWanderDrift(active = artUrl != null && LocalPlayerBackgroundAnimating.current, maxDriftDp = wanderMaxDrift)
         val driftFootprint =
             remember(maxWidth, maxHeight) {
                 blurBackdropFootprint(
