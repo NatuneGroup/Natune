@@ -252,6 +252,7 @@ fun AnimatedCoverVideo(
                         TextureView(viewContext).apply {
                             isOpaque = false
                             var currentZoom = 1f
+                            val zoomTransform = Matrix()
                             surfaceTextureListener =
                                 object : TextureView.SurfaceTextureListener {
                                     override fun onSurfaceTextureAvailable(
@@ -279,9 +280,8 @@ fun AnimatedCoverVideo(
                                         val targetZoom = frameSampler.detectLetterboxZoom(bitmap)
                                         if (abs(targetZoom - currentZoom) > 0.03f) {
                                             currentZoom = targetZoom
-                                            val matrix = Matrix()
-                                            matrix.setScale(currentZoom, currentZoom, width / 2f, height / 2f)
-                                            setTransform(matrix)
+                                            zoomTransform.setScale(currentZoom, currentZoom, width / 2f, height / 2f)
+                                            setTransform(zoomTransform)
                                         }
                                         callback(bitmap.asImageBitmap())
                                     }

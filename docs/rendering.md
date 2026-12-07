@@ -18,6 +18,8 @@ The portrait full-screen artwork continuation starts before a wide thumbnail's b
 
 Android mini-player video crops to its artwork slot. Expanded-player video fits its aspect ratio within the available space, with the player background outside the frame and controls inside it. The loading artwork keeps its crop through the first-frame fade. Fullscreen video uses fit, including letterboxing when the screen and video have different aspect ratios. PiP has its own scaling.
 
+Android animated covers keep their display frame rate. When an effect needs a bitmap sample, the texture readback is limited to one sample per 66 ms and the letterbox detector reuses its scratch pixels. The background owns each published sample until it replaces it.
+
 Android full-player artwork uses software bitmaps so Compose and image decoding can share pixels. Export code copies hardware images when a software canvas requires it. The decoded artwork cache is limited to one eighth of the app's managed heap limit, capped at 48 MiB. Evicting a decoded image leaves the disk cache intact.
 
 Portrait playback uses the selected player only. A Natune style supplies its own artwork, backdrop and controls, so opening it does not also render the Metrolist portrait player below it. Flamingo draws its flat and gradient scrims directly instead of allocating full-size layers for their opacity.
@@ -102,6 +104,8 @@ The portrait player's canvas controls fade and expand or shrink. Its queue toolb
 Player expansion clips both content layers to the moving container. Check reversing expansion and collapse, short drags and navigation insets. DEFAULT seek sliders must follow the [agent rule](../AGENTS.md#implementation-rules).
 
 Animated artwork and lyrics run only while their content is visible. Hidden players must release frame work while keeping playback. Check resumption at the current position after backgrounding, minimizing or switching workspaces. Hyprland window handling is in [desktop rendering](desktop.md#hyprland-rendering).
+
+Natune's ported portrait players pass position through to the controls and lyrics that read it. The shared lyrics overlay keeps the outgoing backdrop through the fade and skips drawing it once fully covered. Moving blur stops drifting while playback is paused or the player is inactive. Compact Settings uses an opaque app bar whose fill follows scroll in drawing; it does not record or blur the list behind it.
 
 Desktop seek bars update their progress value once per pixel of travel, based on duration, measured width and playback speed, within 16 to 250 ms. Time labels read the same clock as the seek bar and update when the displayed second changes, so a label change shares a repaint with a progress step. WAVY and SQUIGGLY tracks keep their playing animation; lyrics have their own frame rate. Bottom-bar titles and artists scroll once per track, like the mobile mini-players; the expanded player title scrolls continuously. Desktop marquees move in whole pixels at most 30 times a second on the playback animation clock, and stop while the window is hidden. Each step repaints the whole window.
 

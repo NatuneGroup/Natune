@@ -117,6 +117,7 @@ import com.metrolist.shared.ui.natune.kit.playerSeekDoubleTap
 import com.metrolist.shared.ui.natune.kit.rememberBlurWanderDrift
 import com.metrolist.shared.ui.natune.player.applemusic.AppleMusicFlatSlider
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
+import com.metrolist.shared.ui.player.LocalPlayerBackgroundAnimating
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -381,7 +382,11 @@ private fun MovingBlurBackground(
     val driftToPx = with(LocalDensity.current) { 1.dp.toPx() }
     BoxWithConstraints(modifier = Modifier.fillMaxSize().clipToBounds().background(FallbackGradient.last())) {
         val maxDrift = movingBlurWanderMaxDriftDp(maxWidth, maxHeight)
-        val wander = rememberBlurWanderDrift(active = true, maxDriftDp = maxDrift)
+        val wander =
+            rememberBlurWanderDrift(
+                active = scope.isLyricsVisible && scope.artworkUrl != null && LocalPlayerBackgroundAnimating.current,
+                maxDriftDp = maxDrift,
+            )
         val footprint =
             remember(maxWidth, maxHeight) { blurBackdropFootprint(maxWidth, maxHeight, MOVING_BLUR_SCALE, MOVING_BLUR_SCALE, maxDrift) }
         Crossfade(targetState = scope.artworkUrl, animationSpec = tween(700), label = "lyrics-moving-blur-bg") { url ->
