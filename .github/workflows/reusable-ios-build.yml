@@ -268,8 +268,8 @@ jobs:
           dsyms="iosApp/build/Metrolist.xcarchive/dSYMs"
           find "$dsyms" -maxdepth 1 -name '*.dSYM' | grep -q . || { echo "No dSYMs in $dsyms" >&2; exit 1; }
           "$cli" debug-files upload \
-            --org metrolistgroup \
-            --project metrolist-kmp \
+            --org natunegroup \
+            --project natune \
             --include-sources \
             --wait \
             "$dsyms"

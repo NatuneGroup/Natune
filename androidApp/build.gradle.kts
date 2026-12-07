@@ -283,8 +283,8 @@ sentry {
     }
     ignoredBuildTypes.set(setOf("debug", "benchmark", "izzy"))
     tracingInstrumentation.enabled.set(false)
-    org.set("metrolistgroup")
-    projectName.set("metrolist-kmp")
+    org.set("natunegroup")
+    projectName.set("natune")
     authToken.set(sentryAuthToken)
 }
 

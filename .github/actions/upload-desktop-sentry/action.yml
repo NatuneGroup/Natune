@@ -101,13 +101,13 @@ runs:
           tar -cf - "$source" | tar -C "$source_root" -xf -
         done
         "$SENTRY_CLI" debug-files bundle-jvm \
-          --org metrolistgroup \
+          --org natunegroup \
           --output "$bundle_dir" \
           --debug-id "$bundle_id" \
           "$source_root"
         "$SENTRY_CLI" debug-files upload \
-          --org metrolistgroup \
-          --project metrolist-kmp \
+          --org natunegroup \
+          --project natune \
           --auth-token "$SENTRY_AUTH_TOKEN" \
           --type jvm \
           --wait \
