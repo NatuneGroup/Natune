@@ -805,6 +805,7 @@ val generateBuildConfig =
                 .environmentVariable("CONFIGURATION")
                 .orNull
                 ?.let { !it.equals("Release", ignoreCase = true) }
+
         fun configuredValue(name: String): String =
             providers
                 .gradleProperty(name)

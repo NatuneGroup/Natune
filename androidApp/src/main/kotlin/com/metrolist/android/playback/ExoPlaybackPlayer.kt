@@ -87,14 +87,14 @@ import com.metrolist.shared.playback.YouTubePlaybackReporter
 import com.metrolist.shared.playback.asManuallyAddedQueueItem
 import com.metrolist.shared.playback.automix.AUTOMIX_ARM_LEAD_MS
 import com.metrolist.shared.playback.automix.AUTOMIX_PREPARATION_LEAD_MS
-import com.metrolist.shared.playback.automix.transitionGains
-import com.metrolist.shared.playback.ffmpeg.rangeHttpClient
 import com.metrolist.shared.playback.automix.AutomixCache
 import com.metrolist.shared.playback.automix.AutomixTransition
+import com.metrolist.shared.playback.automix.transitionGains
 import com.metrolist.shared.playback.enqueueSongs
 import com.metrolist.shared.playback.ffmpeg.DirectPlaybackCache
 import com.metrolist.shared.playback.ffmpeg.HttpRangeInputStream
 import com.metrolist.shared.playback.ffmpeg.SabrInputStream
+import com.metrolist.shared.playback.ffmpeg.rangeHttpClient
 import com.metrolist.shared.playback.findPlaybackHttpStatusCode
 import com.metrolist.shared.playback.normalizationGain
 import com.metrolist.shared.playback.playbackAudioQuality
@@ -1266,11 +1266,13 @@ class ExoPlaybackPlayer(
                     _playbackSpeed,
                 ) { playing, wantsPlayback, state, visible, speed ->
                     Triple(shouldSamplePlaybackProgress(playing, wantsPlayback, state), visible, speed)
-                }.combine(snapshotFlow {
-                    val settings = Settings.shared
-                    val lead = if (settings.automixEnabled && !isMixQueue()) AUTOMIX_PREPARATION_LEAD_MS else 0L
-                    settings.playbackTransitionsEnabled to (settings.playbackTransitionDurationMs + lead)
-                }) { playback, crossfade ->
+                }.combine(
+                    snapshotFlow {
+                        val settings = Settings.shared
+                        val lead = if (settings.automixEnabled && !isMixQueue()) AUTOMIX_PREPARATION_LEAD_MS else 0L
+                        settings.playbackTransitionsEnabled to (settings.playbackTransitionDurationMs + lead)
+                    },
+                ) { playback, crossfade ->
                     playback to crossfade
                 }.combine(sleepingForOffloadState) { state, sleeping ->
                     state to sleeping

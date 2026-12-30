@@ -330,7 +330,12 @@ class IosBackupRestoreManager(
             checkActive()
             val version = databaseVersion(snapshotPath)
             checkActive()
-            val settingsBytes = json.encodeToString(PortableSettings.serializer(), settings.exportBackupSettings().withoutAccounts()).encodeToByteArray()
+            val settingsBytes =
+                json
+                    .encodeToString(
+                        PortableSettings.serializer(),
+                        settings.exportBackupSettings().withoutAccounts(),
+                    ).encodeToByteArray()
             check(settingsBytes.size <= BackupArchiveLimits.SETTINGS_BYTES) { "Backup settings are too large" }
             check(fileManager.createFileAtPath(archivePath, contents = null, attributes = null)) { "Could not create backup archive" }
             IosFileOutputStream(archivePath).use { output ->

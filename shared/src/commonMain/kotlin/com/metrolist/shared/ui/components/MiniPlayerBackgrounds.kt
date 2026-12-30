@@ -28,10 +28,10 @@ private const val BACKGROUND_OVER_BACKDROP_ALPHA = 0.65f
 
 fun NatuneMiniPlayerBackgroundStyle.forAccessibility(): NatuneMiniPlayerBackgroundStyle {
     val settings = Settings.shared
+    val needsBlur = this == NatuneMiniPlayerBackgroundStyle.FROSTED || this == NatuneMiniPlayerBackgroundStyle.LIQUID_GLASS
     return when {
         settings.usesHighContrast -> NatuneMiniPlayerBackgroundStyle.THEME
-        settings.removesBlur && (this == NatuneMiniPlayerBackgroundStyle.FROSTED || this == NatuneMiniPlayerBackgroundStyle.LIQUID_GLASS) ->
-            NatuneMiniPlayerBackgroundStyle.GRADIENT
+        settings.removesBlur && needsBlur -> NatuneMiniPlayerBackgroundStyle.GRADIENT
         else -> this
     }
 }

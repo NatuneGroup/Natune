@@ -77,8 +77,8 @@ import com.metrolist.android.ui.screens.settings.DiscordLoginFlow
 import com.metrolist.android.ui.splash.NatuneLaunchContent
 import com.metrolist.android.ui.theme.MetrolistTheme
 import com.metrolist.android.ui.toIncomingDestination
-import com.metrolist.android.utils.AndroidSystemAccessibility
 import com.metrolist.android.ui.utils.AppMotionDurationScale
+import com.metrolist.android.utils.AndroidSystemAccessibility
 import com.metrolist.android.utils.CrashHandler
 import com.metrolist.android.utils.isAndroidTv
 import com.metrolist.innertubex.extraction.TokenProvider
@@ -94,8 +94,8 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.LocalDecorativeAnimationInterval
 import com.metrolist.shared.ui.components.LocalVisualWorkActive
 import com.metrolist.shared.ui.theme.appearanceDensity
-import com.metrolist.shared.ui.utils.derivedInset
 import com.metrolist.shared.ui.utils.applyHighestRefreshRate
+import com.metrolist.shared.ui.utils.derivedInset
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import com.metrolist.shared.youtube.playback.StreamResolver
 import kotlinx.coroutines.CancellationException

@@ -28,8 +28,8 @@ import com.metrolist.shared.equalizer.ClarityPreset
 import com.metrolist.shared.model.CollectionSort
 import com.metrolist.shared.model.PlaylistSongSort
 import com.metrolist.shared.model.SortDirection
-import com.russhwolf.settings.Settings as MultiplatformSettings
 import com.metrolist.shared.playback.automix.AutomixPerformanceMode
+import com.russhwolf.settings.Settings as MultiplatformSettings
 
 private const val LEGACY_MIGRATION_VERSION_KEY = "settingsMigrationVersion"
 private const val LEGACY_VALUE_MIGRATION_VERSION = 2

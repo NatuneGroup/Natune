@@ -161,8 +161,7 @@ fun lyricsCuratorUrl(
 private fun isUnisonLyrics(
     provider: String?,
     lyricSource: String?,
-): Boolean =
-    provider.equals("Unison", ignoreCase = true) || lyricSource.equals("Unison", ignoreCase = true)
+): Boolean = provider.equals("Unison", ignoreCase = true) || lyricSource.equals("Unison", ignoreCase = true)
 
 private val UNISON_VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
 private val UNISON_CURATOR_ID = Regex("[A-Za-z0-9][A-Za-z0-9._~-]*")

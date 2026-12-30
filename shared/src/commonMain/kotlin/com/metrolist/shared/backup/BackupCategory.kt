@@ -4,6 +4,8 @@ import com.metrolist.shared.constants.ArchivePoolCustomBaseUrlKey
 import com.metrolist.shared.constants.ArchivePoolCustomReadKeyKey
 import com.metrolist.shared.constants.ArtistNameAliasesJsonKey
 import com.metrolist.shared.constants.DatabaseLikesRecoveryVersionKey
+import com.metrolist.shared.constants.DelegatedSessionDataSyncIdKey
+import com.metrolist.shared.constants.DelegatedSessionIdKey
 import com.metrolist.shared.constants.DeletedPlaylistIdsJsonKey
 import com.metrolist.shared.constants.LastLibraryRefreshAccountKey
 import com.metrolist.shared.constants.LastLibraryRefreshEpochKey
@@ -40,6 +42,8 @@ private val youTubeSignInKeys =
         YOUTUBE_COOKIE_KEY,
         "visitorData",
         "dataSyncId",
+        DelegatedSessionIdKey,
+        DelegatedSessionDataSyncIdKey,
         "innerTubeAuthUser",
         "accountName",
         "accountEmail",
@@ -83,10 +87,11 @@ fun PortableSetting.backupCategory(): BackupCategory =
 /** The unencrypted settings of a backup. Sign-ins are left out, because they are only saved encrypted. */
 fun PortableSettings.withoutAccounts(categories: Set<BackupCategory>? = null): PortableSettings =
     copy(
-        entries = entries.filter { entry ->
-            val category = entry.backupCategory()
-            category != BackupCategory.ACCOUNT && (categories == null || category in categories)
-        },
+        entries =
+            entries.filter { entry ->
+                val category = entry.backupCategory()
+                category != BackupCategory.ACCOUNT && (categories == null || category in categories)
+            },
         includesAccountData = false,
     )
 

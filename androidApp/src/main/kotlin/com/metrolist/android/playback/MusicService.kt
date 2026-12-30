@@ -2239,8 +2239,12 @@ class MusicService :
         val connected = PlaybackNetworkStateStore.current.connected
         val failedSource = player.currentPlaybackResource.value?.sourceStream
         if (connected && isCurrentRecovery() && failedSource != null && failure.isMediaSourceFailure &&
-            failure.category != PlaybackFailureCategory.RENDERER && player.queueState.value.let {
-                it.entries.getOrNull(it.currentIndex)?.song?.id == videoId
+            failure.category != PlaybackFailureCategory.RENDERER &&
+            player.queueState.value.let {
+                it.entries
+                    .getOrNull(it.currentIndex)
+                    ?.song
+                    ?.id == videoId
             }
         ) {
             PlaybackSources.reject(videoId, failedSource.source)
@@ -3993,9 +3997,10 @@ class MusicService :
             // Video mode stays on across songs, but a plain song has no video of its own, so its saved file wins.
             val skipSavedAudio = wantVideo && connected && (song.isVideoSong || song.isPodcast)
             val hints = song.toAndroidContentHints(wantVideo = wantVideo)
-            val useSources = connected && song.canUseExternalSources && !wantVideo && hints.playbackClientOverrideId == null &&
-                !castManager.state.value.isConnected && !AndroidDeviceConnect.manager.remote.isActive &&
-                AndroidListenTogetherManager.currentManager?.hasActiveOrPendingRoom != true
+            val useSources =
+                connected && song.canUseExternalSources && !wantVideo && hints.playbackClientOverrideId == null &&
+                    !castManager.state.value.isConnected && !AndroidDeviceConnect.manager.remote.isActive &&
+                    AndroidListenTogetherManager.currentManager?.hasActiveOrPendingRoom != true
             val preferPin = useSources && PlaybackSources.hasActiveExternalPin(song)
             if (!preferPin) {
                 cachedAudioResource(skipSavedAudio) { audioCacheManager.getCachedPlaybackResource(song, readSpanProbe = readSpanProbe) }
@@ -4004,7 +4009,8 @@ class MusicService :
             if (useSources) {
                 PlaybackSources.resolve(song, supportsDash = false)?.let { return@withContext PlaybackFetchResult(resource = it) }
                 if (preferPin) {
-                    audioCacheManager.getCachedPlaybackResource(song, readSpanProbe = readSpanProbe)
+                    audioCacheManager
+                        .getCachedPlaybackResource(song, readSpanProbe = readSpanProbe)
                         ?.let { return@withContext PlaybackFetchResult(resource = it) }
                 }
                 PlaybackSources.youTubeFallbackFailure(song.id)?.let {

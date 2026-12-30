@@ -1558,7 +1558,7 @@
     <!-- Translators: Progress or status message for restore busy in the Backup & Restore. -->
     <string name="backup_restore_busy">Working…</string>
     <string name="automatic_backup">Automatic backup</string>
-    <string name="automatic_backup_description">Save a local backup automatically and keep the 10 most recent copies.</string>
+    <string name="automatic_backup_description">Save your library and settings without sign-ins. Keep the 10 most recent copies on this device.</string>
     <string name="automatic_backup_frequency">Backup frequency</string>
     <string name="automatic_backup_daily">Daily</string>
     <string name="automatic_backup_weekly">Weekly</string>
@@ -1598,7 +1598,7 @@
     <!-- Translators: Heading for sensitive in the Backup & Restore. -->
     <string name="backup_sensitive_title">Sensitive backup</string>
     <!-- Translators: Dialog or notice body text for sensitive in the Backup & Restore. -->
-    <string name="backup_sensitive_message">Backups contain your API keys, account credentials, authentication cookies, session tokens, and other sensitive information. Anyone with this file can access your accounts. Store it securely. Never share it.</string>
+    <string name="backup_sensitive_message">This backup includes your library, listening history, and settings. It leaves out sign-ins and API keys. Keep the file private.</string>
     <!-- Translators: Progress or status message for in progress in the Backup & Restore. -->
     <string name="restore_in_progress">Restoring your backup…\nNatune will restart automatically.</string>
     <!-- Translators: Section heading for scrobbling account and behavior settings. -->
@@ -4712,7 +4712,7 @@
     <!-- Translators: Imperative action label for create backup in the Backup & Restore. -->
     <string name="create_backup">Create backup</string>
     <!-- Translators: Supporting text beneath the create backup option in the Backup & Restore. -->
-    <string name="create_backup_desc">Export all settings, accounts, credentials, and library data</string>
+    <string name="create_backup_desc">Choose which library data and settings to save. You can protect sign-ins with a password.</string>
     <!-- Translators: Imperative action label for backup in the Backup & Restore. -->
     <string name="restore_backup">Restore backup</string>
     <!-- Translators: Supporting text beneath the backup option in the Backup & Restore. -->
@@ -5038,7 +5038,7 @@
     <!-- Translators: Error message about could not open file picker in the Backup & Restore. %1$s is the error details. -->
     <string name="could_not_open_file_picker">Could not open file picker: %1$s</string>
     <!-- Translators: Message explaining replaces data in the Backup & Restore. -->
-    <string name="restore_replaces_data">This replaces your current settings, credentials, accounts, and library data. Natune will restart automatically.</string>
+    <string name="restore_replaces_data">Restoring replaces the selected data on this device. Natune will restart automatically.</string>
     <!-- Translators: Imperative action label for sign in before spotify import; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Error message about unknown; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for filename in the Backup & Restore. -->
@@ -7049,7 +7049,7 @@
     <string name="backup_category_library">Library Data</string>
     <string name="backup_category_library_desc">Playlists, songs, history &amp; artists</string>
     <string name="backup_category_account">Account Details</string>
-    <string name="backup_category_account_desc">YouTube, Last.fm, ListenBrainz &amp; Discord sign-ins, and lyrics API keys</string>
+    <string name="backup_category_account_desc">YouTube, Last.fm, ListenBrainz, Discord and music source sign-ins, and lyrics API keys</string>
     <string name="backup_category_settings">App Settings</string>
     <string name="backup_category_settings_desc">Appearance, playback &amp; preferences</string>
     <string name="backup_account_password">Password for sign-ins</string>

@@ -1,11 +1,5 @@
 package com.metrolist.shared.settings
 
-import com.metrolist.shared.constants.AutoDownloadPlaylistAdditionsKey
-import com.metrolist.shared.constants.AutoInstallUpdatesKey
-import com.metrolist.shared.constants.DownloadedCollectionSortDirectionKey
-import com.metrolist.shared.constants.DownloadedCollectionSortKey
-import com.metrolist.shared.constants.KeepDownloadedPlaylistsJsonKey
-import com.metrolist.shared.constants.UpdateInstallMethodKey
 import com.metrolist.shared.backup.BackupCategory
 import com.metrolist.shared.backup.BackupFont
 import com.metrolist.shared.backup.BackupManifest
@@ -18,8 +12,14 @@ import com.metrolist.shared.backup.withoutAccounts
 import com.metrolist.shared.constants.ArchivePoolCacheJsonKey
 import com.metrolist.shared.constants.ArchivePoolCustomBaseUrlKey
 import com.metrolist.shared.constants.ArchivePoolCustomReadKeyKey
+import com.metrolist.shared.constants.AutoDownloadPlaylistAdditionsKey
+import com.metrolist.shared.constants.AutoInstallUpdatesKey
+import com.metrolist.shared.constants.DownloadedCollectionSortDirectionKey
+import com.metrolist.shared.constants.DownloadedCollectionSortKey
+import com.metrolist.shared.constants.KeepDownloadedPlaylistsJsonKey
 import com.metrolist.shared.constants.QobuzTokensKey
 import com.metrolist.shared.constants.QqMusicKeyKey
+import com.metrolist.shared.constants.UpdateInstallMethodKey
 import com.metrolist.shared.equalizer.ClarityPreset
 import com.metrolist.shared.equalizer.EqualizerProfile
 import com.metrolist.shared.model.CollectionSort
@@ -78,6 +78,23 @@ class LegacySettingsMigrationTest {
         )
         assertEquals("https://new.example.test", settings.archivePoolCustomBaseUrl)
         assertEquals("", settings.archivePoolCustomReadKey)
+    }
+
+    @Test
+    fun restoringAnOlderYouTubeAccountDoesNotReuseThePreviousChannel() {
+        val settings =
+            Settings(MapSettings()).apply {
+                innerTubeCookie = "current-session"
+                delegatedSessionId = "current-channel"
+                delegatedSessionDataSyncId = "current-account"
+            }
+        val olderBackup = listOf(PortableSetting("innerTubeCookie", SettingType.STRING, "restored-session"))
+        settings.importBackupSettings(
+            selectRestoredSettings(null, olderBackup, settings.exportBackupSettings(), setOf(BackupCategory.ACCOUNT)),
+        )
+        assertEquals("restored-session", settings.innerTubeCookie)
+        assertEquals("", settings.delegatedSessionId)
+        assertEquals("", settings.delegatedSessionDataSyncId)
     }
 
     @Test

@@ -2696,7 +2696,13 @@ object PlayerState {
                             0L
                         }
                     val preparationLead =
-                        if (origin == null && Settings.shared.automixEnabled) AUTOMIX_PREPARATION_LEAD_MS else TRANSITION_PREPARATION_LEAD_MS
+                        if (origin == null &&
+                            Settings.shared.automixEnabled
+                        ) {
+                            AUTOMIX_PREPARATION_LEAD_MS
+                        } else {
+                            TRANSITION_PREPARATION_LEAD_MS
+                        }
                     player.setTransitionSampling(player.currentPlaybackInstanceId, threshold, threshold + preparationLead)
                     // A mix renders ahead, so it takes the next song as soon as this one is underway.
                     val leadThreshold =

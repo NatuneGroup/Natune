@@ -2398,7 +2398,10 @@ class MusicPlayer internal constructor(
         }
     }
 
-    private fun crossfadeEndAfterStall(positionMs: Long, endMs: Long): Long =
+    private fun crossfadeEndAfterStall(
+        positionMs: Long,
+        endMs: Long,
+    ): Long =
         if (crossfadeSkipAccepted) {
             minOf(endMs, positionMs + (PLAYBACK_CROSSFADE_SKIP_MS * _playbackSpeed.value).toLong())
         } else {

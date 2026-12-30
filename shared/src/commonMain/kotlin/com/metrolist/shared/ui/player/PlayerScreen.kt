@@ -3582,7 +3582,11 @@ fun PlayerScreen(
                             onShare = { shareDisplayedSong() },
                             onOpenCast = openCastDialog,
                             onArtistClick = {
-                                currentSong?.artists?.firstOrNull()?.id?.let(onNavigateToArtist)
+                                currentSong
+                                    ?.artists
+                                    ?.firstOrNull()
+                                    ?.id
+                                    ?.let(onNavigateToArtist)
                             },
                             onAlbumClick = {
                                 currentSong?.albumId?.let(onNavigateToAlbum)
@@ -3645,89 +3649,89 @@ fun PlayerScreen(
                                 preserveContentWhenCollapsed = false,
                                 collapsedContent = {
                                     if (!useNatunePortraitPlayer) {
-                                    // The collapsed bar sits on the player backdrop, not the sheet surface.
-                                    PlayerControlColors(darkBackdrop = playerColorScheme.surface.luminance() < 0.5f) {
-                                        if (playerType == PlayerType.CLASSIC) {
-                                            VintageClassicBottomBar(
-                                                queueText = stringResource(Res.string.queue),
-                                                sleepTimerText = stringResource(Res.string.sleep_timer),
-                                                sleepTimerRemaining =
-                                                    sleepTimerState.remainingMs
-                                                        ?.takeIf { sleepTimerState.isActive }
-                                                        ?.let(::formatSleepTimerRemaining),
-                                                isSleepTimerEnabled = sleepTimerState.isActive,
-                                                sleepTimerDescription = sleepTimerContentDescription(sleepTimerState),
-                                                onSleepTimerClick =
-                                                    if (!isListenTogetherGuest) {
-                                                        {
-                                                            hapticManager.perform(HapticEvent.PRESS)
-                                                            showSleepTimerDialog = true
-                                                        }
-                                                    } else {
-                                                        null
-                                                    },
-                                                lyricsText = stringResource(Res.string.lyrics),
-                                                onQueueClick = {
-                                                    hapticManager.perform(HapticEvent.PRESS)
-                                                    openQueueSheet()
-                                                },
-                                                onLyricsClick = {
-                                                    hapticManager.toggle(!uiState.isLyricsVisible)
-                                                    viewModel.setLyricsVisible(!uiState.isLyricsVisible)
-                                                },
-                                                iconColor = playerAccentContentColor(),
-                                                labelColor = playerControlContentColor(),
-                                                modifier = Modifier.padding(bottom = navigationBarBottomPadding),
-                                            )
-                                        } else {
-                                            PlayerBottomControls(
-                                                sleepTimerState = sleepTimerState,
-                                                onShowSleepTimer = { showSleepTimerDialog = true },
-                                                isShuffleOn = isShuffleOn,
-                                                onToggleShuffle = viewModel::toggleShuffle,
-                                                repeatMode = repeatMode,
-                                                onToggleRepeat = viewModel::toggleRepeat,
-                                                navigationBarBottomPadding = navigationBarBottomPadding,
-                                                onOpenQueue = ::openQueueSheet,
-                                                onShowPlayerMenu = { showPlayerMenu = true },
-                                                isLyricsVisible = uiState.isLyricsVisible,
-                                                onIsLyricsVisibleChange = { visible -> viewModel.setLyricsVisible(visible) },
-                                                isListenTogetherGuest = isListenTogetherGuest,
-                                                onCastClick =
-                                                    if (playerActionsAtBottom &&
-                                                        !isTv &&
-                                                        !isListenTogetherGuest &&
-                                                        platform.supportsCasting &&
-                                                        Settings.shared.isPlayerCastButtonVisible
-                                                    ) {
-                                                        {
-                                                            hapticManager.perform(HapticEvent.PRESS)
-                                                            openCastDialog()
-                                                        }
-                                                    } else {
-                                                        null
-                                                    },
-                                                isCasting = castState.isConnected,
-                                                onVideoClick =
-                                                    if (playerActionsAtBottom && showVideoButton) {
-                                                        {
-                                                            // A repeated request while the switch resolves would cancel and restart it.
-                                                            if (!isVideoModeResolving) {
+                                        // The collapsed bar sits on the player backdrop, not the sheet surface.
+                                        PlayerControlColors(darkBackdrop = playerColorScheme.surface.luminance() < 0.5f) {
+                                            if (playerType == PlayerType.CLASSIC) {
+                                                VintageClassicBottomBar(
+                                                    queueText = stringResource(Res.string.queue),
+                                                    sleepTimerText = stringResource(Res.string.sleep_timer),
+                                                    sleepTimerRemaining =
+                                                        sleepTimerState.remainingMs
+                                                            ?.takeIf { sleepTimerState.isActive }
+                                                            ?.let(::formatSleepTimerRemaining),
+                                                    isSleepTimerEnabled = sleepTimerState.isActive,
+                                                    sleepTimerDescription = sleepTimerContentDescription(sleepTimerState),
+                                                    onSleepTimerClick =
+                                                        if (!isListenTogetherGuest) {
+                                                            {
                                                                 hapticManager.perform(HapticEvent.PRESS)
-                                                                playerConnection?.setVideoMode(!isVideoModeActive)
+                                                                showSleepTimerDialog = true
                                                             }
-                                                        }
-                                                    } else {
-                                                        null
+                                                        } else {
+                                                            null
+                                                        },
+                                                    lyricsText = stringResource(Res.string.lyrics),
+                                                    onQueueClick = {
+                                                        hapticManager.perform(HapticEvent.PRESS)
+                                                        openQueueSheet()
                                                     },
-                                                isVideoActive = isVideoModeActive,
-                                                isVideoEnabled = !isVideoModeResolving,
-                                                onCollapse = onBottomCollapse,
-                                                showSleepTimerButton = !playerActionsAtBottom,
-                                                compactHandleSpace = usesCompactQueuePeek,
-                                            )
+                                                    onLyricsClick = {
+                                                        hapticManager.toggle(!uiState.isLyricsVisible)
+                                                        viewModel.setLyricsVisible(!uiState.isLyricsVisible)
+                                                    },
+                                                    iconColor = playerAccentContentColor(),
+                                                    labelColor = playerControlContentColor(),
+                                                    modifier = Modifier.padding(bottom = navigationBarBottomPadding),
+                                                )
+                                            } else {
+                                                PlayerBottomControls(
+                                                    sleepTimerState = sleepTimerState,
+                                                    onShowSleepTimer = { showSleepTimerDialog = true },
+                                                    isShuffleOn = isShuffleOn,
+                                                    onToggleShuffle = viewModel::toggleShuffle,
+                                                    repeatMode = repeatMode,
+                                                    onToggleRepeat = viewModel::toggleRepeat,
+                                                    navigationBarBottomPadding = navigationBarBottomPadding,
+                                                    onOpenQueue = ::openQueueSheet,
+                                                    onShowPlayerMenu = { showPlayerMenu = true },
+                                                    isLyricsVisible = uiState.isLyricsVisible,
+                                                    onIsLyricsVisibleChange = { visible -> viewModel.setLyricsVisible(visible) },
+                                                    isListenTogetherGuest = isListenTogetherGuest,
+                                                    onCastClick =
+                                                        if (playerActionsAtBottom &&
+                                                            !isTv &&
+                                                            !isListenTogetherGuest &&
+                                                            platform.supportsCasting &&
+                                                            Settings.shared.isPlayerCastButtonVisible
+                                                        ) {
+                                                            {
+                                                                hapticManager.perform(HapticEvent.PRESS)
+                                                                openCastDialog()
+                                                            }
+                                                        } else {
+                                                            null
+                                                        },
+                                                    isCasting = castState.isConnected,
+                                                    onVideoClick =
+                                                        if (playerActionsAtBottom && showVideoButton) {
+                                                            {
+                                                                // A repeated request while the switch resolves would cancel and restart it.
+                                                                if (!isVideoModeResolving) {
+                                                                    hapticManager.perform(HapticEvent.PRESS)
+                                                                    playerConnection?.setVideoMode(!isVideoModeActive)
+                                                                }
+                                                            }
+                                                        } else {
+                                                            null
+                                                        },
+                                                    isVideoActive = isVideoModeActive,
+                                                    isVideoEnabled = !isVideoModeResolving,
+                                                    onCollapse = onBottomCollapse,
+                                                    showSleepTimerButton = !playerActionsAtBottom,
+                                                    compactHandleSpace = usesCompactQueuePeek,
+                                                )
+                                            }
                                         }
-                                    }
                                     }
                                 },
                             ) {
@@ -3978,7 +3982,6 @@ fun PlayerScreen(
                             onPlaySong = { picked -> playerConnection?.startRadio(picked) },
                         )
                     }
-
                 }
             }
         }

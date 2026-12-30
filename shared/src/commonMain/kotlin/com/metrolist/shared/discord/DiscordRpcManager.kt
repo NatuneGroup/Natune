@@ -442,7 +442,9 @@ object DiscordRpcManager {
     internal suspend fun authorizeWithSocialSdk() {
         if (!initialized || shuttingDown || !Settings.shared.enableDiscordIntegration || !discordSocialSdkAvailable ||
             !_connectionStatus.compareAndSet(Status.Disconnected, Status.Authorizing)
-        ) return
+        ) {
+            return
+        }
         val generation = accountGeneration.current()
         val operation = currentCoroutineContext().job
         try {
@@ -489,6 +491,7 @@ object DiscordRpcManager {
             performSocialSdkConnection(token, generation)
             return
         }
+
         fun current() =
             accountGeneration.isCurrent(generation) && accessToken == token &&
                 connectionAllowed()

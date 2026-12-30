@@ -29,8 +29,8 @@ import meow.nyx.spotlib.SpotifyConfig
 import meow.nyx.spotlib.SpotifySession
 import meow.nyx.spotlib.SpotifySessionExpiredException
 import meow.nyx.spotlib.TrackItem
-import meow.nyx.spotlib.parseTrackItem
 import meow.nyx.spotlib.parseHomeShelves
+import meow.nyx.spotlib.parseTrackItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
