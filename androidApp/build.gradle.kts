@@ -10,6 +10,7 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
@@ -439,7 +440,7 @@ android {
 
         buildConfigField("Boolean", "DISCORD_SOCIAL_SDK_AVAILABLE", discordSocialSdkEnabled.toString())
         buildConfigField("Long", "DISCORD_APPLICATION_ID_LONG", "${discordApplicationIdLong}L")
-        buildConfigField("Boolean", "UPDATER_ENABLED", "true")
+        buildConfigField("boolean", "UPDATER_ENABLED", "true")
         buildConfigField("String", "BUNDLED_LANGUAGE_TAGS", "\"${bundledLanguageTags.joinToString(",")}\"")
     }
 
@@ -499,12 +500,6 @@ android {
             applicationIdSuffix = ".benchmark"
             isDebuggable = false
             isProfileable = true
-            matchingFallbacks += "release"
-        }
-        // IzzyOnDroid ships updates itself and must not carry Sentry or Lyprio credentials.
-        create("izzy") {
-            initWith(getByName("release"))
-            buildConfigField("Boolean", "UPDATER_ENABLED", "false")
             matchingFallbacks += "release"
         }
         debug {
@@ -619,6 +614,11 @@ val generateLauncherAliases =
     }
 
 androidComponents {
+    if (discordSocialSdkEnabled) {
+        gradle.taskGraph.whenReady {
+            require(!hasTask(":androidApp:compileFossReleaseKotlin")) { "Build FOSS without the Discord Social SDK" }
+        }
+    }
     beforeVariants { variantBuilder ->
         // The foss flavor is distributed as one release APK. Its debug and benchmark variants stay
         // disabled so a build tree only ever holds that one FOSS APK; with them enabled, assembleDebug
@@ -630,8 +630,6 @@ androidComponents {
     onVariants { variant ->
         variant.sources.res?.addGeneratedSourceDirectory(generateAndroidStrings, GenerateAndroidStringsTask::outputDirectory)
         variant.sources.manifests.addGeneratedManifestFile(generateLauncherAliases, GenerateLauncherAliasesTask::manifest)
-        variant.instrumentation.transformClassesWith(NavDisplayZIndexFallback::class.java, InstrumentationScope.ALL) {}
-        variant.instrumentation.setAsmFramesComputationMode(FramesComputationMode.COMPUTE_FRAMES_FOR_INSTRUMENTED_METHODS)
         if (discordSocialSdkEnabled) {
             val capitalizedVariantName = variant.name.replaceFirstChar(Char::uppercaseChar)
             val sdkManifest =
@@ -641,17 +639,30 @@ androidComponents {
                 }
             variant.sources.manifests.addGeneratedManifestFile(sdkManifest, GenerateDiscordSdkManifestTask::manifestOutputFile)
         }
-    }
-}
-
-val composeStringsResource =
-    "assets/composeResources/com.metrolist.shared.generated.resources/values/strings.commonMain.cvr"
-
-listOf("debug", "release", "benchmark", "izzy").forEach { variant ->
-    val verification =
-        tasks.register<VerifyComposeResourcesTask>("verify${variant.replaceFirstChar(Char::uppercaseChar)}ComposeResources") {
-            apkDirectory.set(layout.buildDirectory.dir("outputs/apk/$variant"))
-            resourcePath.set(composeStringsResource)
+        variant.instrumentation.transformClassesWith(NavDisplayZIndexFallback::class.java, InstrumentationScope.ALL) {}
+        variant.instrumentation.setAsmFramesComputationMode(FramesComputationMode.COMPUTE_FRAMES_FOR_INSTRUMENTED_METHODS)
+        // Debug builds and the foss flavor keep the no-op reporters from src/debug/kotlin, so only the
+        // shipping store builds take the crash-reporting implementations.
+        if (variant.flavorName == "standard" && variant.buildType != "debug") {
+            val kotlinSources =
+                checkNotNull(variant.sources.kotlin) { "Kotlin sources are not registered for ${variant.name}" }
+            kotlinSources.addStaticSourceDirectory(if (includeCrashReporting) "src/sentry/kotlin" else "src/debug/kotlin")
+        }
+        val variantName = variant.name.replaceFirstChar(Char::uppercaseChar)
+        val verification =
+            tasks.register<VerifyComposeResourcesTask>("verify${variantName}ComposeResources") {
+                apkDirectory.set(
+                    layout.buildDirectory.dir(
+                        "outputs/apk/" + listOfNotNull(variant.flavorName, variant.buildType).joinToString("/"),
+                    ),
+                )
+                resourceRoot.set("assets/composeResources/com.metrolist.shared.generated.resources")
+                beatweaveLicenses.set(
+                    rootProject.layout.projectDirectory.dir("shared/src/commonMain/composeResources/files/licenses/beatweave"),
+                )
+            }
+        tasks.configureEach {
+            if (name == "assemble$variantName") finalizedBy(verification)
         }
     }
 }

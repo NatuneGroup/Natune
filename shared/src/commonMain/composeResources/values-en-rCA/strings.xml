@@ -535,7 +535,6 @@
     <string name="lyrics_provider_lrcred_description">Database of line-level and word-by-word lyrics with timestamps or automatic syncing</string>
     <string name="lyrics_provider_kugou_description">Line-synced LRC with duration matching, especially useful for Chinese and Asian music</string>
     <string name="lyrics_provider_paxsenix_description">Paxsenix searches Apple Music and retrieves word-synced lyrics, background vocals and transliterations</string>
-    <string name="lyrics_provider_lyrics_plus_description">Multi-backend source with word or line timing, singer roles, background vocals, and transliterations</string>
     <string name="lyrics_provider_youtube_captions_description">Captions of the exact YouTube video, with word timing when available</string>
     <string name="lyrics_provider_youtube_music_description">Line-synced or plain lyrics from YouTube Music</string>
     <string name="lyrics_provider_simpmusic_description">Community lyrics matched by YouTube ID. Automatic lookup uses this source only for music videos.</string>

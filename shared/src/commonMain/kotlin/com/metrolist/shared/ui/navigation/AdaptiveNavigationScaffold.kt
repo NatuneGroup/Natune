@@ -87,7 +87,6 @@ import com.metrolist.shared.constants.WideNavigationRailCollapsedWidth
 import com.metrolist.shared.constants.WideNavigationRailExpandedWidth
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.drag_to_reorder_x
-import com.metrolist.shared.generated.resources.expand_sidebar
 import com.metrolist.shared.settings.NatuneNavigationBarStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.haptics.HapticEvent
@@ -105,6 +104,8 @@ import com.metrolist.shared.ui.natune.navigation.NatuneCompactControls
 import com.metrolist.shared.ui.natune.navigation.NatuneTab
 import com.metrolist.shared.ui.natune.navigation.recordNavigationBarBackdrop
 import com.metrolist.shared.ui.natune.navigation.rememberNavigationBarBackdrop
+import com.metrolist.shared.ui.theme.scaleMotion
+import com.metrolist.shared.ui.theme.spatialMotion
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import org.jetbrains.compose.resources.stringResource
@@ -373,7 +374,7 @@ fun <T> AdaptiveNavigationScaffold(
                     navigationSuiteType == NavigationSuiteType.WideNavigationRailCollapsed
             )
     val natuneBar = bottomBar?.takeIf { navigationSuiteType.isNavigationBar }
-    val floatingBar = natuneBar == null && floatingNavigation
+    val floatingBar = natuneBar == null && floatingNavigation && navigationSuiteType.isNavigationBar
     val slimBar = natuneBar == null && !floatingBar && navigationSuiteType.isShortNavigationBar
     val customNavigation = desktopRail || natuneBar != null || floatingBar || slimBar
     val density = LocalDensity.current
@@ -399,7 +400,6 @@ fun <T> AdaptiveNavigationScaffold(
             state = state,
             containerColor = if (customNavigation) Color.Transparent else containerColor,
             navigationItemVerticalArrangement = navigationItemVerticalArrangement,
-            primaryActionContent = { if (!customNavigation) navigationHeader(navigationSuiteType) },
         ) {
             Row(Modifier.fillMaxSize()) {
                 if (desktopRail) {
@@ -408,11 +408,7 @@ fun <T> AdaptiveNavigationScaffold(
                         visibleItems = visibleItems,
                         selectedKey = selectedKey,
                         onSelect = onSelect,
-                        navigationHeader = navigationHeader,
-                        navigationFooter = navigationFooter,
-                        isSidebarExpanded = isSidebarExpanded,
-                        isSidebarExpandable = isSidebarExpandable,
-                        onToggleSidebar = onToggleSidebar,
+                        editingHeader = railEditingHeader,
                         isEditing = isEditing,
                         onReorderFinished = onReorderFinished,
                         onToggleVisibility = onToggleVisibility,

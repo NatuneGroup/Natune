@@ -3,11 +3,6 @@ name: Reusable iOS Build
 on:
   workflow_call:
     inputs:
-      flex-scheduling:
-        description: Queue nightly builds on spare Blacksmith capacity
-        required: false
-        default: false
-        type: boolean
       app-version:
         description: Override the shared app version with nightly commit metadata
         required: false
@@ -59,10 +54,6 @@ on:
         required: false
       LASTFM_SECRET:
         required: false
-      LYPRIO_BASE_URL:
-        required: false
-      LYPRIO_HMAC_KEY:
-        required: false
       SOURCE_PROVIDER_KEY:
         required: false
       SOURCE_PROVIDER_URL:
@@ -72,13 +63,11 @@ jobs:
   build-ios:
     name: Validate iOS
     if: inputs.run-verification
-    runs-on: ${{ inputs.flex-scheduling && 'blacksmith-6vcpu-macos-27;scheduling=flex' || 'blacksmith-6vcpu-macos-27' }}
+    runs-on: macos-latest
     timeout-minutes: 45
     env:
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-      LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
-      LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
       GRADLE_OPTS: >-
         -Dorg.gradle.jvmargs="-XX:MaxRAMPercentage=60.0 -XX:ReservedCodeCacheSize=512m -XX:+UseParallelGC -Dkotlin.daemon.jvm.options=-XX:MaxRAMPercentage=60.0"
       ORG_GRADLE_PROJECT_org.gradle.workers.max: "2"
@@ -176,13 +165,11 @@ jobs:
   package-ios:
     name: Package iOS IPA
     if: inputs.build-ipa || inputs.upload-artifact || inputs.staging-release-tag != ''
-    runs-on: ${{ inputs.flex-scheduling && 'blacksmith-6vcpu-macos-27;scheduling=flex' || 'blacksmith-6vcpu-macos-27' }}
+    runs-on: macos-latest
     timeout-minutes: 45
     env:
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-      LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
-      LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
       SOURCE_PROVIDER_KEY: ${{ secrets.SOURCE_PROVIDER_KEY }}
       SOURCE_PROVIDER_URL: ${{ secrets.SOURCE_PROVIDER_URL || vars.SOURCE_PROVIDER_URL }}
       GRADLE_OPTS: >-
@@ -255,11 +242,13 @@ jobs:
         env:
           CONFIGURATION: Release
           ORG_GRADLE_PROJECT_metrolist.verifyPackaging: ${{ inputs.run-verification }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache
 
       - name: Build iOS IPA
         env:
           ORG_GRADLE_PROJECT_metrolist.verifyPackaging: ${{ inputs.run-verification }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           ./scripts/build_ios.sh --ipa
 

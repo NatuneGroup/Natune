@@ -277,9 +277,7 @@ private fun V8Artwork(
                 cornerRadius = 0.dp,
                 fillContainer = true,
                 showControls = false,
-                useSurfaceView = false,
                 onFullscreenClick = null,
-                onPiPClick = null,
             )
         } else {
             AsyncImage(

@@ -221,8 +221,8 @@ import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.PlayerThumbnailStyle
 import com.metrolist.shared.settings.PlayerType
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.source.canUseExternalSources
-import com.metrolist.shared.ui.LocalIsInPipMode
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.LocalPlayerImmersiveMode
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
@@ -288,7 +288,6 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.natune.kit.NatuneSection
 import com.metrolist.shared.ui.natune.menu.PlayFromSourceDialog
 import com.metrolist.shared.ui.natune.player.NatunePlayerHost
-import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.settings.SettingsPageId
 import com.metrolist.shared.ui.theme.ComponentShapes
@@ -345,6 +344,147 @@ private const val ARTWORK_HANDOFF_SETTLE_FRAMES = 3
 /** Gap between adjacent artwork panes during a swipe. */
 private val ARTWORK_SWIPE_PANE_SPACING = 32.dp
 
+@Stable
+internal class FullscreenArtworkSwipeState {
+    var offsetFraction by mutableFloatStateOf(0f)
+    var holdSide by mutableIntStateOf(0)
+    var leftUrl by mutableStateOf<String?>(null)
+    var rightUrl by mutableStateOf<String?>(null)
+
+    fun reset() {
+        offsetFraction = 0f
+        holdSide = 0
+        leftUrl = null
+        rightUrl = null
+    }
+}
+
+@Composable
+private fun FullscreenSwipePreviewArtwork(url: String) {
+    Box(Modifier.fillMaxSize()) {
+        AsyncImage(
+            url = url,
+            contentDescription = null,
+            contentScale = PlayerArtworkCrop,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.35f),
+                        0.2f to Color.Black.copy(alpha = 0.08f),
+                        0.55f to Color.Black.copy(alpha = 0.25f),
+                        0.78f to Color.Black.copy(alpha = 0.65f),
+                        1f to Color.Black.copy(alpha = 0.82f),
+                    ),
+                ),
+        )
+    }
+}
+
+/** Share of the width the soft edge between the two covers spreads over. */
+private const val FULLSCREEN_SWIPE_FEATHER = 0.63f
+
+/**
+ * Reveals the neighboring cover through a soft horizontal gradient that follows the finger, so the two covers blend
+ * instead of meeting at a hard edge. [fromLeft] is the side the neighbor comes from and [reveal] is 0..1.
+ */
+private fun Modifier.fullscreenSwipeReveal(
+    fromLeft: Boolean,
+    reveal: () -> Float,
+): Modifier =
+    graphicsLayer {
+        val t = reveal().coerceIn(0f, 1f)
+        compositingStrategy = if (t > 0f && t < 1f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+    }.drawWithCache {
+        val feather = (size.width * FULLSCREEN_SWIPE_FEATHER).coerceAtLeast(1f)
+        val brush =
+            if (fromLeft) {
+                Brush.horizontalGradient(
+                    listOf(Color.Black, Color.Transparent),
+                    startX = -feather / 2f,
+                    endX = feather / 2f,
+                )
+            } else {
+                Brush.horizontalGradient(
+                    listOf(Color.Transparent, Color.Black),
+                    startX = -feather / 2f,
+                    endX = feather / 2f,
+                )
+            }
+        onDrawWithContent {
+            val t = reveal().coerceIn(0f, 1f)
+            if (t <= 0f) return@onDrawWithContent
+            drawContent()
+            if (t >= 1f) return@onDrawWithContent
+            // The edge starts and ends fully outside the screen so the cover is fully hidden at 0 and fully shown at 1.
+            val travel = -feather / 2f + t * (size.width + feather)
+            val edge = if (fromLeft) travel else size.width - travel
+            translate(left = edge) {
+                drawRect(
+                    brush = brush,
+                    topLeft = Offset(-edge, 0f),
+                    size = size,
+                    blendMode = BlendMode.DstIn,
+                )
+            }
+        }
+    }
+
+@Composable
+private fun FullscreenSwipeAdjacentOverlay(
+    state: FullscreenArtworkSwipeState,
+    previewContent: @Composable (url: String) -> Unit,
+) {
+    state.leftUrl?.let { url ->
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .zIndex(if (state.holdSide == -1) 1f else 0f)
+                    .graphicsLayer {
+                        val held = state.holdSide == -1
+                        alpha = if (held || state.offsetFraction > 0f) 1f else 0f
+                    }.fullscreenSwipeReveal(fromLeft = true) {
+                        if (state.holdSide == -1) 1f else state.offsetFraction
+                    },
+        ) {
+            previewContent(url)
+        }
+    }
+    state.rightUrl?.let { url ->
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .zIndex(if (state.holdSide == 1) 1f else 0f)
+                    .graphicsLayer {
+                        val held = state.holdSide == 1
+                        alpha = if (held || state.offsetFraction < 0f) 1f else 0f
+                    }.fullscreenSwipeReveal(fromLeft = false) {
+                        if (state.holdSide == 1) 1f else -state.offsetFraction
+                    },
+        ) {
+            previewContent(url)
+        }
+    }
+}
+
+/** Lets the modifiers after this one receive touches in the margins beside the element, without changing its layout. */
+internal fun Modifier.widenTouchArea(
+    start: Dp,
+    end: Dp,
+): Modifier =
+    layout { measurable, constraints ->
+        val startPx = start.roundToPx()
+        val extra = startPx + end.roundToPx()
+        val placeable = measurable.measure(constraints.offset(horizontal = extra))
+        val width = (placeable.width - extra).coerceAtLeast(0)
+        layout(width, placeable.height) { placeable.placeRelative(-startPx, 0) }
+    }
+
 @Composable
 private fun Modifier.natuneArtworkSwipe(
     enabled: Boolean,
@@ -393,7 +533,12 @@ private fun Modifier.natuneArtworkSwipe(
         }
 }
 
-/** Shows neighboring artwork during swipes, respecting RTL and optional landscape padding. */
+/**
+ * Shows neighboring artwork during swipes, respecting RTL and optional landscape padding.
+ *
+ * [startTouchMargin] and [endTouchMargin] are the empty space beside the artwork where a swipe may also start, so one
+ * from the screen edge is not lost in the player's padding.
+ */
 @Composable
 internal fun ArtworkSwipeBox(
     enabled: Boolean,
@@ -1614,6 +1759,7 @@ fun PlayerScreen(
             val usesCompactQueuePeek = playerActionsAtBottom && !isTv
             val queueCollapsedBound =
                 when {
+                    useNatunePortraitPlayer -> 0.dp
                     useLandscapeLayout -> 0.dp
                     usesCompactQueuePeek -> QueuePeekHeight + navigationBarBottomPadding
                     else -> QueuePeekHeight + 16.dp + navigationBarBottomPadding
@@ -1884,9 +2030,8 @@ fun PlayerScreen(
                                 .background(backgroundColor),
                     )
 
-                    // Natune renders its own portrait backdrop and artwork, including animated covers.
-                    if (isPlayerContentVisible && !isInPipMode && !isFullscreen && !useNatunePortraitPlayer) {
-                        Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (queueCoversPlayer) 0f else 1f }) {
+                    if (isPlayerContentVisible && !isFullscreen && !useNatunePortraitPlayer) {
+                        Box(Modifier.fillMaxSize()) {
                             if (playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK && currentSong?.displayThumbnail != null) {
                                 PlayerBackgroundArtwork(currentSong.displayThumbnail!!, artworkCrossfade) { backgroundUrl ->
                                     PlayerBlurredArtworkBackground(
@@ -3389,6 +3534,83 @@ fun PlayerScreen(
                         }
                     }
 
+                    if (useNatunePortraitPlayer && playerContentState.isVisible) {
+                        val natunePosition = viewModel.currentPosition.collectWhilePlayerActive(LocalPlayerPositionActive.current)
+                        NatunePlayerHost(
+                            style = natuneDesignStyle,
+                            title = currentSong?.title.orEmpty(),
+                            artist = currentSong?.artists?.displayNames().orEmpty(),
+                            album = currentSong?.album,
+                            artworkUrl = currentSong?.displayThumbnail,
+                            queueTitle = uiState.queueTitle,
+                            nextSongTitle = queueItems.getOrNull(currentQueueIndex + 1)?.title,
+                            dominantColor = uiState.dominantColor,
+                            gradientColors = uiState.gradientColors,
+                            isPlaying = isPlaying,
+                            isLoading = isPlaybackLoading,
+                            isLive = currentSong?.isLive == true,
+                            isLiked = isLiked,
+                            isShuffleOn = isShuffleOn,
+                            repeatMode = repeatMode,
+                            isLyricsVisible = uiState.isLyricsVisible,
+                            isCasting = castState.isConnected,
+                            supportsCasting = platform.supportsCasting && Settings.shared.isPlayerCastButtonVisible,
+                            sleepTimerActive = sleepTimerState.isActive,
+                            position = natunePosition,
+                            durationMs = duration,
+                            lyrics = if (uiState.isLyricsVisible) uiState.lyrics else emptyList(),
+                            sliderStyle = Settings.shared.natunePlayerSliderStyle,
+                            backgroundStyle = Settings.shared.natunePlayerBackgroundStyle,
+                            artworkCornerRadiusDp = Settings.shared.natunePlayerArtworkCornerRadius,
+                            showLyricsButton = Settings.shared.natunePlayerShowLyricsButton,
+                            showNextUpHint = Settings.shared.natunePlayerShowNextUpHint,
+                            vinylSpin = Settings.shared.natunePlayerVinylSpin,
+                            onClose = onClose,
+                            onTogglePlayPause = { viewModel.togglePlayPause() },
+                            onPrevious = transport::skipPrevious,
+                            onNext = transport::skipNext,
+                            onSeek = { fraction ->
+                                viewModel.seekTo(fraction, duration, uiState.currentSong?.id)
+                            },
+                            onToggleLike = toggleDisplayedLike,
+                            onToggleShuffle = { viewModel.toggleShuffle() },
+                            onToggleRepeat = { viewModel.toggleRepeat() },
+                            onToggleLyrics = { viewModel.setLyricsVisible(!uiState.isLyricsVisible) },
+                            onOpenQueue = ::openQueueSheet,
+                            onShowMenu = { showPlayerMenu = true },
+                            onShowSleepTimer = { showSleepTimerDialog = true },
+                            onShare = { shareDisplayedSong() },
+                            onOpenCast = openCastDialog,
+                            onArtistClick = {
+                                currentSong?.artists?.firstOrNull()?.id?.let(onNavigateToArtist)
+                            },
+                            onAlbumClick = {
+                                currentSong?.albumId?.let(onNavigateToAlbum)
+                            },
+                            modifier = Modifier.fillMaxSize().focusRequester(playPauseFocusRequester).focusGroup(),
+                            artworkSwipeModifier =
+                                Modifier.natuneArtworkSwipe(
+                                    enabled = artworkSwipeEnabled,
+                                    sensitivity = Settings.shared.swipeSensitivity,
+                                    onPrevious = viewModel::previousTrackFromSwipe,
+                                    onNext = viewModel::nextTrack,
+                                ),
+                            artworkOverlay = artworkOverlay,
+                            viewModel = viewModel,
+                            uiState = uiState,
+                            song = currentSong,
+                            artworkSwipeEnabled = artworkSwipeEnabled,
+                            onShowSongDetails = { showSongDetails = true },
+                            onShowLyricsMenu = { showLyricsMenu = true },
+                            onNavigateToArtist = onNavigateToArtist,
+                            onNavigateToAlbum = onNavigateToAlbum,
+                            onAddToPlaylist = { currentSong?.let { addToPlaylist(listOf(it.toSongItem())) } },
+                            onNavigateToListenTogether = onNavigateToListenTogether,
+                            onNavigateToSection = onNavigateToSection,
+                            currentSection = currentSection,
+                        )
+                    }
+
                     if (!useLandscapeLayout) {
                         playerControlsTransition.AnimatedVisibility(
                             visible = { (expanded, minimalUi) -> !minimalUi && !(uiState.isLyricsVisible && expanded) },
@@ -3417,11 +3639,12 @@ fun PlayerScreen(
                                 backHandlerEnabled = isPlayerBackHandlerEnabled,
                                 predictiveBack = true,
                                 modifier = Modifier.fillMaxSize().padding(top = queueSheetTopPadding),
-                                isDraggableWhenCollapsed = true,
+                                isDraggableWhenCollapsed = !useNatunePortraitPlayer,
                                 collapsedContentAlpha = { progress -> (1f - progress * 5f).coerceIn(0f, 1f) },
                                 contentAlpha = { progress -> ((progress - 0.2f) * 4f).coerceIn(0f, 1f) },
                                 preserveContentWhenCollapsed = false,
                                 collapsedContent = {
+                                    if (!useNatunePortraitPlayer) {
                                     // The collapsed bar sits on the player backdrop, not the sheet surface.
                                     PlayerControlColors(darkBackdrop = playerColorScheme.surface.luminance() < 0.5f) {
                                         if (playerType == PlayerType.CLASSIC) {
@@ -3504,6 +3727,7 @@ fun PlayerScreen(
                                                 compactHandleSpace = usesCompactQueuePeek,
                                             )
                                         }
+                                    }
                                     }
                                 },
                             ) {
@@ -3667,128 +3891,41 @@ fun PlayerScreen(
                         }
                     }
 
-                    if (useNatunePortraitPlayer && playerContentState.isVisible) {
-                        val natunePosition = viewModel.currentPosition.collectWhilePlayerActive(LocalPlayerPositionActive.current)
-                        NatunePlayerHost(
-                            style = natuneDesignStyle,
-                            title = currentSong?.title.orEmpty(),
-                            artist = currentSong?.artists?.joinToString(", ") { it.name }.orEmpty(),
-                            album = currentSong?.album,
-                            artworkUrl = currentSong?.displayThumbnail,
-                            queueTitle = uiState.queueTitle,
-                            nextSongTitle = queueItems.getOrNull(currentQueueIndex + 1)?.title,
-                            dominantColor = uiState.dominantColor,
-                            gradientColors = uiState.gradientColors,
-                            isPlaying = isPlaying,
-                            isLoading = isPlaybackLoading,
-                            isLive = currentSong?.isLive == true,
-                            isLiked = isLiked,
-                            isShuffleOn = isShuffleOn,
-                            repeatMode = repeatMode,
-                            isLyricsVisible = uiState.isLyricsVisible,
-                            isCasting = castState.isConnected,
-                            supportsCasting = platform.supportsCasting && Settings.shared.isPlayerCastButtonVisible,
-                            sleepTimerActive = sleepTimerState.isActive,
-                            position = natunePosition,
-                            durationMs = duration,
-                            lyrics = if (uiState.isLyricsVisible) uiState.lyrics else emptyList(),
-                            sliderStyle = Settings.shared.natunePlayerSliderStyle,
-                            backgroundStyle = Settings.shared.natunePlayerBackgroundStyle,
-                            artworkCornerRadiusDp = Settings.shared.natunePlayerArtworkCornerRadius,
-                            showLyricsButton = Settings.shared.natunePlayerShowLyricsButton,
-                            showNextUpHint = Settings.shared.natunePlayerShowNextUpHint,
-                            vinylSpin = Settings.shared.natunePlayerVinylSpin,
-                            onClose = onClose,
-                            onTogglePlayPause = { viewModel.togglePlayPause() },
-                            onPrevious = { viewModel.previous() },
-                            onNext = { viewModel.next() },
-                            onSeek = { fraction ->
-                                viewModel.seekTo(fraction, duration, uiState.currentSong?.id)
-                            },
-                            onToggleLike = toggleDisplayedLike,
-                            onToggleShuffle = { viewModel.toggleShuffle() },
-                            onToggleRepeat = { viewModel.toggleRepeat() },
-                            onToggleLyrics = { viewModel.setLyricsVisible(!uiState.isLyricsVisible) },
-                            onOpenQueue = ::openQueueSheet,
-                            onShowMenu = { showPlayerMenu = true },
-                            onShowSleepTimer = { showSleepTimerDialog = true },
-                            onShare = { shareDisplayedSong() },
-                            onOpenCast = openCastDialog,
-                            onArtistClick = {
-                                currentSong
-                                    ?.artists
-                                    ?.firstOrNull()
-                                    ?.id
-                                    ?.let(onNavigateToArtist)
-                            },
-                            onAlbumClick = {
-                                currentSong?.albumId?.let(onNavigateToAlbum)
-                            },
-                            modifier = Modifier.fillMaxSize().focusRequester(playPauseFocusRequester).focusGroup(),
-                            artworkSwipeModifier =
-                                Modifier.natuneArtworkSwipe(
-                                    enabled = artworkSwipeEnabled,
-                                    sensitivity = Settings.shared.swipeSensitivity,
-                                    onPrevious = { viewModel.previous() },
-                                    onNext = { viewModel.next() },
-                                ),
-                            artworkOverlay = artworkOverlay,
-                            viewModel = viewModel,
-                            uiState = uiState,
-                            song = currentSong,
-                            artworkSwipeEnabled = artworkSwipeEnabled,
-                            onShowSongDetails = { showSongDetails = true },
-                            onShowLyricsMenu = { showLyricsMenu = true },
-                            onNavigateToArtist = onNavigateToArtist,
-                            onNavigateToAlbum = onNavigateToAlbum,
-                            onAddToPlaylist = { currentSong?.let { addToPlaylist(listOf(it.toSongItem())) } },
-                            onNavigateToListenTogether = onNavigateToListenTogether,
-                            onNavigateToSection = onNavigateToSection,
-                            currentSection = currentSection,
-                        )
-                    }
-
                     val sourceSong =
                         currentSong?.toSongItem()?.takeIf {
                             it.canUseExternalSources && !isListenTogetherGuest && !castState.isConnected &&
                                 !isVideoModeActive && !isVideoModeResolving && playerConnection != null
                         }
-                    PopupVisibility(visible = showPlayerMenu) {
-                        platform.PlayerMenu(
-                            viewModel = viewModel,
-                            onDismiss = { showPlayerMenu = false },
-                            onNavigateToAlbum = onNavigateToAlbum,
-                            onNavigateToArtist = onNavigateToArtist,
-                            onNavigateToListenTogether = onNavigateToListenTogether,
-                            onShowSongDetails = {
-                                showPlayerMenu = false
-                                showSongDetails = true
-                            },
-                            extraActions =
-                                landscapeMenuActions +
-                                    listOfNotNull(
-                                        sourceSong?.let {
-                                            PlayerMenuAction(
-                                                icon = MetrolistIcons.Outlined.Tune,
-                                                title = stringResource(Res.string.play_from),
-                                                onClick = {
-                                                    showPlayerMenu = false
-                                                    showSourceDialog = true
+                    MaterialTheme(colorScheme = playerAppColorScheme) {
+                        CompositionLocalProvider(LocalPlayerAppColorScheme provides playerAppColorScheme) {
+                            PopupVisibility(visible = showPlayerMenu) {
+                                platform.PlayerMenu(
+                                    viewModel = viewModel,
+                                    hasSleepTimerButton = hasSleepTimerButton,
+                                    onDismiss = { showPlayerMenu = false },
+                                    onNavigateToAlbum = onNavigateToAlbum,
+                                    onNavigateToArtist = onNavigateToArtist,
+                                    onNavigateToListenTogether = onNavigateToListenTogether,
+                                    onShowSongDetails = {
+                                        showPlayerMenu = false
+                                        showSongDetails = true
+                                    },
+                                    extraActions =
+                                        landscapeMenuActions +
+                                            listOfNotNull(
+                                                sourceSong?.let {
+                                                    PlayerMenuAction(
+                                                        icon = MetrolistIcons.Outlined.Tune,
+                                                        title = stringResource(Res.string.play_from),
+                                                        onClick = {
+                                                            showPlayerMenu = false
+                                                            showSourceDialog = true
+                                                        },
+                                                    )
                                                 },
-                                            )
-                                        },
-                                    ),
-                        )
-                    }
-
-                    if (showSourceDialog && sourceSong != null) {
-                        PlayFromSourceDialog(
-                            song = sourceSong,
-                            onDismiss = { showSourceDialog = false },
-                            onReloadCurrent = { playerConnection?.reloadCurrentSource() },
-                            onPlaySong = { picked -> playerConnection?.startRadio(picked) },
-                        )
-                    }
+                                            ),
+                                )
+                            }
 
                             PopupVisibility(visible = showSongDetails) {
                                 platform.SongDetailsSheet(viewModel = viewModel, onDismiss = { showSongDetails = false })
@@ -3832,6 +3969,16 @@ fun PlayerScreen(
                             }
                         }
                     }
+
+                    if (showSourceDialog && sourceSong != null) {
+                        PlayFromSourceDialog(
+                            song = sourceSong,
+                            onDismiss = { showSourceDialog = false },
+                            onReloadCurrent = { playerConnection?.reloadCurrentSource() },
+                            onPlaySong = { picked -> playerConnection?.startRadio(picked) },
+                        )
+                    }
+
                 }
             }
         }

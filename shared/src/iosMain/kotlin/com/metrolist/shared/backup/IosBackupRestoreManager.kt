@@ -330,7 +330,7 @@ class IosBackupRestoreManager(
             checkActive()
             val version = databaseVersion(snapshotPath)
             checkActive()
-            val settingsBytes = json.encodeToString(PortableSettings.serializer(), settings.exportBackupSettings()).encodeToByteArray()
+            val settingsBytes = json.encodeToString(PortableSettings.serializer(), settings.exportBackupSettings().withoutAccounts()).encodeToByteArray()
             check(settingsBytes.size <= BackupArchiveLimits.SETTINGS_BYTES) { "Backup settings are too large" }
             check(fileManager.createFileAtPath(archivePath, contents = null, attributes = null)) { "Could not create backup archive" }
             IosFileOutputStream(archivePath).use { output ->
@@ -578,21 +578,6 @@ class IosBackupRestoreManager(
         path: String,
         manifest: BackupManifest?,
     ) {
-        withConnection(path, ::validateBackupDatabaseIntegrity)
-        withConnection(path, ::validateBackupDatabaseTriggers)
-        val version = databaseVersion(path)
-        check(version > 0) { "Backup database version is missing or invalid" }
-        val roomIdentity = databaseIdentityHash(path)
-        requireSupportedBackupDatabaseVersion(version, DATABASE_VERSION, roomIdentity)
-        manifest?.databaseVersion?.let { check(it == version) { "Backup database version does not match its manifest" } }
-        if (shouldConvertRestoredDatabase(version, roomIdentity, DATABASE_VERSION, databaseIdentityHash(databasePath))) {
-            convertLegacyDatabase(path, version)
-        }
-        validateRoomSchema(path)
-        withConnection(path, ::invalidateRestoredDataRepairs)
-    }
-
-    private suspend fun validateRoomSchema(path: String) {
         val referencePath = temporaryPath("schema-reference")
         val fileManager = NSFileManager.defaultManager
         try {

@@ -71,7 +71,7 @@ internal class IosAutomixAnalyzer {
                     val temporary = directory / "${NSUUID.UUID().UUIDString}.$extension"
                     try {
                         if (capture != null) {
-                            capture.copyForAnalysis(temporary.toString())
+                            capture.copyForAnalysis(temporary.toString(), MAX_CAPTURE_BYTES)
                         } else {
                             download(resource, temporary.toString())
                         }

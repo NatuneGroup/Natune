@@ -12,6 +12,7 @@ import com.metrolist.shared.generated.resources.settings_navigation_gestures
 import com.metrolist.shared.generated.resources.settings_navigation_gestures_description
 import com.metrolist.shared.generated.resources.settings_queue_description
 import com.metrolist.shared.generated.resources.settings_section_player_content
+import com.metrolist.shared.ui.components.mixingTitle
 import org.jetbrains.compose.resources.stringResource
 
 @Composable

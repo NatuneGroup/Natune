@@ -1,5 +1,11 @@
 package com.metrolist.shared.settings
 
+import com.metrolist.shared.constants.AutoDownloadPlaylistAdditionsKey
+import com.metrolist.shared.constants.AutoInstallUpdatesKey
+import com.metrolist.shared.constants.DownloadedCollectionSortDirectionKey
+import com.metrolist.shared.constants.DownloadedCollectionSortKey
+import com.metrolist.shared.constants.KeepDownloadedPlaylistsJsonKey
+import com.metrolist.shared.constants.UpdateInstallMethodKey
 import com.metrolist.shared.backup.BackupCategory
 import com.metrolist.shared.backup.BackupFont
 import com.metrolist.shared.backup.BackupManifest
@@ -12,8 +18,6 @@ import com.metrolist.shared.backup.withoutAccounts
 import com.metrolist.shared.constants.ArchivePoolCacheJsonKey
 import com.metrolist.shared.constants.ArchivePoolCustomBaseUrlKey
 import com.metrolist.shared.constants.ArchivePoolCustomReadKeyKey
-import com.metrolist.shared.constants.DownloadedCollectionSortDirectionKey
-import com.metrolist.shared.constants.DownloadedCollectionSortKey
 import com.metrolist.shared.constants.QobuzTokensKey
 import com.metrolist.shared.constants.QqMusicKeyKey
 import com.metrolist.shared.equalizer.ClarityPreset
@@ -47,11 +51,15 @@ class LegacySettingsMigrationTest {
             }
         val export = settings.exportBackupSettings()
         val public = export.withoutAccounts(BackupCategory.entries.toSet())
+        assertEquals(public, export.withoutAccounts())
+        assertFalse(public.includesAccountData)
         assertFalse(public.entries.any { it.key in setOf(ArchivePoolCustomReadKeyKey, QqMusicKeyKey, QobuzTokensKey) })
         assertEquals(qobuzAccounts, export.entries.single { it.key == QobuzTokensKey }.value)
         assertFalse(export.entries.any { it.key == ArchivePoolCacheJsonKey })
 
         val restored = Settings(MapSettings()).apply { archivePoolCustomReadKey = "existing-test-credential" }
+        restored.importBackupSettings(export.withoutAccounts())
+        assertEquals("existing-test-credential", restored.archivePoolCustomReadKey)
         restored.importBackupSettings(selectRestoredSettings(public, null, restored.exportBackupSettings(), setOf(BackupCategory.SETTINGS)))
         assertTrue(restored.archivePoolEnabled)
         assertEquals("existing-test-credential", restored.archivePoolCustomReadKey)
@@ -452,8 +460,8 @@ class LegacySettingsMigrationTest {
     fun storedLyricsProvidersDropRetiredSourcesAndKeepTheRemainingOrder() {
         val backing =
             MapSettings(
-                "lyricsProviderOrder" to "ZEMER,KUGOU,LyricsPlus,LRCLIB,BETTERLYRICS,LYPRIO,Zemer,UNISON,PAXSENIX,LRCRED",
-                "lyricsEnabledProviders" to "LyricsPlus,LRCLIB,ZEMER,KUGOU",
+                "lyricsProviderOrder" to "KUGOU,LyricsPlus,LRCLIB,BETTERLYRICS,UNKNOWN,UNISON,PAXSENIX,LRCRED",
+                "lyricsEnabledProviders" to "LyricsPlus,LRCLIB,KUGOU",
                 "enableLyricsPlus" to true,
             )
         val settings = Settings(backing)
@@ -462,10 +470,13 @@ class LegacySettingsMigrationTest {
                 LyricsProvider.KUGOU,
                 LyricsProvider.LRCLIB,
                 LyricsProvider.BETTERLYRICS,
-                LyricsProvider.LYPRIO,
                 LyricsProvider.UNISON,
                 LyricsProvider.PAXSENIX,
                 LyricsProvider.LRCRED,
+                LyricsProvider.LIMUSIC,
+                LyricsProvider.YOUTUBESUBTITLE,
+                LyricsProvider.YOUTUBE,
+                LyricsProvider.SIMPMUSIC,
                 LyricsProvider.YOULYPLUS,
             )
         val order = LyricsProvider.parseUserOrderFromStoredCsv(settings.lyricsProviderOrder)
@@ -492,7 +503,6 @@ class LegacySettingsMigrationTest {
         for (csv in listOf(
             "BETTERLYRICS,LRCLIB,KUGOU",
             "BETTERLYRICS,UNISON,LRCLIB,KUGOU,PAXSENIX",
-            "LYPRIO,BETTERLYRICS,UNISON,LRCLIB,KUGOU,PAXSENIX",
         )) {
             val remaining = csv.split(",").map { LyricsProvider.valueOf(it) }
             assertEquals(remaining.toSet(), LyricsProvider.parseEnabledFromStoredCsv(csv))

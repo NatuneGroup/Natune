@@ -50,7 +50,6 @@ import com.metrolist.shared.generated.resources.brand_kugou
 import com.metrolist.shared.generated.resources.brand_limusic
 import com.metrolist.shared.generated.resources.brand_lrclib
 import com.metrolist.shared.generated.resources.brand_lrcred
-import com.metrolist.shared.generated.resources.brand_lyprio
 import com.metrolist.shared.generated.resources.brand_paxsenix
 import com.metrolist.shared.generated.resources.brand_simpmusic
 import com.metrolist.shared.generated.resources.brand_unison
@@ -298,7 +297,6 @@ internal fun lyricsProviderName(provider: LyricsProvider): String =
     stringResource(
         when (provider) {
             LyricsProvider.USER -> Res.string.lyrics_provider_user
-            LyricsProvider.LYPRIO -> Res.string.brand_lyprio
             LyricsProvider.BETTERLYRICS -> Res.string.brand_better_lyrics
             LyricsProvider.LRCRED -> Res.string.brand_lrcred
             LyricsProvider.UNISON -> Res.string.brand_unison

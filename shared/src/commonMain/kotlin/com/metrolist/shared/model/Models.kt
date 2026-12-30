@@ -579,7 +579,6 @@ fun List<YTItem>.filterPodcasts(hidePodcasts: Boolean): List<YTItem> = if (hideP
 enum class LyricsProvider {
     AUTO,
     USER,
-    LYPRIO,
     BETTERLYRICS,
     LRCRED,
     UNISON,
@@ -587,6 +586,7 @@ enum class LyricsProvider {
     LRCLIB,
     KUGOU,
     PAXSENIX,
+    LIMUSIC,
     YOULYPLUS,
     YOUTUBESUBTITLE,
     YOUTUBE,
@@ -594,13 +594,18 @@ enum class LyricsProvider {
 
     companion object {
         val userConfigurable: List<LyricsProvider> =
-            listOf(LYPRIO, BETTERLYRICS, LRCRED, UNISON, LRCLIB, KUGOU, PAXSENIX, YOULYPLUS)
-
-        private val legacyDefaultUserOrders =
             listOf(
-                listOf("LYRICSPLUS", "BETTERLYRICS", "LRCLIB", "KUGOU"),
-                listOf("BETTERLYRICS", "UNISON", "LRCLIB", "KUGOU", "PAXSENIX", "LYRICSPLUS", "ZEMER"),
-                listOf("LYPRIO", "BETTERLYRICS", "UNISON", "LRCLIB", "KUGOU", "PAXSENIX", "LYRICSPLUS", "ZEMER"),
+                LRCRED,
+                LRCLIB,
+                BETTERLYRICS,
+                UNISON,
+                KUGOU,
+                PAXSENIX,
+                LIMUSIC,
+                YOUTUBESUBTITLE,
+                YOUTUBE,
+                SIMPMUSIC,
+                YOULYPLUS,
             )
 
         // Stored provider lists predate these sources, so each has its own switch instead of reading as disabled.
@@ -617,7 +622,6 @@ enum class LyricsProvider {
             listOf(
                 listOf(RETIRED_LYRICSPLUS, "BETTERLYRICS", "LRCLIB", "KUGOU"),
                 listOf("BETTERLYRICS", "UNISON", "LRCLIB", "KUGOU", "PAXSENIX") + retiredProviderNames,
-                listOf("LYPRIO", "BETTERLYRICS", "UNISON", "LRCLIB", "KUGOU", "PAXSENIX") + retiredProviderNames,
             )
 
         // Automatic lookup skips retries and broadened queries for these sources.
@@ -629,7 +633,6 @@ enum class LyricsProvider {
             entries.find { it.name == t }?.let { return it }
             return when (t) {
                 "User" -> USER
-                "Lyprio" -> LYPRIO
                 "BetterLyrics" -> BETTERLYRICS
                 "lrc.red" -> LRCRED
                 "Unison" -> UNISON

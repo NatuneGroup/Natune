@@ -13,7 +13,7 @@ on:
 jobs:
   finalize-sentry:
     name: Finalize Sentry releases
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
@@ -26,7 +26,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$SENTRY_AUTH_TOKEN" || { echo "SENTRY_AUTH_TOKEN is required" >&2; exit 1; }
-          for release in "com.metrolist.music@$APP_VERSION" "com.metrolist.desktop@$APP_VERSION" "com.metrolist.ios@$APP_VERSION"; do
+          for release in "app.natune@$APP_VERSION" "com.metrolist.desktop@$APP_VERSION" "com.metrolist.ios@$APP_VERSION"; do
             readarray -t release_data < <(python3 - "$release" "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" "$GITHUB_REPOSITORY" "$GITHUB_SHA" <<'PY'
           import json
           import sys

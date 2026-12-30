@@ -98,7 +98,8 @@ fun HomeScreen(spotifyHomeState: SpotifyHomeState) {
         )
         return
     }
-    val uiState = HomeState.uiState
+    val uiState = HomeState.uiState.forOfflineMode()
+    val networkState by PlaybackNetworkStateStore.state.collectAsState()
     val listState = rememberLazyListState()
     val contextMenu = rememberCursorContextMenuState()
     var selectedMenuItem by remember { mutableStateOf<YTItem?>(null) }

@@ -64,7 +64,6 @@ import com.metrolist.android.LocalMiniPlayerBottomInset
 import com.metrolist.android.LocalStartupPresentation
 import com.metrolist.android.playback.LocalPlayerConnection
 import com.metrolist.android.spotifyimport.androidSpotifyHomeLogin
-import com.metrolist.android.ui.component.AdaptiveModalBottomSheet
 import com.metrolist.android.ui.component.tabContentTopPadding
 import com.metrolist.android.ui.components.handleItemClick
 import com.metrolist.android.ui.menu.MediaMenuBottomSheet
@@ -96,6 +95,8 @@ import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.localizedYouTubeRequestError
+import com.metrolist.shared.ui.menu.MediaMenuModel
+import com.metrolist.shared.ui.menu.MediaMenuSheetContent
 import com.metrolist.shared.ui.natune.home.SpotifyHomeContent
 import com.metrolist.shared.ui.natune.home.SpotifyHomeState
 import com.metrolist.shared.ui.natune.home.showingSpotifyHome
@@ -152,7 +153,7 @@ fun HomeScreen(
             onSearchYouTube = onSearchYouTube,
             login = androidSpotifyHomeLogin,
             contentPadding = PaddingValues(top = tabContentTopPadding(), bottom = LocalMiniPlayerBottomInset.current + 16.dp),
-            modifier = Modifier.onGloballyPositioned { startupPresentation?.homeLaidOut = true },
+            modifier = Modifier.onPlaced { startupPresentation?.homeLaidOut = true },
         )
         return
     }
@@ -162,8 +163,9 @@ fun HomeScreen(
 
     val rootActive = LocalRootContentActive.current
     val context = LocalContext.current
-    val uiState by viewModel.shared.uiState.collectAsStateWithLifecycle()
-    SideEffect { startupPresentation?.homeCacheReady = !uiState.isRestoringCache }
+    val loadedState by viewModel.shared.uiState.collectAsStateWithLifecycle()
+    val uiState = loadedState.forOfflineMode()
+    SideEffect { startupPresentation?.homeCacheReady = !loadedState.isRestoringCache }
     val playerConnection = LocalPlayerConnection.current
     val currentSong = playerConnection?.currentSong?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
     val isPlaying = playerConnection?.isPlaying?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(false) }
@@ -302,10 +304,11 @@ fun HomeScreen(
                     is BrowseItem -> currentOnNavigateToVideoBrowse(item.id, item.params, item.title)
                     else -> Unit
                 }
-            },
-            onItemClick = onHomeItemClick,
-            onTogglePlayPause = { playerConnection?.togglePlayPause() },
-            onSpeedDialItemClick = { item ->
+            }
+        }
+    val onSpeedDialItemClick: (YTItem) -> Unit =
+        remember(onHomeItemClick) {
+            { item ->
                 if (item is SongItem) {
                     currentPlayerConnection?.startRadio(item)
                 } else {
@@ -339,6 +342,7 @@ fun HomeScreen(
             text = sharedText,
             onVideoItemClick = onVideoItemClick,
             onItemClick = onHomeItemClick,
+            onTogglePlayPause = { playerConnection?.togglePlayPause() },
             onSpeedDialItemClick = onSpeedDialItemClick,
             onItemLongClick = onItemLongClick,
             onShuffleSongs = onShuffleSongs,

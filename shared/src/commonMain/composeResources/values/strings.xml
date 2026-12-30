@@ -9,6 +9,7 @@
     <!-- Bottom navigation -->
     <!-- Translators: Label for app name in the multiple app screens. -->
     <string name="app_name" translatable="false">Natune</string>
+    <string name="app_name_debug" translatable="false">Natune Debug</string>
     <string name="account_menu_license" translatable="false">GPL-3.0 NatuneGroup</string>
     <!-- Translators: Apple mobile platform name displayed in application information. -->
     <!-- Translators: Navigation label for home in the multiple app screens. -->
@@ -16,12 +17,12 @@
     <!-- Translators: Label for offline mode in content settings, dialogs and the Home top bar. -->
     <string name="offline_mode">Offline mode</string>
     <!-- Translators: Description of the offline mode setting while it is off. -->
-    <string name="offline_mode_desc">Keep Metrolist off mobile data or the internet.</string>
+    <string name="offline_mode_desc">Keep Natune off mobile data or the internet.</string>
     <!-- Translators: Offline mode choice that uses the internet normally. -->
     <string name="offline_mode_off">Off</string>
     <!-- Translators: Offline mode choice that keeps the app off mobile data. -->
     <string name="offline_mode_wifi_only">Wi-Fi only</string>
-    <string name="offline_mode_wifi_only_desc">Metrolist goes offline while your device uses mobile data.</string>
+    <string name="offline_mode_wifi_only_desc">Natune goes offline while your device uses mobile data.</string>
     <!-- Translators: Offline mode choice that keeps the app off the internet. -->
     <string name="offline_mode_no_internet">No internet</string>
     <string name="offline_mode_no_internet_desc">Play downloaded and cached songs only. Devices on your local network stay available.</string>
@@ -766,7 +767,7 @@
     <string name="backup_create_failed">Couldn\u0027t create backup</string>
     <!-- Translators: Error message about restore in the Backup & Restore. -->
     <string name="restore_failed">Failed to restore backup</string>
-    <string name="restore_credentials_recovering">Wait for Metrolist to recover your saved logins before restoring another backup.</string>
+    <string name="restore_credentials_recovering">Wait for Natune to recover your saved logins before restoring another backup.</string>
 
     <!-- Translators: Imperative action label for dismiss in the playlist import and integration settings. -->
     <string name="dismiss">Dismiss</string>
@@ -1301,8 +1302,13 @@
     <!-- Translators: Supporting text beneath the provider unknown option in the lyrics. -->
     <!-- Translators: Supporting text beneath the provider YouLyPlus option in the lyrics. -->
     <string name="lyrics_provider_youlyplus_description">YouLyPlus returns word-synced lyrics with the sung words timed to the syllable</string>
-    <!-- Translators: Supporting text beneath the provider Lyprio option in the lyrics. -->
-    <string name="lyrics_provider_lyrics_plus_description">Multi-backend source with word or line timing, singer roles, background vocals, and transliterations</string>
+    <!-- Translators: Supporting text beneath the YouTube Captions option in the lyrics sources. -->
+    <string name="lyrics_provider_youtube_captions_description">Captions of the exact YouTube video, with word timing when available</string>
+    <!-- Translators: Supporting text beneath the YouTube Music option in the lyrics sources. -->
+    <string name="lyrics_provider_youtube_music_description">Line-synced or plain lyrics from YouTube Music</string>
+    <!-- Translators: Supporting text beneath the SimpMusic option in the lyrics sources. -->
+    <string name="lyrics_provider_simpmusic_description">Community lyrics matched by YouTube ID. Automatic lookup uses this source only for music videos.</string>
+    <!-- Translators: Supporting text beneath the provider unknown option in the lyrics. -->
     <string name="lyrics_provider_unknown_description">Additional lyric source</string>
     <!-- Translators: Label for text position left in the lyrics. -->
     <string name="lyrics_text_position_left">Left</string>
@@ -1787,7 +1793,7 @@
     <!-- Translators: Supporting text beneath the minimum song duration option in the settings. %1$d is the minimum duration in seconds. -->
     <string name="minimum_song_duration_desc">Hide songs shorter than %1$d seconds</string>
     <string name="skip_soundproof_artists">Skip AI music with SoundProof</string>
-    <string name="skip_soundproof_artists_desc">Download the SoundProof list from GitHub daily. Metrolist checks artist names on this device and may skip artists who share a name. Data by NuclearBlox (ODbL 1.0) and Soul0verAI by xoundbyte (CC BY 4.0).</string>
+    <string name="skip_soundproof_artists_desc">Download the SoundProof list from GitHub daily. Natune checks artist names on this device and may skip artists who share a name. Data by NuclearBlox (ODbL 1.0) and Soul0verAI by xoundbyte (CC BY 4.0).</string>
     <!-- Translators: Imperative action label for block AI slop artists in the settings. -->
     <string name="block_ai_slop_artists">Hide AI-generated music</string>
     <!-- Translators: Supporting text beneath the block AI slop artists option in the settings. -->
@@ -2089,7 +2095,7 @@
     <string name="device_connect_pair_code_accessibility">Pairing code: %1$s</string>
     <string name="device_connect_waiting_peer">Waiting for the other device…</string>
     <string name="device_connect_forget">Forget</string>
-    <string name="device_connect_forget_failed">Could not save that the device was forgotten. Reopen Metrolist and check that it is no longer paired.</string>
+    <string name="device_connect_forget_failed">Could not save that the device was forgotten. Reopen Natune and check that it is no longer paired.</string>
     <string name="device_connect_forget_message">This device must be paired again before it can reconnect.</string>
     <string name="device_connect_offline">Offline</string>
     <string name="device_connect_device_type_android_phone">Android phone</string>
@@ -2215,6 +2221,7 @@
     <string name="brand_deepl" translatable="false">DeepL</string>
     <!-- Translators: Option or section label for google translate in the settings. -->
     <string name="brand_google_translate" translatable="false">Google Translate</string>
+    <string name="brand_simpmusic" translatable="false">SimpMusic</string>
     <!-- Translators: Option or section label for better lyrics in the settings. -->
     <string name="brand_better_lyrics" translatable="false">BetterLyrics</string>
     <string name="brand_limusic" translatable="false">Limusic</string>
@@ -2230,8 +2237,6 @@
     <string name="brand_paxsenix" translatable="false">Paxsenix</string>
     <!-- Translators: Option or section label for YouLyPlus in the settings. -->
     <string name="brand_youlyplus" translatable="false">YouLyPlus</string>
-    <!-- Translators: Option or section label for Lyprio in the settings. -->
-    <string name="brand_lyprio" translatable="false">Lyprio</string>
     <!-- Translators: Option or section label for runtime in the AI lyrics translation settings. -->
     <string name="ai_runtime">Runtime</string>
     <!-- Translators: Option or section label for same provider default in the AI lyrics translation settings. -->
@@ -2244,7 +2249,7 @@
     <!-- Translators: Imperative action label for translation enable in the AI lyrics translation settings. -->
     <string name="ai_translation_enable">Translate lyrics</string>
     <!-- Translators: Supporting text beneath the translation enable option in the AI lyrics translation settings. -->
-    <string name="ai_translation_enable_online_description">Show lyrics in your language below the original words. Metrolist sends the words of the song to an online AI service.</string>
+    <string name="ai_translation_enable_online_description">Show lyrics in your language below the original words. Natune sends the words of the song to an online AI service.</string>
     <!-- Translators: Option or section label for translation mode literal in the AI lyrics translation settings. -->
     <string name="ai_translation_mode_literal">Translation</string>
     <!-- Translators: Option or section label for translation mode transcribed in the AI lyrics translation settings. -->
@@ -3299,7 +3304,7 @@
     <!-- Translators: Warning beneath the sensitive-data message in advanced YouTube sign-in. -->
     <string name="token_login_sensitive_warning_generic">DO NOT share the token.</string>
     <!-- Translators: The labels are the signed-in token menu item, Show token, Save changes and Sign in. -->
-    <string name="token_login_guide">1. On a device where you are signed in, open the Metrolist account menu and select "%1$s". Turn on "%2$s" and copy the entire token.\n2. On this device, turn on "%2$s", replace all the text with your token and select "%3$s".\n\nIf verification fails, check your connection and make sure you copied the whole token. If you are still signed out, choose "%4$s" in the account menu.\n\nAnyone with your token can access your account.</string>
+    <string name="token_login_guide">1. On a device where you are signed in, open the Natune account menu and select "%1$s". Turn on "%2$s" and copy the entire token.\n2. On this device, turn on "%2$s", replace all the text with your token and select "%3$s".\n\nIf verification fails, check your connection and make sure you copied the whole token. If you are still signed out, choose "%4$s" in the account menu.\n\nAnyone with your token can access your account.</string>
     <!-- Translators: Error message about missing auth cookie in the advanced YouTube sign-in. -->
     <string name="token_login_error_missing_auth_cookie">Include a nonempty SAPISID, __Secure-1PAPISID or __Secure-3PAPISID cookie.</string>
     <!-- Translators: Heading for picker in the account menu. -->
@@ -3428,6 +3433,177 @@
     <string name="beta_tag">[BETA]</string>
     <!-- Translators: Option or section label for crossfade in the settings. -->
     <string name="crossfade">Crossfade</string>
+    <!-- Translators: Summary of the Mix settings page. "Mix" is the name of the feature that blends a playlist's songs. -->
+    <string name="settings_mix_description">What Mix does, where to turn it on and how to edit a transition</string>
+    <!-- Translators: Heading in the Mix settings, above the text that explains the feature. -->
+    <string name="settings_mix_about">What Mix does</string>
+    <string name="settings_mix_about_desc">Mix blends the end of a song into the start of the next one, like a DJ. It lines up the beats when it can match them. Otherwise it plays a short crossfade.</string>
+    <!-- Translators: Heading in the Mix settings, above the text that says where the switch is. -->
+    <string name="settings_mix_turn_on">Turn it on</string>
+    <string name="settings_mix_turn_on_desc">Open a playlist, select Mix at the top or in its menu, then play the playlist from that page. Each playlist has its own switch.</string>
+    <!-- Translators: Heading in the Mix settings, above the text that says how to open the transition editor. -->
+    <string name="settings_mix_edit">Edit a transition</string>
+    <!-- Translators: %1$s and %2$s are the labels of the button between two songs, "Auto" and "Custom". -->
+    <string name="settings_mix_edit_desc">While Mix is on, the playlist has a button between songs. It says %1$s, or %2$s after you change it. Select it to open the transition editor.</string>
+    <!-- Translators: Heading in the Mix settings, above the list of cases without a blend. -->
+    <string name="settings_mix_skipped">When songs do not blend</string>
+    <string name="settings_mix_skipped_desc">Mix needs the playlist's own order, so it does nothing while you shuffle, sort another way or play search results. It also skips video playback, live streams, songs you add to the queue, recommended songs and Listen Together.</string>
+    <!-- Translators: Switch and dialog title allowing Mix to download songs over mobile data. "Mix" is the name of the feature that blends a playlist's songs. -->
+    <string name="automix_mobile_data">Use mobile data for Mix</string>
+    <!-- Translators: Dialog message shown when allowing Mix to use mobile data. -->
+    <string name="automix_mobile_data_confirm">Songs that are not cached will be downloaded a second time over mobile data.</string>
+    <!-- Translators: Name of the feature that blends a playlist's songs with DJ-style transitions; label of its switch in the playlist's header and menu. A music mix, not a mixture. -->
+    <string name="mixing_enable">Mix</string>
+    <!-- Translators: Spoken description of a song's tempo next to its number in a playlist with Mix on, e.g. "128 BPM" (beats per minute). -->
+    <string name="mixing_bpm">%1$d BPM</string>
+    <!-- Translators: Chip between two songs of a playlist with Mix on; the app picks this transition automatically. -->
+    <string name="mixing_transition_auto">Auto</string>
+    <!-- Translators: Chip between two songs of a playlist with Mix on; the user edited this transition. -->
+    <string name="mixing_transition_custom">Custom</string>
+    <!-- Translators: Spoken label of the chip between two songs, e.g. "Edit transition: Song A to Song B". -->
+    <string name="mixing_transition_chip_description">Edit transition: %1$s to %2$s</string>
+    <!-- Translators: Title of the dialog shown when closing the transition editor with unsaved changes. -->
+    <string name="mixing_discard_title">Discard changes?</string>
+    <!-- Translators: Body of the dialog shown when closing the transition editor with unsaved changes. -->
+    <string name="mixing_discard_message">If you go back now, you'll lose your changes.</string>
+    <!-- Translators: Button that keeps the transition editor open instead of discarding changes. -->
+    <string name="mixing_keep_editing">Keep editing</string>
+    <!-- Translators: Button that closes the transition editor and throws away unsaved changes. -->
+    <string name="mixing_discard">Discard</string>
+    <string name="mixing_save_failed">Couldn't save the transition. Try again.</string>
+    <!-- Translators: Length of a transition in musical bars, e.g. "8 bars". -->
+    <plurals name="mixing_bars">
+        <item quantity="one">%1$d bar</item>
+        <item quantity="other">%1$d bars</item>
+    </plurals>
+    <!-- Translators: Button in the transition editor that plays the transition between the two songs. -->
+    <string name="mixing_preview">Preview</string>
+    <!-- Translators: Button in the transition editor that stops the transition playing; playing it again starts over. -->
+    <string name="mixing_stop_preview">Stop</string>
+    <!-- Translators: Transition style in the transition editor: a smooth crossfade with a bass swap in the middle. -->
+    <string name="mixing_preset_fade">Fade</string>
+    <!-- Translators: Transition style in the transition editor: a blend where filters open the next song and close the last. -->
+    <string name="mixing_preset_rise">Rise</string>
+    <!-- Translators: Transition style in the transition editor: an overlap that swaps the bass, mids and highs. -->
+    <string name="mixing_preset_blend">Blend</string>
+    <!-- Translators: Transition style in the transition editor: an overlap with low-pass filters on both songs. -->
+    <string name="mixing_preset_wave">Wave</string>
+    <!-- Translators: Transition style in the transition editor: a fade with high-pass filters on both songs. -->
+    <string name="mixing_preset_melt">Melt</string>
+    <!-- Translators: Transition style in the transition editor: an abrupt cut from one song to the next. -->
+    <string name="mixing_preset_slam">Slam</string>
+    <!-- Translators: Transition style in the transition editor: a fade that ends with an echo of the last song. -->
+    <string name="mixing_preset_dissolve">Dissolve</string>
+    <!-- Translators: Transition style in the transition editor: a fade that ends with a wash of reverb on the last song. -->
+    <string name="mixing_preset_surge">Surge</string>
+    <!-- Translators: Transition style in the transition editor: a crossfade that leaves reverb behind the last song. -->
+    <string name="mixing_preset_afterglow">Afterglow</string>
+    <!-- Translators: Transition style in the transition editor: the songs change without any blend. -->
+    <string name="mixing_preset_none">No transition</string>
+    <!-- Translators: Transition editor row: the tab for the user's own mix of volume, EQ, filter and effects. Short. -->
+    <string name="mixing_ingredient_volume">Volume</string>
+    <!-- Translators: Transition editor row: how the songs' bass, mid and treble levels change during the blend (an equalizer). Short. -->
+    <string name="mixing_ingredient_eq">EQ</string>
+    <!-- Translators: Transition editor row: a filter that cuts highs or lows from a song during the blend. Short. -->
+    <string name="mixing_ingredient_filter">Filter</string>
+    <!-- Translators: Transition editor row: audio effects (reverb, echo, delay) added during the blend. Short. -->
+    <string name="mixing_ingredient_effects">Effects</string>
+    <!-- Translators: Menu choice in a transition editor row that adds nothing of that kind to the blend. -->
+    <string name="mixing_style_none">None</string>
+    <!-- Translators: Menu choice in the transition editor; how the volumes of the two songs cross over: one fades out as the other comes in, with a gentle curve. -->
+    <string name="mixing_style_volume_6">Smooth crossfade</string>
+    <!-- Translators: Menu choice in the transition editor; both songs play at full volume together for most of the blend. -->
+    <string name="mixing_style_volume_7">Overlap</string>
+    <!-- Translators: Menu choice in the transition editor; the next song fades in during the first half, then the last song fades out during the second half. -->
+    <string name="mixing_style_volume_5">Fade in fade out</string>
+    <!-- Translators: Menu choice in the transition editor; the next song cuts in at once and the last song fades out. -->
+    <string name="mixing_style_volume_10">Cut in fade out</string>
+    <!-- Translators: Menu choice in the transition editor; the next song fades in and the last song cuts out at the end. -->
+    <string name="mixing_style_volume_9">Fade in cut out</string>
+    <!-- Translators: Menu choice in the transition editor; the last song cuts out and the next song cuts in, both at the middle of the blend. -->
+    <string name="mixing_style_volume_1">Center cut</string>
+    <!-- Translators: Menu choice in the transition editor; a straight-line crossfade between the two songs. -->
+    <string name="mixing_style_volume_2">Crossfade</string>
+    <!-- Translators: Menu choice in the transition editor; the next song fades in and the last song drops out quickly near the end. -->
+    <string name="mixing_style_volume_11">Fade in fast out</string>
+    <!-- Translators: Menu choice in the transition editor; the bass hands over from the last song to the next in the middle of the blend. -->
+    <string name="mixing_style_eq_4">Center bass swap</string>
+    <!-- Translators: Menu choice in the transition editor; the bass hands over from the last song to the next at the end of the blend. -->
+    <string name="mixing_style_eq_10">End bass swap</string>
+    <!-- Translators: Menu choice in the transition editor; the bass hands over from the last song to the next at the start of the blend. -->
+    <string name="mixing_style_eq_11">Start bass swap</string>
+    <!-- Translators: Menu choice in the transition editor; the bass swaps in the middle while the mids and highs fade between the songs. -->
+    <string name="mixing_style_eq_1">3-band fade</string>
+    <!-- Translators: Menu choice in the transition editor; the last song loses its bass shortly before the end, and the next song's bass returns at the end. -->
+    <string name="mixing_style_eq_12">Quick bass cut</string>
+    <!-- Translators: Menu choice in the transition editor; the last song loses its bass at once, and the next song's bass returns at the end. -->
+    <string name="mixing_style_eq_13">Long bass cut</string>
+    <!-- Translators: Menu choice in the transition editor; the last song's bass fades out over the first half of the blend. -->
+    <string name="mixing_style_eq_15">Bass fade out</string>
+    <!-- Translators: Menu choice in the transition editor; the last song gets duller until it is gone. -->
+    <string name="mixing_style_filter_10">Low pass filter out</string>
+    <!-- Translators: Menu choice in the transition editor; the next song starts dull and opens up. -->
+    <string name="mixing_style_filter_9">Low pass filter in</string>
+    <!-- Translators: Menu choice in the transition editor; the next song opens up while the last song gets duller. -->
+    <string name="mixing_style_filter_11">Low pass filter in low pass filter out</string>
+    <!-- Translators: Menu choice in the transition editor; the next song opens up while the last song thins out. -->
+    <string name="mixing_style_filter_13">Low pass filter in high pass filter out</string>
+    <!-- Translators: Menu choice in the transition editor; the last song thins out until it is gone. -->
+    <string name="mixing_style_filter_6">High pass filter out</string>
+    <!-- Translators: Menu choice in the transition editor; the next song starts thin and fills out. -->
+    <string name="mixing_style_filter_5">High pass filter in</string>
+    <!-- Translators: Menu choice in the transition editor; the next song fills out while the last song thins out. -->
+    <string name="mixing_style_filter_7">High pass filter in high pass filter out</string>
+    <!-- Translators: Menu choice in the transition editor; the next song fills out while the last song gets duller. -->
+    <string name="mixing_style_filter_12">High pass filter in low pass filter out</string>
+    <!-- Translators: Menu choice in the transition editor; the last song thins out during the second half. -->
+    <string name="mixing_style_filter_14">High pass filter half out</string>
+    <!-- Translators: Menu choice in the transition editor; noise washes over the last song near the end. -->
+    <string name="mixing_style_filter_15">Noise out end</string>
+    <!-- Translators: Menu choice in the transition editor; reverb builds on the last song and stays until it is gone. -->
+    <string name="mixing_style_fx_1">Reverb out center</string>
+    <!-- Translators: Menu choice in the transition editor; reverb builds on the last song and stops at the end. -->
+    <string name="mixing_style_fx_2">Reverb cut end</string>
+    <!-- Translators: Menu choice in the transition editor; reverb builds on the last song during the second half. -->
+    <string name="mixing_style_fx_3">Reverb out end</string>
+    <!-- Translators: Menu choice in the transition editor; a half-beat delay builds on the last song and stops at the end. -->
+    <string name="mixing_style_fx_8">Delay ½ cut end</string>
+    <!-- Translators: Menu choice in the transition editor; a three-quarter-beat delay builds on the last song and stops at the end. -->
+    <string name="mixing_style_fx_9">Delay ¾ cut end</string>
+    <!-- Translators: Menu choice in the transition editor; a half-beat echo builds on the last song and stops at the end. -->
+    <string name="mixing_style_fx_4">Echo ½ cut end</string>
+    <!-- Translators: Menu choice in the transition editor; a half-beat echo builds on the last song during the second half. -->
+    <string name="mixing_style_fx_5">Echo ½ out end</string>
+    <!-- Translators: Menu choice in the transition editor; a three-quarter-beat echo builds on the last song and stops at the end. -->
+    <string name="mixing_style_fx_6">Echo ¾ cut end</string>
+    <!-- Translators: Menu choice in the transition editor; a three-quarter-beat echo builds on the last song during the second half. -->
+    <string name="mixing_style_fx_7">Echo ¾ out end</string>
+    <!-- Translators: Menu choice in the transition editor; a one-beat echo builds on the last song and stops at the end. -->
+    <string name="mixing_style_fx_10">Echo 1 cut end</string>
+    <!-- Translators: Menu choice in the transition editor; a one-beat echo builds on the last song during the second half. -->
+    <string name="mixing_style_fx_11">Echo 1 out end</string>
+    <!-- Translators: Switch in the transition editor that keeps both songs on the same beat (time-stretching the next song). -->
+    <string name="mixing_beat_match">Beat matching</string>
+    <string name="mixing_finding_beats">Still finding the beats. Matching starts once they are known</string>
+    <string name="mixing_no_match_here">No beat match here. Try another starting point</string>
+    <!-- Translators: Explanation shown when two songs' tempos are too far apart to keep them on the same beat. -->
+    <string name="mixing_not_beat_matchable">Beat matching not possible between these tracks</string>
+    <!-- Translators: Shown in the transition editor while a song's tempo and waveform are still being analyzed. -->
+    <string name="mixing_analyzing">Analyzing…</string>
+    <string name="mixing_wait_wifi">Waiting for Wi-Fi</string>
+    <string name="mixing_wait_cool">Waiting to cool down</string>
+    <!-- Translators: Title of the sheet that edits how one song of a mixed playlist blends into the next. -->
+    <string name="mixing_transition_title">Transition</string>
+    <!-- Translators: Where a transition starts in a song, shown while dragging it. %1$s is a time such as 3:07.1, %2$d a bar number and %3$d the beat in that bar. -->
+    <string name="mixing_time_position">%1$s\u2003bar %2$d.%3$d</string>
+    <!-- Translators: Screen reader action that moves a transition's start in a song one beat earlier. -->
+    <string name="mixing_move_back_beat">Move back one beat</string>
+    <!-- Translators: Screen reader action that moves a transition's start in a song one beat later. -->
+    <string name="mixing_move_forward_beat">Move forward one beat</string>
+    <!-- Translators: Screen reader action that moves a transition's start in a song one bar (four beats) earlier. -->
+    <string name="mixing_move_back_bar">Move back one bar</string>
+    <!-- Translators: Screen reader action that moves a transition's start in a song one bar (four beats) later. -->
+    <string name="mixing_move_forward_bar">Move forward one bar</string>
     <!-- Translators: Option or section label for automix in the settings. -->
     <string name="automix">Automix</string>
     <!-- Translators: Supporting text beneath the automix option. -->
@@ -3492,8 +3668,8 @@
     <!-- Translators: Label for disconnect cast in the Cast device dialog. -->
     <string name="disconnect_cast">Disconnect</string>
     <string name="cast_add_device_url">Add device by URL</string>
-    <string name="cast_keep_app_open">Keep Metrolist open for uninterrupted casting.</string>
-    <string name="cast_background_expired">Background casting ended. Reconnect and keep Metrolist open.</string>
+    <string name="cast_keep_app_open">Keep Natune open for uninterrupted casting.</string>
+    <string name="cast_background_expired">Background casting ended. Reconnect and keep Natune open.</string>
     <string name="cast_listen_together_active">Leave Listen Together before casting.</string>
     <string name="cast_device_description_url">Device description URL</string>
     <string name="cast_device_description_url_hint">Use the renderer's HTTP device description URL with its private IPv4 address. Hostnames are not supported.</string>
@@ -3510,7 +3686,7 @@
     <string name="cast_stream_port_unavailable">Could not open a local streaming port for casting. Check that this network is available.</string>
     <string name="cast_stream_unreachable">The speaker has not requested the audio stream. Check that your firewall allows incoming streaming connections from the speaker and that both devices are on the same network.</string>
     <!-- Translators: Error when a Sonos speaker refuses control. The path names menus in the Sonos app. -->
-    <string name="cast_sonos_upnp_disabled">Sonos is blocking Metrolist. In the Sonos app, open Account &gt; Privacy &amp; Security &gt; Connection Security and turn on UPnP.</string>
+    <string name="cast_sonos_upnp_disabled">Sonos is blocking Natune. In the Sonos app, open Account &gt; Privacy &amp; Security &gt; Connection Security and turn on UPnP.</string>
     <!-- Translators: Shown when another app or a TV starts playing on the speaker Metrolist was casting to. -->
     <string name="cast_receiver_taken_over">Casting ended because something else started playing on this speaker.</string>
     <!-- Translators: Label for FCast in the Cast device dialog. -->
@@ -3542,7 +3718,7 @@
     <!-- Translators: %1$s is the name of a server such as Music Assistant. -->
     <string name="sendspin_choose_input_title">Connected to %1$s</string>
     <!-- Translators: %1$s is the name of a server such as Music Assistant. Live inputs are devices that send audio to the server. -->
-    <string name="sendspin_choose_input">To hear your music, play Metrolist from the live inputs in %1$s.</string>
+    <string name="sendspin_choose_input">To hear your music, play Natune from the live inputs in %1$s.</string>
     <!-- Translators: Supporting text beneath the google cast option; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Imperative action label for romanize as main in the lyrics. -->
     <!-- Translators: Heading for syllable in the lyrics romanization settings. -->
@@ -3838,7 +4014,7 @@
 
     <!-- Crash Handler -->
     <!-- Translators: Heading for crash in the crash reporting. -->
-    <string name="crash_title" translatable="false">Metrolist crashed</string>
+    <string name="crash_title" translatable="false">Natune crashed</string>
     <!-- Translators: Supporting text beneath the crash option in the crash reporting. -->
     <string name="crash_description" translatable="false">Restart to keep listening. To help us fix this, share the log or its link, not a screenshot.</string>
     <!-- Translators: Imperative action label for share logs in the crash reporting. -->
@@ -4052,8 +4228,13 @@
     <string name="account_logout_message">You will be signed out of your YouTube Music account on this device. Downloaded and local content will remain available.</string>
     <!-- Translators: Imperative action label for sign in in the account menu. -->
     <string name="account_sign_in">Sign in</string>
-    <string name="account_keyring_required">Natune needs access to your system keyring to restore your account. Unlock the keyring. Natune will retry automatically.</string>
-    <string name="account_linux_keyring_required">Natune needs a system keyring to restore your account. Install libsecret-tools or your distribution's package that provides secret-tool, and make sure your keyring is running and unlocked. Natune will retry automatically.</string>
+    <string name="account_windows_restore_pending">Natune is retrying your saved logins. If Windows still cannot decrypt them when you sign in again, Natune will back them up and start a new file.</string>
+    <string name="account_keyring_required">Unlock your system keyring to restore your account.</string>
+    <string name="account_linux_keyring_required">To restore your account, install secret-tool (libsecret) and unlock your keyring.</string>
+    <!-- Translators: Account menu message after the user closed the prompt to unlock or create the system keyring. -->
+    <string name="account_keyring_save_required">Unlock or create a system keyring to store your account details securely.</string>
+    <!-- Translators: Button in the account menu that opens the system keyring password prompt again. -->
+    <string name="account_unlock_keyring">Unlock keyring</string>
     <!-- Translators: Error message about logout WebView in the account menu. -->
     <string name="account_logout_webview_failed">Signed out, but the WebView login profile could not be removed.</string>
     <!-- Translators: Error message about WebView remove in the account menu. -->
@@ -5380,8 +5561,8 @@
     <string name="import_status_matching_tracks_short">Matching %1$d of %2$d…</string>
     <string name="import_status_search_paused">YouTube Music is limiting searches. Checked %1$d of %2$d, waiting to continue…</string>
     <!-- Translators: Shown before importing a playlist. -->
-    <string name="import_keep_running">You can leave this screen. Please keep Metrolist running until the import finishes. Closing the app stops the import.</string>
-    <string name="import_keep_running_ios">Please keep Metrolist open until the import finishes. iOS may pause the import in the background. Closing the app stops it.</string>
+    <string name="import_keep_running">You can leave this screen. Please keep Natune running until the import finishes. Closing the app stops the import.</string>
+    <string name="import_keep_running_ios">Please keep Natune open until the import finishes. iOS may pause the import in the background. Closing the app stops it.</string>
     <!-- Translators: %1$d is the number of source tracks checked, %2$d the total, and %3$d the number of songs saved. -->
     <string name="import_queue_progress">Checked %1$d of %2$d songs. Saved %3$d.</string>
     <string name="import_queue_waiting">Waiting to retry. Checked %1$d of %2$d songs. Saved %3$d.</string>
@@ -5627,7 +5808,7 @@
     <string name="no_device_connected">No device connected</string>
     <string name="no_other_devices_nearby">No other devices nearby</string>
     <string name="no_device_found">No device found</string>
-    <string name="no_compatible_devices">No compatible Google Cast, FCast, DLNA, or Natune device found.</string>
+    <string name="no_compatible_devices">No compatible Google Cast, FCast, DLNA, Sendspin, or Natune device found.</string>
     <string name="playlist_order_original">Playlist order</string>
     <string name="album_order_original">Album order</string>
     <string name="show_player_collapse_button">Show player collapse button</string>
@@ -5702,7 +5883,7 @@
     <string name="recognition_match_found">Match found</string>
     <string name="recognition_resolving_youtube">Finding on YouTube Music…</string>
     <string name="recognition_not_on_youtube">No match found on YouTube Music</string>
-    <string name="search_in_app">Search in Metrolist</string>
+    <string name="search_in_app">Search in Natune</string>
     <string name="recognition_listening_hint">Hold your phone near the music</string>
     <string name="recognition_listening_internal_hint">Listening to device audio</string>
     <string name="no_recognized_songs_hint">Songs you identify will show up here.</string>
@@ -5787,6 +5968,7 @@
 <string name="charts">Charts</string>
 <string name="album_charts">Top Albums</string>
 <string name="recap_playlists">Recap playlists</string>
+<string name="settings_default">Default</string>
 <string name="apply">Apply</string>
 <string name="max_delay">Maximum Delay: %1$ds</string>
 <string name="blocked_users">Blocked users</string>
@@ -5862,6 +6044,9 @@
     <string name="learn_more">Learn more</string>
     <string name="shortcut_toggle_expanded">Toggle expanded player</string>
     <string name="desktop_display_unavailable">Natune could not connect to this session’s X display. Launch it from your desktop session with DISPLAY set.</string>
+    <string name="desktop_wayland_unavailable">Natune could not open its window on Wayland, and X11 is not available as a fallback. Update your graphics drivers, or sign in to an X11 session.</string>
+    <!-- Translators: %1$s is a terminal command. -->
+    <string name="desktop_wayland_unavailable_flatpak">Natune could not open its window on Wayland, and this Flatpak cannot use X11 as a fallback. To allow X11, run this command in a terminal and start Natune again:\n\n%1$s</string>
     <string name="webkit_install_hint">Embedded sign-in requires WebKitGTK 4.1 (%1$s). Install it using your system package manager.</string>
     <string name="webkit_install_command">Install it with:\n%1$s</string>
     <string name="webkit_appimage_hint">AppImage builds also use the system WebKitGTK libraries for sign-in.</string>
@@ -5893,6 +6078,7 @@
     <string name="youtube_request_failed_http">YouTube Music could not complete the request (HTTP %1$d). Try again later.</string>
     <string name="youtube_request_refused_http">YouTube Music refused the request (HTTP %1$d). It may be limiting your network for a while. Wait a few minutes, then try again.</string>
     <string name="search_load_more_failed">Could not load more results.</string>
+    <string name="discord_error_activity_rejected">Discord could not read this activity. Change your Rich Presence settings, then refresh.</string>
     <string name="discord_error_gateway_configuration">Discord rejected the connection configuration. Update Natune before trying again.</string>
     <string name="discord_preview_buttons_adjusted">Discord shortens long button labels and omits buttons whose links are too long. This preview shows the buttons that will be sent.</string>
     <string name="discord_presence_status_warning">When enabled, rich presence sends Online status to Discord. It may override Invisible or Do Not Disturb, including when playback stops.</string>
@@ -5950,10 +6136,10 @@
     <string name="mark_as_unplayed">Mark as unplayed</string>
     <string name="lastfm_service_error">Last.fm sign-in is unavailable. Please try again later.</string>
     <string name="crash_logs" translatable="false">Crash logs</string>
-    <string name="crash_restart" translatable="false">Restart app</string>
+    <string name="crash_restart" translatable="false">Restart</string>
     <string name="database_downgrade" translatable="false">Database downgrades are never supported because they would cause data loss. Install the newer version of Natune again.</string>
     <string name="crash_imminent_title" translatable="false">Natune is about to crash</string>
-    <string name="crash_imminent_message" translatable="false">What would you like to do?</string>
+    <string name="crash_imminent_message" translatable="false">The crash log is saved. Reload now, or let it crash to read the log.</string>
     <string name="crash_let_it_crash" translatable="false">Let it crash</string>
     <string name="chip_content_description">%1$s, chip</string>
     <string name="global_lyrics_offset">Global lyrics offset</string>
@@ -6031,7 +6217,7 @@
     <string name="keep_paused_on_song_change">Keep paused when changing songs</string>
     <string name="keep_paused_on_song_change_description">Stay paused when skipping or selecting another song on this device</string>
     <string name="play_alongside_other_apps">Play alongside other apps</string>
-    <string name="play_alongside_other_apps_description">Keep music playing when other apps play audio or use the microphone. Metrolist won't request audio focus except in cars, which need it to play sound.</string>
+    <string name="play_alongside_other_apps_description">Keep music playing when other apps play audio or use the microphone. Natune won't request audio focus except in cars, which need it to play sound.</string>
     <string name="crash_action_download" translatable="false">Download</string>
     <string name="crash_back" translatable="false">Back</string>
     <string name="crash_cancel" translatable="false">Cancel</string>
@@ -6083,7 +6269,27 @@
     <string name="crash_updates_force_install" translatable="false">Install anyway</string>
     <string name="crash_updates_size" translatable="false">Update size</string>
     <string name="crash_updates_version" translatable="false">Natune version</string>
-    <string name="crash_upload" translatable="false">Upload</string>
+    <string name="crash_app_version" translatable="false">Natune %1$s</string>
+    <string name="crash_clear_description" translatable="false">This deletes every saved crash log on this device.</string>
+    <string name="crash_clear_title" translatable="false">Delete crash logs?</string>
+    <string name="crash_continue" translatable="false">Continue</string>
+    <string name="crash_copy_link" translatable="false">Copy link</string>
+    <string name="crash_delete" translatable="false">Delete</string>
+    <string name="crash_description_continue" translatable="false">Continue to keep listening. To help us fix this, share the log, not a screenshot.</string>
+    <string name="crash_description_save" translatable="false">Restart to keep listening. To help us fix this, save the log and share it, not a screenshot.</string>
+    <string name="crash_log" translatable="false">Crash log</string>
+    <string name="crash_logs_empty" translatable="false">No crash logs</string>
+    <string name="crash_logs_empty_description" translatable="false">If Natune crashes, its log is saved here.</string>
+    <string name="crash_save_log" translatable="false">Save log</string>
+    <string name="crash_share_link" translatable="false">Share link</string>
+    <string name="crash_today" translatable="false">Today, %1$s</string>
+    <string name="crash_updates_available" translatable="false">Update available</string>
+    <string name="crash_updates_nightly_hint" translatable="false">The nightly may fix this crash</string>
+    <string name="crash_updates_release_hint" translatable="false">Natune %1$s may fix this crash</string>
+    <string name="crash_upload_failed_hint" translatable="false">Tap to try again, or share the log instead.</string>
+    <string name="crash_uploaded" translatable="false">Log uploaded</string>
+    <string name="crash_yesterday" translatable="false">Yesterday, %1$s</string>
+    <string name="crash_upload" translatable="false">Upload log</string>
     <string name="error_audio_output_unavailable">The audio output is unavailable. Check your system audio settings, then try playing again.</string>
     <string name="playlist_removed_from_youtube">This playlist is no longer available on YouTube Music and was removed from your library. Downloaded songs are still available.</string>
     <string name="mini_player_cookie_artwork">Cookie-shaped artwork</string>
@@ -6264,19 +6470,19 @@
     <string name="ai_translation_failed_invalid">AI translation failed: invalid response</string>
     <string name="ai_translation_failed_incomplete">AI translation failed: incomplete response</string>
     <string name="ai_setup_summary">Read lyrics in your language. Free, no account needed.</string>
-    <string name="ai_setup_intro">Metrolist can show a translation below each line of a song. AI writes it while you listen.</string>
+    <string name="ai_setup_intro">Natune can show a translation below each line of a song. AI writes it while you listen.</string>
     <string name="ai_setup_language">Translate into</string>
     <!-- Translators: %1$s is the name of the online AI service. -->
-    <string name="ai_setup_free_facts">It is free, and you do not need an account. Metrolist sends the words of the song to %1$s, an online AI service, which may keep them.</string>
+    <string name="ai_setup_free_facts">It is free, and you do not need an account. Natune sends the words of the song to %1$s, an online AI service, which may keep them.</string>
     <!-- Translators: %1$d is the number of free requests per day. -->
-    <string name="ai_setup_openrouter_facts">You are signed in to OpenRouter. A free account can make about %1$d requests a day, and a long song can use more than one. Metrolist sends the words of the song to OpenRouter, which passes them to an AI company that may keep them.</string>
+    <string name="ai_setup_openrouter_facts">You are signed in to OpenRouter. A free account can make about %1$d requests a day, and a long song can use more than one. Natune sends the words of the song to OpenRouter, which passes them to an AI company that may keep them.</string>
     <string name="ai_setup_turn_on">Turn on translation</string>
     <string name="ai_setup_checking">Checking that it works…</string>
     <string name="ai_setup_use_openrouter">Use an OpenRouter account instead</string>
     <string name="ai_setup_use_free">Use the free service without an account</string>
-    <string name="ai_setup_openrouter_intro">OpenRouter is a website that gives apps access to AI. To connect it with Metrolist:</string>
+    <string name="ai_setup_openrouter_intro">OpenRouter is a website that gives apps access to AI. To connect it with Natune:</string>
     <string name="ai_setup_openrouter_step_open">1. Open OpenRouter in your browser and sign in, or create a free account.</string>
-    <string name="ai_setup_openrouter_step_copy">2. Allow access for Metrolist. OpenRouter then shows you a code. Copy it.</string>
+    <string name="ai_setup_openrouter_step_copy">2. Allow access for Natune. OpenRouter then shows you a code. Copy it.</string>
     <string name="ai_setup_openrouter_step_paste">3. Come back here and paste the code.</string>
     <string name="ai_setup_openrouter_open">Open OpenRouter</string>
     <string name="ai_setup_openrouter_open_again">Open OpenRouter again</string>
@@ -6416,6 +6622,40 @@
     <string name="diagnostics_unavailable" translatable="false">unavailable</string>
     <string name="diagnostics_android" translatable="false">Android</string>
     <string name="linux_audio_legacy_fallback">Metrolist uses PipeWire for audio on Linux. PipeWire is unavailable, so playback is using the legacy audio output. PulseAudio users can keep listening or switch to PipeWire.</string>
+    <!-- Remote API (HTTP endpoints for scripts, with an optional MCP adapter for AI assistants) -->
+    <string name="remote_api_title">Remote API</string>
+    <string name="settings_remote_api_overview">Let scripts and AI assistants manage playlists and playback</string>
+    <string name="remote_api_enable">Enable remote API</string>
+    <string name="remote_api_summary">Lets scripts and AI assistants search songs, create and edit playlists and control playback over HTTP. Every client needs its own access token.</string>
+    <string name="remote_api_footer">The API runs while Natune is open. By default, only apps on this device can connect.</string>
+    <string name="remote_api_failed">The remote API could not start</string>
+    <!-- Translators: MCP is the Model Context Protocol; keep the abbreviation untranslated. -->
+    <string name="remote_api_mcp">MCP adapter</string>
+    <string name="remote_api_mcp_summary">Also serve the Model Context Protocol for AI assistants. It uses the same clients and permissions as the API.</string>
+    <string name="remote_api_allow_network">Allow other devices</string>
+    <string name="remote_api_allow_network_summary">Clients send access tokens in cleartext over HTTP. Anyone who can read the traffic can use the token. Only enable this on a trusted network or VPN.</string>
+    <string name="remote_api_port">Port</string>
+    <!-- Translators: %1$d and %2$d are the lowest and highest allowed port numbers. -->
+    <string name="remote_api_port_hint">%1$d to %2$d</string>
+    <string name="remote_api_address">API address</string>
+    <string name="remote_api_mcp_address">MCP address</string>
+    <string name="remote_api_token">Access token</string>
+    <string name="remote_api_clients">Clients</string>
+    <string name="remote_api_add_client">Add client</string>
+    <string name="remote_api_add_client_summary">Create an access token for a script or assistant</string>
+    <string name="remote_api_client_name_hint">Client name</string>
+    <!-- Translators: %1$s is the name of the client that was just added. -->
+    <string name="remote_api_new_token">Token for %1$s</string>
+    <!-- Translators: %1$s is the access token, shown once so it can be copied or typed on another device. -->
+    <string name="remote_api_new_token_summary">%1$s\nCopy it now. It is not shown again.</string>
+    <string name="remote_api_new_token_done">Done</string>
+    <!-- Translators: %1$s is the date and time a client last used the API. -->
+    <string name="remote_api_client_last_used">Last used %1$s</string>
+    <string name="remote_api_client_never_used">Never used</string>
+    <string name="remote_api_local_network_denied">Other devices cannot reach Natune without the local network permission. Allow it in the system settings to turn this on.</string>
+    <string name="remote_api_revoke">Revoke</string>
+    <!-- Translators: %1$s is the name of a client. -->
+    <string name="remote_api_revoke_message">%1$s is disconnected and can no longer connect. This cannot be undone.</string>
     <string name="mochy_module_configuration">Configuration</string>
     <string name="mochy_module_diagnostics">Diagnostics</string>
     <string name="mochy_module_feature_audio">Audio</string>

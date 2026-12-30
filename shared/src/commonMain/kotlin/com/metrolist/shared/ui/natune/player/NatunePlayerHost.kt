@@ -248,7 +248,7 @@ fun NatunePlayerHost(
                         enterAod = { showAod = true },
                         navigateToArtist = onNavigateToArtist,
                         navigateToAlbum = onNavigateToAlbum,
-                        playQueueEntry = viewModel::playQueueEntry,
+                        playQueueEntry = { viewModel.playQueueEntry(it) },
                         removeQueueEntry = { viewModel.removeQueueEntry(it) },
                         moveQueueEntry = { from, to -> viewModel.moveQueueEntry(from, to) },
                         addToPlaylist = onAddToPlaylist,

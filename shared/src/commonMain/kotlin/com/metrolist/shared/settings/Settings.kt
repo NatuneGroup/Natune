@@ -51,6 +51,13 @@ import com.metrolist.shared.constants.AppleMusicArtistCacheJsonKey
 import com.metrolist.shared.constants.AppleMusicArtistImagesKey
 import com.metrolist.shared.constants.AppleMusicArtistVideoResolutionKey
 import com.metrolist.shared.constants.AppleMusicArtistVideosKey
+import com.metrolist.shared.constants.ArtistFilter
+import com.metrolist.shared.constants.ArtistFilterKey
+import com.metrolist.shared.constants.ArtistNameAliasesJsonKey
+import com.metrolist.shared.constants.AudioBoostDbKey
+import com.metrolist.shared.constants.AudioOffloadFailedBuildKey
+import com.metrolist.shared.constants.AudioOutputDeviceKey
+import com.metrolist.shared.constants.AudioOutputDeviceNameKey
 import com.metrolist.shared.constants.AppleMusicAudioQualityKey
 import com.metrolist.shared.constants.AppleMusicDevTokenKey
 import com.metrolist.shared.constants.AppleMusicMediaUserTokenKey
@@ -62,8 +69,6 @@ import com.metrolist.shared.constants.ArchivePoolCustomReadKeyKey
 import com.metrolist.shared.constants.ArchivePoolEnabledKey
 import com.metrolist.shared.constants.ArchivePoolLastAttemptMsKey
 import com.metrolist.shared.constants.ArchivePoolLastSuccessMsKey
-import com.metrolist.shared.constants.ArtistNameAliasesJsonKey
-import com.metrolist.shared.constants.AudioBoostDbKey
 import com.metrolist.shared.constants.AudioProcessingEnabledKey
 import com.metrolist.shared.constants.AudioSourceOrderKey
 import com.metrolist.shared.constants.AudioTrackPlaybackParamsKey
@@ -73,6 +78,7 @@ import com.metrolist.shared.constants.AutoBackupLastSuccessEpochKey
 import com.metrolist.shared.constants.AutoDownloadPlaylistAdditionsKey
 import com.metrolist.shared.constants.AutoInstallUpdatesKey
 import com.metrolist.shared.constants.AutoPureBlackKey
+import com.metrolist.shared.constants.AutomixMobileDataKey
 import com.metrolist.shared.constants.AutomixEnabledKey
 import com.metrolist.shared.constants.AutomixPerformanceModeKey
 import com.metrolist.shared.constants.BlockAiSlopArtistsKey
@@ -122,6 +128,7 @@ import com.metrolist.shared.constants.DevtoolsShowDiscordDebugKey
 import com.metrolist.shared.constants.DevtoolsShowNerdStatsKey
 import com.metrolist.shared.constants.DevtoolsUnlockedKey
 import com.metrolist.shared.constants.DisableAnimatedArtworkOnMobileDataKey
+import com.metrolist.shared.constants.DisableBlurKey
 import com.metrolist.shared.constants.DisableAnimationsKey
 import com.metrolist.shared.constants.DiscordAlbumTemplateKey
 import com.metrolist.shared.constants.DiscordPendingAuthSessionKey
@@ -225,6 +232,10 @@ import com.metrolist.shared.constants.MatugenThemeKey
 import com.metrolist.shared.constants.MetroEasterEggUnlockedKey
 import com.metrolist.shared.constants.MiniPlayerContentBlurKey
 import com.metrolist.shared.constants.MinimumSongDurationSecondsKey
+import com.metrolist.shared.constants.MinimumTextScaleKey
+import com.metrolist.shared.constants.MixedPlaylistsJsonKey
+import com.metrolist.shared.constants.ModernMiniPlayerButtonsKey
+import com.metrolist.shared.constants.MonochromePlayerControlsKey
 import com.metrolist.shared.constants.ModulesEnabledKey
 import com.metrolist.shared.constants.MonochromeApiBasesKey
 import com.metrolist.shared.constants.MonochromeEnabledKey
@@ -235,6 +246,7 @@ import com.metrolist.shared.constants.MusicMembershipKey
 import com.metrolist.shared.constants.MusicVideoCacheJsonKey
 import com.metrolist.shared.constants.MusicVideoPlaybackEnabledKey
 import com.metrolist.shared.constants.MusicVideoQualityKey
+import com.metrolist.shared.constants.OfflineModeKey
 import com.metrolist.shared.constants.NatuneAppFontKey
 import com.metrolist.shared.constants.NatuneAppleMusicAnimatedArtworkKey
 import com.metrolist.shared.constants.NatuneAppleMusicBackdropWanderKey
@@ -363,6 +375,7 @@ import com.metrolist.shared.constants.RemoteApiPortKey
 import com.metrolist.shared.constants.ReplaceSystemPreviousWithLikeKey
 import com.metrolist.shared.constants.ResumeOnBluetoothConnectKey
 import com.metrolist.shared.constants.ResumeOnOpenModeKey
+import com.metrolist.shared.constants.ScrobblingEnabledKey
 import com.metrolist.shared.constants.SaavnAudioQualityKey
 import com.metrolist.shared.constants.ScheduledBackupCustomDateEpochDayKey
 import com.metrolist.shared.constants.ScheduledBackupDirectoryNameKey
@@ -400,6 +413,10 @@ import com.metrolist.shared.constants.SleepTimerDefaultMinutesKey
 import com.metrolist.shared.constants.SliderTrackThicknessDpKey
 import com.metrolist.shared.constants.SlimNavBarKey
 import com.metrolist.shared.constants.SongShareLinkKey
+import com.metrolist.shared.constants.SonosphereEnabledKey
+import com.metrolist.shared.constants.SonosphereTokenKey
+import com.metrolist.shared.constants.SonosphereUseNowPlayingKey
+import com.metrolist.shared.constants.SonosphereUsernameKey
 import com.metrolist.shared.constants.SongSourceOverrideKey
 import com.metrolist.shared.constants.SongSourceTrackIdKey
 import com.metrolist.shared.constants.SpeedDialArtworkRefreshTimesKey
@@ -413,6 +430,12 @@ import com.metrolist.shared.constants.SupportPromptLaunchesKey
 import com.metrolist.shared.constants.SwipeToRemoveFromQueueKey
 import com.metrolist.shared.constants.SwipeToRemoveSongKey
 import com.metrolist.shared.constants.SwipeToSongKey
+import com.metrolist.shared.constants.TealAppPasswordKey
+import com.metrolist.shared.constants.TealDidKey
+import com.metrolist.shared.constants.TealEnabledKey
+import com.metrolist.shared.constants.TealHandleKey
+import com.metrolist.shared.constants.TealPdsUrlKey
+import com.metrolist.shared.constants.TealUseNowPlayingKey
 import com.metrolist.shared.constants.SwipeUpToOpenQueueKey
 import com.metrolist.shared.constants.TempoPitchPresetsJsonKey
 import com.metrolist.shared.constants.TidalAccessTokenKey
@@ -443,6 +466,7 @@ import com.metrolist.shared.model.PlaylistPickerSort
 import com.metrolist.shared.model.PlaylistSongSort
 import com.metrolist.shared.model.SortDirection
 import com.metrolist.shared.playback.SleepTimerDefaults
+import com.metrolist.shared.remoteapi.DEFAULT_REMOTE_API_PORT
 import com.metrolist.shared.playback.automix.AutomixPerformanceMode
 import com.metrolist.shared.update.ReleaseVersion
 import com.metrolist.shared.widget.WidgetKind
@@ -1939,11 +1963,13 @@ class Settings(
         validatePortableSettings(backup)
         val normalized =
             backup.copy(entries = backup.entries.map { it.copy(value = normalizeLegacyStringSetting(it.key, it.value)) })
+        val supportedKeys = normalized.entries.filter(::isSupported).mapTo(mutableSetOf(), PortableSetting::key)
+        val replacedKeys = miniPlayerButtonKeysReplacedBy(supportedKeys)
         if (backup.includesAccountData) {
-            importSettings(normalized, backupExcludedKeys, backupCredentialKeys + ArtistNameAliasesJsonKey)
+            importSettings(normalized, backupExcludedKeys, backupCredentialKeys + ArtistNameAliasesJsonKey + replacedKeys)
         } else {
             // A Natune settings-only export leaves the signed-in account and any uncopied settings alone.
-            importSettings(normalized, nonPortableKeys, emptySet())
+            importSettings(normalized, nonPortableKeys, replacedKeys)
         }
     }
 
@@ -1964,13 +1990,9 @@ class Settings(
         excludedKeys: Set<String>,
         removedKeys: Set<String>,
     ) {
-        val entries =
-            backup.entries
-                .filterNot {
-                    it.key in excludedKeys || it.key in retiredPortableSettingTypes
-                }.associateBy { it.key }
-                .toMutableMap()
-        val oldLyricsMode = backup.entries.firstOrNull { it.key == LegacyNatuneLyricsModeKey }
+        val supported = backup.entries.filter(::isSupported).associateBy { it.key }
+        val entries = supported.filterKeys { it !in excludedKeys && it !in convertedPortableSettingTypes }.toMutableMap()
+        val oldLyricsMode = supported[LegacyNatuneLyricsModeKey]
         legacyNatuneLyricsChoices(oldLyricsMode?.value).forEach { (key, value) ->
             if (key !in entries) entries[key] = PortableSetting(key, SettingType.INT, value.toString())
         }

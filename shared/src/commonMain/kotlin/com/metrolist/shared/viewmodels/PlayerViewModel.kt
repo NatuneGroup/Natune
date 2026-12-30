@@ -401,8 +401,8 @@ class PlayerViewModel(
         val artworkVisible = platform.artworkVisible.stateIn(viewModelScope, SharingStarted.Eagerly, false)
         viewModelScope.launch {
             combine(
-                uiState.map { it.currentSong?.id to it.currentSong?.thumbnail }.distinctUntilChanged(),
-                snapshotFlow { Settings.shared.playerBackgroundStyle },
+                playerConnection.currentSong.map { it?.id to it?.previewThumbnailUrl }.distinctUntilChanged(),
+                snapshotFlow { Settings.shared.displayedPlayerBackgroundStyle },
             ) { (id, thumbnail), style ->
                 id to
                     thumbnail.takeIf {
@@ -1148,7 +1148,7 @@ class PlayerViewModel(
             gradientColorsCache[thumbnailUrl] = colors
             while (gradientColorsCache.size > 32) gradientColorsCache.remove(gradientColorsCache.keys.first())
         }
-        if (uiState.value.currentSong?.let { it.id == songId && it.thumbnail == thumbnailUrl } != true) return
+        if (playerConnection.currentSong.value?.let { it.id == songId && it.previewThumbnailUrl == thumbnailUrl } != true) return
         _uiState.value =
             _uiState.value.copy(
                 dominantColor = colors?.dominant ?: DefaultThemeColor,

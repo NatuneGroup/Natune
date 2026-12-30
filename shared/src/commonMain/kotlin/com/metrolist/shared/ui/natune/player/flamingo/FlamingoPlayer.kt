@@ -918,9 +918,7 @@ private fun FlamingoLandscape(
                     cornerRadius = 16.dp,
                     fillContainer = true,
                     showControls = false,
-                    useSurfaceView = false,
                     onFullscreenClick = null,
-                    onPiPClick = null,
                 )
             } else {
                 val available = (maxWidth - 96.dp).coerceAtLeast(0.dp)
@@ -1049,9 +1047,7 @@ private fun ColumnScope.FlamingoAlbum(
                 cornerRadius = 16.dp,
                 fillContainer = true,
                 showControls = false,
-                useSurfaceView = false,
                 onFullscreenClick = null,
-                onPiPClick = null,
             )
         }
         return

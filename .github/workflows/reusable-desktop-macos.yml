@@ -8,11 +8,6 @@ on:
         required: false
         default: '["arm64", "x64"]'
         type: string
-      flex-scheduling:
-        description: Queue nightly builds on spare Blacksmith capacity
-        required: false
-        default: false
-        type: boolean
       app-version:
         description: Override the shared app version with nightly commit metadata
         required: false
@@ -64,10 +59,6 @@ on:
         required: true
       LASTFM_SECRET:
         required: true
-      LYPRIO_BASE_URL:
-        required: false
-      LYPRIO_HMAC_KEY:
-        required: false
       SOURCE_PROVIDER_KEY:
         required: false
       SOURCE_PROVIDER_URL:
@@ -76,7 +67,7 @@ on:
 jobs:
   package:
     name: ${{ matrix.arch }}
-    runs-on: ${{ matrix.arch == 'x64' && inputs.x64-use-intel-runner && 'macos-15-intel' || format('blacksmith-6vcpu-macos-15{0}', inputs.flex-scheduling && ';scheduling=flex' || '') }}
+    runs-on: ${{ matrix.arch == 'x64' && inputs.x64-use-intel-runner && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 35
     strategy:
       fail-fast: false
@@ -147,8 +138,7 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-          LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
-          LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           SOURCE_PROVIDER_KEY: ${{ secrets.SOURCE_PROVIDER_KEY }}
           SOURCE_PROVIDER_URL: ${{ secrets.SOURCE_PROVIDER_URL || vars.SOURCE_PROVIDER_URL }}
         run: |

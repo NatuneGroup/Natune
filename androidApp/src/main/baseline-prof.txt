@@ -2494,18 +2494,7 @@ HSPLcom/metrolist/shared/api/lyrics/LrcLibLyricsProvider$searchCandidates$$inlin
 HSPLcom/metrolist/shared/api/lyrics/LrcLibLyricsProvider$searchCandidates$$inlined$thenByDescending$4;->compare(Ljava/lang/Object;Ljava/lang/Object;)I
 HSPLcom/metrolist/shared/api/lyrics/LrcLibLyricsProviderKt$lyricsfileToMlx$$inlined$sortedBy$1;->compare(Ljava/lang/Object;Ljava/lang/Object;)I
 SPLcom/metrolist/shared/api/lyrics/LrcredLyricsProvider;-><init>(Lio/ktor/client/HttpClient;)V
-SPLcom/metrolist/shared/api/lyrics/LyprioEndpoint;-><init>(Ljava/lang/String;[B)V
-SPLcom/metrolist/shared/api/lyrics/LyprioLyricsProvider;-><init>(Lio/ktor/client/HttpClient;Ljava/lang/String;[BLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-HSPLcom/metrolist/shared/api/lyrics/LyprioLyricsProvider$1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
-HSPLcom/metrolist/shared/api/lyrics/LyprioLyricsProvider$Companion$createOrNull$2;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;
-HSPLcom/metrolist/shared/api/lyrics/LyprioLyricsProvider$getLyrics$2;->create(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Lkotlin/coroutines/Continuation;
-HSPLcom/metrolist/shared/api/lyrics/LyprioLyricsProvider$getLyrics$2;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-HSPLcom/metrolist/shared/api/lyrics/LyprioLyricsProvider$requestLyrics$2;->create(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Lkotlin/coroutines/Continuation;
-SPLcom/metrolist/shared/api/lyrics/LyprioLyricsProvider$requestV2$accumulated$$inlined$sortedByDescending$1;->compare(Ljava/lang/Object;Ljava/lang/Object;)I
-SPLcom/metrolist/shared/api/lyrics/LyprioLyricsProvider$toMlxResults$$inlined$sortedByDescending$1;-><init>(Lcom/metrolist/shared/api/lyrics/LyprioLyricsProvider;)V
-SPLcom/metrolist/shared/api/lyrics/LyprioLyricsProvider$toMlxResults$$inlined$sortedByDescending$1;->compare(Ljava/lang/Object;Ljava/lang/Object;)I
 SPLcom/metrolist/shared/api/lyrics/LyricsClient;-><clinit>()V
-SPLcom/metrolist/shared/api/lyrics/LyricsClient;-><init>(Lio/ktor/client/HttpClient;Lcom/metrolist/shared/api/lyrics/YouTubeLyricsApi;Lcom/metrolist/shared/api/lyrics/LyprioLyricsProvider;)V
 HSPLcom/metrolist/shared/api/lyrics/LyricsClient$fetchLyrics$5;->create(Lkotlin/coroutines/Continuation;)Lkotlin/coroutines/Continuation;
 HSPLcom/metrolist/shared/api/lyrics/LyricsClient$fetchLyrics$5;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
 HSPLcom/metrolist/shared/api/lyrics/LyricsClient$fetchLyrics$5;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;
@@ -10932,8 +10921,6 @@ Lcom/metrolist/shared/api/lyrics/BetterLyricsProviderKt$parseLrcToMlx$Entry;
 Lcom/metrolist/shared/api/lyrics/KuGouLyricsProvider;
 Lcom/metrolist/shared/api/lyrics/KuGouLyricsProviderKt;
 Lcom/metrolist/shared/api/lyrics/LrcLibLyricsProvider;
-Lcom/metrolist/shared/api/lyrics/LyprioEndpoint;
-Lcom/metrolist/shared/api/lyrics/LyprioLyricsProvider;
 Lcom/metrolist/shared/api/lyrics/LyricsClient;
 Lcom/metrolist/shared/api/lyrics/LyricsFetcher;
 Lcom/metrolist/shared/api/lyrics/LyricsTranslationClient;

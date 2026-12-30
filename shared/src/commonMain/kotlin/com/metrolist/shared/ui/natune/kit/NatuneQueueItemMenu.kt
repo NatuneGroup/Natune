@@ -29,7 +29,6 @@ fun NatuneQueueItemMenu(
     val item = scope.queueItems.getOrNull(index)
     platform.QueueMenu(
         song = song,
-        durationText = item?.duration?.takeIf { it > 0L }?.let(::makeTimeString),
         isLiked = item?.isLiked == true,
         onDismiss = onDismiss,
         onRemoveFromQueue = if (index != scope.currentQueueIndex) ({ viewModel.removeQueueEntry(entryKey) }) else null,

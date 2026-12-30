@@ -116,6 +116,7 @@ import com.metrolist.shared.api.artwork.AnimatedArtworkService
 import com.metrolist.shared.auth.YouTubeSessionState
 import com.metrolist.shared.constants.ModernMiniPlayerBottomSpacing
 import com.metrolist.shared.constants.ModernMiniPlayerHorizontalPadding
+import com.metrolist.shared.constants.classicMiniPlayerHeight
 import com.metrolist.shared.constants.modernMiniPlayerHeight
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.isHistoryPlaylistId
@@ -928,8 +929,8 @@ fun MobileApp(
     val miniPlayerHeight =
         when (Settings.shared.miniPlayerType) {
             MiniPlayerType.MODERN, MiniPlayerType.NATUNE -> modernMiniPlayerHeight(LocalDensity.current)
-            MiniPlayerType.EXPRESSIVE -> ExpressiveMiniPlayerHeight
-            else -> MiniPlayerHeight
+            MiniPlayerType.EXPRESSIVE -> expressiveMiniPlayerHeight()
+            else -> classicMiniPlayerHeight()
         }
     var playerSheetSettled by remember { mutableStateOf(false) }
     val playbackState = playerState
@@ -1155,11 +1156,10 @@ fun MobileApp(
                         } else if (playbackState.currentSong == null || currentRoute == MobileRoute.Wrapped) {
                             Spacer(Modifier.fillMaxWidth().height(floatingContentInset))
                         } else {
-                            val isModernMiniPlayer =
-                                Settings.shared.miniPlayerType.let {
-                                    it == MiniPlayerType.MODERN ||
-                                        it == MiniPlayerType.NATUNE
-                                }
+                            val isFloatingMiniPlayer =
+                                Settings.shared.miniPlayerType == MiniPlayerType.MODERN ||
+                                    Settings.shared.miniPlayerType == MiniPlayerType.NATUNE ||
+                                    Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE
                             Box(
                                 Modifier
                                     .fillMaxWidth()
@@ -1185,7 +1185,7 @@ fun MobileApp(
                     val playerContentPadding =
                         if (natuneBottomBar != null) {
                             padding.calculateBottomPadding()
-                        } else if (Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE && playbackState.currentSong != null) {
+                        } else if (contentBehindPlayer && playbackState.currentSong != null) {
                             minOf(miniPlayerHeight + floatingContentInset, padding.calculateBottomPadding())
                         } else {
                             minOf(floatingContentInset, padding.calculateBottomPadding())
@@ -2432,8 +2432,7 @@ fun MobileApp(
                                 val miniPlayerActive = !sheetState.isExpanded && lifecycleState == Lifecycle.State.RESUMED
                                 val positionMs = playerSession.currentPosition.collectWhilePlayerActive(miniPlayerActive)
                                 val song = playbackState.currentSong
-                                val revision by SongMetadataState.revision.collectAsState()
-                                val presentation = remember(song, revision) { SongMetadataState.apply(song) }
+                                val displayedSong = SongMetadataState.displayed(song)
                                 val isLiked = SongLikeState.isLikedAsState(song.id)
                                 val artist = displayedSong.artists.firstOrNull { !it.id.isNullOrBlank() }
                                 val artistId = artist?.id
@@ -2444,7 +2443,7 @@ fun MobileApp(
                                     MiniPlayer(
                                         modifier = Modifier.absolutePadding(left = collapsedLeft, right = collapsedRight),
                                         isActive = miniPlayerActive,
-                                        song = presentation,
+                                        song = displayedSong,
                                         isPlaying = playbackState.isPlaying,
                                         isLoading = playbackState.isLoading,
                                         positionMs = { positionMs.value },
@@ -2489,6 +2488,15 @@ fun MobileApp(
                                 bottomSheetState = sheetState,
                                 useTwoPanesOnLargePortrait = true,
                                 onClose = { setPlayerVisible(false) },
+                                onOpenLyricsSettings = { page ->
+                                    lyricsSettingsOpenId += 1
+                                    open(
+                                        MobileRoute.Settings(
+                                            initialPage = page,
+                                            launchId = lyricsSettingsOpenId,
+                                        ),
+                                    )
+                                },
                                 currentSection =
                                     when (selectedTab) {
                                         MobileRoute.Home -> NatuneSection.HOME

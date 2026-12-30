@@ -27,6 +27,7 @@ Read these when working on the corresponding feature. They are not prerequisites
 | Device pairing and remote playback | [Device Connect](device-connect.md) |
 | Script and AI assistant access, JSON endpoints and the MCP adapter | [Remote API](remote-api.md) |
 | Shared rooms, codecs and invitation links | [Listen Together](listen-together.md) |
+| Lyrics translation models and their monthly update | [AI translation models](ai-translation-models.md) |
 | Android Discord OAuth and rich presence | [Discord Rich Presence](discord-social-sdk.md) |
 | Playback failures and automatic error skipping | [Playback errors](playback.md) |
 | Mix beat model and its file format | [Mix model](mix-model.md) |

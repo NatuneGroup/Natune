@@ -28,6 +28,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.playback.AudioOutputDevice
+import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.tv.tvFocusHighlight
+import com.metrolist.shared.utils.isCrashReportingAvailable
 import org.jetbrains.compose.resources.DrawableResource
 
 enum class SettingsPlatform {
@@ -41,6 +45,13 @@ internal val SettingsPreviewMaxHeight = 300.dp
 enum class SettingsPageId {
     APPEARANCE,
     APPEARANCE_NAVIGATION,
+    ACCESSIBILITY,
+    WIDGETS,
+    WIDGET_MUSIC,
+    WIDGET_MINI_PLAYER,
+    WIDGET_EXPRESSIVE,
+    WIDGET_TURNTABLE,
+    WIDGET_PLAYLISTS,
     NATUNE_LIQUID_GLASS,
     NATUNE_HOME_DESIGN,
     NATUNE_NAVIGATION_BAR,
@@ -77,6 +88,7 @@ enum class SettingsPageId {
     PLAYBACK_BENCHMARK,
     SUPPORTED_LINKS,
     DISCORD,
+    SCROBBLING,
     LAST_FM,
     LISTEN_BRAINZ,
     INTEGRATION_TIDAL,
@@ -431,6 +443,7 @@ class SettingsGroupRegistryBuilder internal constructor(
         enabled: Boolean = true,
         secret: Boolean = false,
         multiline: Boolean = false,
+        textError: ((String) -> String?)? = null,
         icon: DrawableResource? = null,
         onValueChange: (String) -> Unit,
     ) {

@@ -22,7 +22,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
 import java.io.File
 import java.io.OutputStream
-import java.net.URI
 import java.util.Base64
 import java.util.Locale
 import java.util.Properties
@@ -806,26 +805,6 @@ val generateBuildConfig =
                 .environmentVariable("CONFIGURATION")
                 .orNull
                 ?.let { !it.equals("Release", ignoreCase = true) }
-        val debugValue: Boolean = metrolistDebugProp ?: xcodeDebug ?: !isReleaseTask
-        val lyprioBaseUrl =
-            providers
-                .gradleProperty("LYPRIO_BASE_URL")
-                .filter { it.isNotEmpty() }
-                .orElse(providers.environmentVariable("LYPRIO_BASE_URL").filter { it.isNotEmpty() })
-                .orElse(providers.provider { localProperties.getProperty("LYPRIO_BASE_URL").orEmpty() }.filter { it.isNotEmpty() })
-                .orElse(providers.provider { "" })
-                .get()
-                .trim()
-        val lyprioHmacKey =
-            providers
-                .gradleProperty("LYPRIO_HMAC_KEY")
-                .filter { it.isNotEmpty() }
-                .orElse(providers.environmentVariable("LYPRIO_HMAC_KEY").filter { it.isNotEmpty() })
-                .orElse(providers.provider { localProperties.getProperty("LYPRIO_HMAC_KEY").orEmpty() }.filter { it.isNotEmpty() })
-                .orElse(providers.provider { "" })
-                .get()
-                .trim()
-
         fun configuredValue(name: String): String =
             providers
                 .gradleProperty(name)
@@ -838,35 +817,7 @@ val generateBuildConfig =
         val sourceProviderUrl = configuredValue("SOURCE_PROVIDER_URL").ifBlank { configuredValue("ARCHIVEPOOL_BASE_URL") }
         val sourceProviderKey = configuredValue("SOURCE_PROVIDER_KEY").ifBlank { configuredValue("ARCHIVEPOOL_READ_KEY") }
         val monochromeBaseUrl = configuredValue("MONOCHROME_BASE_URL").ifBlank { "https://monochrome.st" }
-        require(lyprioBaseUrl.isBlank() == lyprioHmacKey.isBlank()) {
-            "LYPRIO_BASE_URL and LYPRIO_HMAC_KEY must be configured together"
-        }
-        if (lyprioBaseUrl.isNotBlank()) {
-            val uri = URI(lyprioBaseUrl)
-            require(
-                !uri.host.isNullOrBlank() &&
-                    uri.rawUserInfo == null &&
-                    uri.rawQuery == null &&
-                    uri.rawFragment == null &&
-                    (
-                        (uri.scheme == "https" && (uri.port == -1 || uri.port == 443)) ||
-                            (debugValue && uri.scheme == "http")
-                    ),
-            ) { "LYPRIO_BASE_URL must use HTTPS on port 443; HTTP is allowed only in debug builds" }
-            require(Base64.getDecoder().decode(lyprioHmacKey).size == 32) {
-                "LYPRIO_HMAC_KEY must be a base64-encoded 32-byte key"
-            }
-        }
-        inputs.property("lastFmKey", lastFmKey)
-        inputs.property("lastFmSecret", lastFmSecret)
-        // shortcut: BuildConfig is per invocation, so an Izzy build leaves Lyprio out of every APK it assembles; build Izzy alone.
-        inputs.property("lyprioBaseUrl", if (isIzzyTask) "" else lyprioBaseUrl)
-        inputs.property("lyprioHmacKey", if (isIzzyTask) "" else lyprioHmacKey)
-        // Izzy builds carry no operator-hosted credentials. Build Izzy separately from the main channel.
-        inputs.property("sourceProviderUrl", if (isIzzyTask) "" else sourceProviderUrl)
-        inputs.property("sourceProviderKey", if (isIzzyTask) "" else sourceProviderKey)
-        inputs.property("monochromeBaseUrl", monochromeBaseUrl)
-        val sourceRevision =
+        val sentryDsn =
             providers
                 .gradleProperty("SENTRY_DSN")
                 .filter { it.isNotBlank() }
@@ -880,9 +831,10 @@ val generateBuildConfig =
         }
         inputs.property("lastFmKey", buildsFoss.map { if (it) committedLastFmKey else lastFmKey })
         inputs.property("lastFmSecret", buildsFoss.map { if (it) committedLastFmSecret else lastFmSecret })
-        inputs.property("lyprioBaseUrl", buildsFoss.map { if (it) "" else lyprioBaseUrl })
-        inputs.property("lyprioHmacKey", buildsFoss.map { if (it) "" else lyprioHmacKey })
         inputs.property("sentryDsn", buildsFoss.map { if (it) "" else sentryDsn })
+        inputs.property("sourceProviderUrl", buildsFoss.map { if (it) "" else sourceProviderUrl })
+        inputs.property("sourceProviderKey", buildsFoss.map { if (it) "" else sourceProviderKey })
+        inputs.property("monochromeBaseUrl", buildsFoss.map { if (it) "https://monochrome.st" else monochromeBaseUrl })
         inputs.property("appVersion", appVersion)
         inputs.property("bundledLanguageTags", bundledLanguageTags.joinToString(","))
 
@@ -914,11 +866,10 @@ val generateBuildConfig =
                 object BuildConfig {
                     const val LASTFM_API_KEY = "${inputs.properties["lastFmKey"]}"
                     const val LASTFM_SECRET = "${inputs.properties["lastFmSecret"]}"
-                    const val LYPRIO_BASE_URL = "${inputs.properties["lyprioBaseUrl"]}"
-                    const val LYPRIO_HMAC_KEY = "${inputs.properties["lyprioHmacKey"]}"
+                    const val SENTRY_DSN = "${inputs.properties["sentryDsn"]}"
                     const val SOURCE_PROVIDER_URL = "${sourceProviderLiteral("sourceProviderUrl")}"
                     const val SOURCE_PROVIDER_KEY = "${sourceProviderLiteral("sourceProviderKey")}"
-                    const val MONOCHROME_BASE_URL = "${inputs.properties["monochromeBaseUrl"]}"
+                    const val MONOCHROME_BASE_URL = "${sourceProviderLiteral("monochromeBaseUrl")}"
                     const val APP_VERSION = "${inputs.properties["appVersion"]}"
                     const val BUNDLED_LANGUAGE_TAGS = "${inputs.properties["bundledLanguageTags"]}"
                     const val DEBUG = ${inputs.properties["debug"]}

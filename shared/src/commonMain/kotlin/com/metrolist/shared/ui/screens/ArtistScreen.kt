@@ -113,7 +113,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -174,6 +173,7 @@ import com.metrolist.shared.ui.components.FittingText
 import com.metrolist.shared.ui.components.ItemStatusBadges
 import com.metrolist.shared.ui.components.LikedBadge
 import com.metrolist.shared.ui.components.ListItemTitle
+import com.metrolist.shared.ui.components.LocalDownloadedSongIds
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.SectionTitle
 import com.metrolist.shared.ui.components.SongListItem
@@ -1201,6 +1201,36 @@ private fun ArtistHeader(
                         horizontalPadding = 20.dp,
                         enabled = actionsEnabled && onUnblockClick != null,
                     )
+                } else if (useCompactControls && actionsEnabled) {
+                    Box(contentAlignment = Alignment.Center) {
+                        NatuneMediaDetailPrimaryActions(
+                            isAdded = isSubscribed,
+                            contentColor = heroTextColor,
+                            contrastingColor = MaterialTheme.colorScheme.surface,
+                            addDescription = stringResource(Res.string.subscribe),
+                            removeDescription = stringResource(Res.string.subscribed),
+                            onShuffle = onShuffleClick,
+                            onPlay = onPlayAllClick,
+                            onToggleAdd = onSubscribeClick.takeIf { showSubscribe },
+                            additionalActions = { color ->
+                                NatuneMediaDetailIconAction(
+                                    Res.drawable.natune_radio,
+                                    stringResource(Res.string.radio),
+                                    color,
+                                    onMixClick,
+                                )
+                                if (showInlineMenu && onMenuClick != null) {
+                                    NatuneMediaDetailIconAction(
+                                        Res.drawable.natune_more_vert,
+                                        stringResource(Res.string.more_options),
+                                        color,
+                                        onMenuClick,
+                                    )
+                                }
+                            },
+                        )
+                        SubscribeConfetti(subscribeSuccessCount, Modifier.matchParentSize())
+                    }
                 } else {
                     val pillPadding = if (useCompactControls) PaddingValues(horizontal = 12.dp) else ButtonDefaults.ContentPadding
                     val leadingToggleShapes = ButtonGroupDefaults.connectedLeadingButtonShapes().morphSafe()
@@ -1416,7 +1446,7 @@ private fun ArtistHeader(
                     }
                 }
 
-                if (showInlineMenu && onMenuClick != null) {
+                if (showInlineMenu && onMenuClick != null && (!useCompactControls || !actionsEnabled || isBlocked)) {
                     FilledTonalIconButton(
                         onClick = onMenuClick,
                         enabled = isHeroVisible,
@@ -1594,110 +1624,6 @@ private fun Modifier.bannerEdgeMask(): Modifier =
             }
         }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun ArtistHeaderDetails(
-    artist: ArtistItem,
-    isPlaceholder: Boolean,
-    isWide: Boolean,
-    isMedium: Boolean,
-    actionSize: ArtistActionSize,
-    isSubscribed: Boolean,
-    subscribeSuccessCount: Int,
-    showSubscribe: Boolean,
-    onPlayAllClick: () -> Unit,
-    onShuffleClick: () -> Unit,
-    onMixClick: () -> Unit,
-    onSubscribeClick: () -> Unit,
-    onUnblockClick: () -> Unit,
-    onMenuClick: (() -> Unit)?,
-    onTitleBottom: (Float) -> Unit,
-    modifier: Modifier,
-) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        val titleStyle = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        val titleModifier = Modifier.onGloballyPositioned { onTitleBottom(it.boundsInWindow().bottom) }
-        if (isPlaceholder && artist.title.isBlank()) {
-            ArtistPlaceholderText(titleStyle, titleModifier.loadingShimmer(), 0.6f)
-        } else {
-            Text(
-                text = artist.displayTitle,
-                modifier = titleModifier.fillMaxWidth().then(if (isPlaceholder) Modifier.clearAndSetSemantics {} else Modifier),
-                style = titleStyle,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-        if (isPlaceholder) {
-            Column(Modifier.loadingShimmer().clearAndSetSemantics {}) {
-                ArtistPlaceholderText(MaterialTheme.typography.bodyLarge, fraction = 0.4f)
-                ArtistPlaceholderText(MaterialTheme.typography.bodyLarge, fraction = 0.55f)
-            }
-        } else {
-            parseAudienceCount(artist.subscribers)?.let { count ->
-                Text(
-                    count.withLabel { stringResource(Res.string.artist_subscriber_count, it) },
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                )
-            }
-            val monthlyAudience =
-                artist.monthlyListeners
-                    ?.let { monthlyAudienceText(it, stringResource(Res.string.monthly_audience_short)) }
-            if (monthlyAudience != null) {
-                Text(
-                    monthlyAudience,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                )
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-        if (!isPlaceholder && !artist.isBlocked) {
-            val radioLabel = stringResource(Res.string.radio)
-            val moreLabel = stringResource(Res.string.more_options)
-            NatuneMediaDetailPrimaryActions(
-                isAdded = isSubscribed,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                contrastingColor = MaterialTheme.colorScheme.surface,
-                addDescription = stringResource(Res.string.subscribe),
-                removeDescription = stringResource(Res.string.subscribed),
-                onShuffle = onShuffleClick,
-                onPlay = onPlayAllClick,
-                onToggleAdd = onSubscribeClick.takeIf { showSubscribe },
-                additionalActions = { color ->
-                    NatuneMediaDetailIconAction(Res.drawable.natune_radio, radioLabel, color, onMixClick)
-                    onMenuClick?.let { NatuneMediaDetailIconAction(Res.drawable.natune_more_vert, moreLabel, color, it) }
-                },
-            )
-        } else {
-            ArtistActionRow(
-                isPlaceholder = isPlaceholder,
-                size = actionSize,
-                artist = artist,
-                isSubscribed = isSubscribed,
-                subscribeSuccessCount = subscribeSuccessCount,
-                showSubscribe = showSubscribe,
-                unblockPadding = if (isWide) 20.dp else 14.dp,
-                onPlayAllClick = onPlayAllClick,
-                onShuffleClick = onShuffleClick,
-                onMixClick = onMixClick,
-                onSubscribeClick = onSubscribeClick,
-                onUnblockClick = onUnblockClick,
-                onMenuClick = onMenuClick,
-            )
-        }
-    }
-}
-
-private enum class ArtistActionSize { Compact, Medium, Expanded }
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
 private fun ArtistPillLabel(
     icon: ImageVector,
@@ -2445,7 +2371,7 @@ private fun ArtistSongListItem(
         Box(
             Modifier
                 .squareArtworkSlot(40.dp, if (isCurrent) 1f else song.previewAspectRatio)
-                .graphicsLayer { rotationZ = artworkRotation.value }
+                .turn { artworkRotation.value }
                 .clip(artworkShape),
             contentAlignment = Alignment.Center,
         ) {

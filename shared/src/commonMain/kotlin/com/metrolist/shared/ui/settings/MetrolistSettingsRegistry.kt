@@ -339,6 +339,8 @@ fun rememberMetrolistSettingsRegistry(
     builder.rootGroup(
         stringResource(Res.string.settings_section_player_content),
         SettingsPageId.APPEARANCE,
+        SettingsPageId.ACCESSIBILITY,
+        *listOfNotNull(SettingsPageId.WIDGETS.takeIf { host.widgetPreviews != null }).toTypedArray(),
         SettingsPageId.PLAYER,
         SettingsPageId.NATUNE_SOURCES,
         SettingsPageId.CONTENT,

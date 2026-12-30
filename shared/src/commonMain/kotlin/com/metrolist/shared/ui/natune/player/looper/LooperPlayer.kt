@@ -203,9 +203,7 @@ fun LooperPlayerContent(
                             cornerRadius = 12.dp,
                             fillContainer = true,
                             showControls = false,
-                            useSurfaceView = false,
                             onFullscreenClick = null,
-                            onPiPClick = null,
                         )
                     } else {
                         LooperArtwork(

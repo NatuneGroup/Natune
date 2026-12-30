@@ -176,6 +176,8 @@ import com.metrolist.shared.ui.theme.spatialMotion
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -191,6 +193,7 @@ private val WideMiniPlayerPreviewWidth = 840.dp
 @Composable
 fun MiniPlayer(
     useDesktopLayout: Boolean,
+    isVisible: Boolean,
     modifier: Modifier = Modifier,
     onExpand: () -> Unit = {},
     onDpadExpand: () -> Unit = onExpand,
@@ -296,7 +299,6 @@ fun MiniPlayer(
     if (currentSong == null) return
     val metadataRevision by SongMetadataState.revision.collectAsState()
     val song = remember(currentSong, metadataRevision) { SongMetadataState.apply(currentSong!!) }
-    val presentation = song
     val nextArtworkUrl by remember(crossfadeState, song.id) {
         derivedStateOf {
             val transition = crossfadeState.value ?: return@derivedStateOf null
@@ -385,21 +387,21 @@ fun MiniPlayer(
                     onSkipPrevious = { playerConnection.skipToPreviousTrack() },
                 ),
     ) {
-        if (isExpressiveMiniPlayer) {
-            val database: MusicDatabase = koinInject()
-            val artist = song.artists.firstOrNull { !it.id.isNullOrBlank() }
-            val artistId = artist?.id
-            val isArtistSubscribed =
-                if (miniPlayerActive && Settings.shared.showExpressiveMiniPlayerSubscribeButton) {
-                    rememberArtistSubscription(database, artistId)
-                } else {
-                    false
-                }
-            val subscribedMessage = stringResource(Res.string.subscribed_to_artist, artist?.displayName.orEmpty())
-            val subscriptionError = stringResource(Res.string.error_occurred)
-            val addToPlaylist = LocalPlaylistAdder.current
-            ExpressiveMiniPlayer(
-                song = presentation,
+        val database: MusicDatabase = koinInject()
+        val artist = song.artists.firstOrNull { !it.id.isNullOrBlank() }
+        val artistId = artist?.id
+        val buttonLayout = if (useDesktopLayout) MiniPlayerLayout.WIDE else Settings.shared.miniPlayerType.layout
+        val isArtistSubscribed =
+            if (miniPlayerActive && MiniPlayerButton.SUBSCRIBE in Settings.shared.miniPlayerButtons(buttonLayout)) {
+                rememberArtistSubscription(database, artistId)
+            } else {
+                false
+            }
+        val subscribedMessage = stringResource(Res.string.subscribed_to_artist, artist?.displayName.orEmpty())
+        val subscriptionError = stringResource(Res.string.error_occurred)
+        val addToPlaylist = LocalPlaylistAdder.current
+        val controls =
+            MiniPlayerControls(
                 isPlaying = isPlaying,
                 isLoading = isPlaybackLoading && miniPlayerActive,
                 canSkipNext = canSkipNext && !isListenTogetherGuest,
@@ -480,7 +482,7 @@ fun MiniPlayer(
         }
         MiniPlayerCard(
             useDesktopLayout = useDesktopLayout,
-            currentSong = presentation,
+            currentSong = song,
             isLive = isLive,
             modifier = Modifier.onSizeChanged { progressWidthPx = it.width },
             marqueeModifier = marqueeModifier,
@@ -548,7 +550,7 @@ internal fun MiniPlayerPreview(wide: Boolean) {
         )
         return
     }
-    val isModern = Settings.shared.miniPlayerType == MiniPlayerType.MODERN
+    val isModern = Settings.shared.miniPlayerType.let { it == MiniPlayerType.MODERN || it == MiniPlayerType.NATUNE }
     ShrinkToFitWidth(minWidth = if (wide) WideMiniPlayerPreviewWidth else 0.dp) {
         MiniPlayerCard(
             useDesktopLayout = wide,
@@ -705,7 +707,7 @@ internal fun MiniPlayerCard(
     val isFocused by interactionSource.collectIsFocusedAsState()
     val isPressed by interactionSource.collectIsPressedAsState()
 
-    val miniPlayerType = Settings.shared.miniPlayerType
+    val miniPlayerType = settings.miniPlayerType
     val isModern = (miniPlayerType == MiniPlayerType.MODERN || miniPlayerType == MiniPlayerType.NATUNE) && !useDesktopLayout
 
     val animatedScale =
@@ -841,11 +843,6 @@ internal fun MiniPlayerCard(
                 secondaryContentColor = secondaryContentColor,
                 buttonBorderColor = buttonBorderColor,
                 miniPlayerType = miniPlayerType,
-                onTogglePlayPause = onTogglePlayPause,
-                canSkipNext = canSkipNext,
-                onSkipNext = onSkipNext,
-                canSkipPrevious = canSkipPrevious,
-                onSkipPrevious = onSkipPrevious,
                 isListenTogetherGuest = isListenTogetherGuest,
                 isMuted = isMuted,
                 videoPlayer = videoPlayer,
@@ -901,11 +898,6 @@ private fun MiniPlayerContent(
     secondaryContentColor: Color,
     buttonBorderColor: Color,
     miniPlayerType: MiniPlayerType,
-    onTogglePlayPause: () -> Unit,
-    canSkipNext: Boolean,
-    onSkipNext: () -> Unit,
-    canSkipPrevious: Boolean,
-    onSkipPrevious: () -> Unit,
     isListenTogetherGuest: Boolean,
     isMuted: Boolean,
     videoPlayer: androidx.media3.common.Player?,
@@ -960,14 +952,14 @@ private fun MiniPlayerContent(
             title = currentSong.title,
             artists = currentSong.artists.joinToString { it.displayName },
             artworkUrl = artworkUrl,
-            isPlaying = isPlaying,
-            isLoading = isPlaybackLoading && active,
+            isPlaying = controls.isPlaying,
+            isLoading = controls.isLoading && active,
             progress = progress,
-            canSkipPrevious = canSkipPrevious && !isListenTogetherGuest,
-            canSkipNext = canSkipNext && !isListenTogetherGuest,
-            onPrevious = onSkipPrevious,
-            onPlayPause = onTogglePlayPause,
-            onNext = onSkipNext,
+            canSkipPrevious = controls.canSkipPrevious && !isListenTogetherGuest,
+            canSkipNext = controls.canSkipNext && !isListenTogetherGuest,
+            onPrevious = controls.onSkipPrevious,
+            onPlayPause = controls.onTogglePlay,
+            onNext = controls.onSkipNext,
             colors = rememberNatuneMiniPlayerColors(onArtwork = contentColor == Color.White),
             modifier = modifier,
         )

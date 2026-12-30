@@ -36,6 +36,8 @@ adb install -r androidApp/build/outputs/apk/standard/debug/androidApp-standard-d
 
 Use a connected device or booted emulator running Android 7 or later. Releases use one universal APK; ABI splits are unsupported.
 
+Android uses the `standard` and `foss` product flavors. FOSS is built with `:androidApp:assembleFossRelease`, not the retired `izzy` build type. Run FOSS and standard release builds in separate Gradle invocations so the shared generated configuration uses the right credentials. See [releasing.md](releasing.md#stable-releases) for FOSS exclusions and reproducible-build checks.
+
 Debug APKs include unshrunk code and debugging dependencies, so compare release APKs when measuring shipped size. Incremental ZIP packaging can retain unused bytes; delete the APK output directory and package again before comparing sizes.
 
 ### Desktop
@@ -61,7 +63,7 @@ The script builds the shared Kotlin framework through the Xcode project and copi
 ./scripts/build_ios.sh --ipa
 ```
 
-This produces `dist/Metrolist.ipa`, signed ad hoc with the app's and widget's entitlements. Sideloading tools grant the app group only to binaries that declare it, and the widget reads playback through that group. The script fails if the archive's central directory exceeds 32 KiB, because ESign 5.0.2 extracted an incomplete app from such an IPA. The IPA still needs signing or a sideloading tool before device installation. Linux can compile shared iOS sources but cannot build or run the Xcode app.
+This produces `dist/Metrolist.ipa`, signed ad hoc with the app's and widget's entitlements. Sideloading tools grant the app group only to binaries that declare it, and the widget reads playback through that group. The script fails if the archive's central directory exceeds 32 KiB, because ESign 5.0.2 extracted an incomplete app from such an IPA. The IPA still needs signing or a sideloading tool before device installation. iOS targets require Apple SDKs on macOS; Linux cannot build or run the Xcode app or compile its shared iOS sources.
 
 ## Find the code for a change
 
@@ -88,9 +90,13 @@ For example, Android's `ui/screens/HomeScreen.kt` uses the Android `HomeViewMode
 - Use Conventional Commits and `<type>/<short-kebab-case-description>` branch names. Do not bump `appVersion` in a feature or fix; it triggers releases.
 - Every PR body needs an `AI usage:` line; see [AGENTS.md](../AGENTS.md#prs-and-commits). The [disclosure workflow](../.github/workflows/pr-ai-disclosure.yml) only comments when the line is missing.
 
+## Natune lyrics integration
+
+The shared Metrolist renderer is the default for new profiles. Existing profiles keep their saved renderer, and Natune's optional renderers use the same lyrics lookup. Natune's YouLyPlus remains selectable alongside the other providers. LyricsPlus and Zemer are not lookup providers; their saved lyrics remain readable.
+
 ## Mix
 
-Mix blends one song into the next: it renders the transition into the outgoing song's PCM, and the next song starts where the blend leaves it. It is turned on per playlist, Liked songs included, from the playlist's header or menu and applies while the queue plays that playlist in its own order (newest like first for Liked songs that were never reordered), to songs that came from it. Every other queue keeps the normal gapless or crossfade change. While Mix is on, a music video in the playlist plays its own audio, because the stored beats belong to that recording. Android normally swaps it for the album track. It runs on Android 8 and later and on Linux desktop. Windows, macOS and iOS report it as unsupported. The code keeps the earlier Automix and Mixing names: rendering lives under `shared/src/jvmSharedMain/kotlin/com/metrolist/shared/playback/automix/`, on top of [BeatWeave](https://github.com/adrielGGmotion/BeatWeave). See the [bundled notices](../shared/src/commonMain/composeResources/files/licenses/beatweave/NOTICE.md).
+Mix blends one song into the next: it renders the transition into the outgoing song's PCM, and the next song starts where the blend leaves it. It is turned on per playlist, Liked songs included, from the playlist's header or menu and applies while the queue plays that playlist in its own order (newest like first for Liked songs that were never reordered), to songs that came from it. Other queues keep the normal gapless, crossfade or [Natune Automix](audio-processing.md#automix) transition. While Mix is on, a music video in the playlist plays its own audio, because the stored beats belong to that recording. Android normally swaps it for the album track. It runs on Android 8 and later and on Linux desktop. Windows, macOS and iOS report it as unsupported. The code keeps the earlier Automix and Mixing names: rendering lives under `shared/src/jvmSharedMain/kotlin/com/metrolist/shared/playback/automix/`, on top of [BeatWeave](https://github.com/adrielGGmotion/BeatWeave). See the [bundled notices](../shared/src/commonMain/composeResources/files/licenses/beatweave/NOTICE.md).
 
 The app ships its own 1.4 MB [beat model](mix-model.md) and runs it in Kotlin, so the model needs no download and no native library. Audio is decoded with the bundled libopus or `MediaCodec` on Android and with FFmpeg on Linux. `MixingAnalysisQueue` analyzes the current song, the next one and a pair open in the editor. Those three can be downloaded in full, on mobile data only if the user allowed it in the playback settings. Other songs of the playlist are analyzed only from audio that is already on the device, and on Android only while it is plugged in. A hot phone pauses that work first and the next pair last.
 
@@ -98,151 +104,7 @@ Songs of mixed playlists are analyzed in the background: beats, tempo, key and a
 
 The next song is preloaded before its transition renders, so a transition that is not ready in time leaves a gapless change. A Custom transition can end before the outgoing song does; the track then ends at that point. Offloaded audio and video or live songs skip the blend. A splice only ever affects the outgoing song. Dropping the prepared next song disarms it, and the desktop output handoff disarms it and restarts the frame count.
 
-Signing in merges signed-out likes with YouTube Music likes. Those likes remain pending until YouTube includes them in its liked-song list. Signing back into an account keeps its saved custom order while signed-out likes merge into the catalog. That order takes precedence over overlapping signed-out likes, including partially restored catalogs. Local-file likes stay local and survive remote refreshes. Switching between signed-in accounts still clears the previous account catalog and restores the selected account's custom order.
-
-Account Library sync reads membership lists and grids, excluding recommendation carousels and release cards with their cursors. General browse pages keep those shelves. Previously tracked remote rows lose Library membership after two complete scans confirm their absence; partial scans do not confirm removals. This keeps song metadata, downloads and history. Untracked legacy Library rows stay because the database has no record of whether they came from a save or a recommendation.
-
-Albums, saved playlists and artist subscriptions stay in Room across the v14 upgrade and backup restore. Signed-out Library reads album bookmarks, album library membership and albums of saved tracks directly. Reading these albums leaves their liked state unchanged. A stale album liked date alone does not restore a like or library entry. Signed-in Library keeps its bookmark-based album selection.
-
-Android playlist removals publish the remaining occurrences before refreshing remote contents. Queued removals revalidate membership under the mutation lock so a deleted row cannot resend its old item ID.
-
-Android and iOS share the add-to-playlist sheet. **Add** submits the song batch to each selected destination; completed ones stay marked and failed ones keep their progress for retry. Duplicate prompts apply per occurrence and destination; **Skip** continues without it. The chooser shades playlists that already contain all selected songs, checking stored membership first and remote membership when the cache is incomplete. Lookup failures leave a playlist selectable.
-
-All add-to-playlist pickers share a sort preference independent of library sorting: name, date added, last updated or song count, either direction. Missing metadata sorts last.
-
-Playlist membership lookups and complete playlist loads share an account-bound five-minute cache. Acknowledged adds update it without extending expiry; removals, copies and failed edits invalidate it. Offline or incomplete results cannot establish that a song is absent. Local additions commit at most 100 songs at a time and report each committed prefix. Appends use the highest stored position, so gaps are valid.
-
-Complete saved remote playlists, including empty playlists and OLAK album playlists, open from Room on Android, desktop and iOS. Use **Sync playlist** in the playlist menu to fetch a new snapshot. Incomplete playlists finish loading and caching their pages. Editable snapshots also need server occurrence IDs before reuse. Desktop picker additions update cached membership even outside the current page, including acknowledged songs in a partial batch. The next read reconciles server occurrence IDs before removal or reorder. Dynamic YouTube mixes still refresh on open. Offline opening keeps the downloaded-song filter; recovery from a failed batch reorder can force a refresh.
-
-Song editor Save and Reset keep the editor open until persistence succeeds and disable dismissal while saving. Reset clears title and artist overrides, restores stored original metadata offline and preserves artist links.
-
-Artist Top tracks shows the first five songs of the songs shelf; the header arrow opens the full list. The library shelf uses a Material 3 gallery carousel. Videos use a carousel of masked 16:9 cards, shared by Home, browse and search shelves when every item is a video. Classification uses item metadata plus the artist page's section hints. Artist carousels apply each artist outline to the changing carousel mask rather than intersecting it with a fixed outline.
-
-The artist header shows the subscriber count under the name, Subscribe on the left and connected Radio, Shuffle and Play all on the right. The row budgets whole pixels in the space left by the menu button and shrinks gaps and widths for narrow windows. Subscribe updates immediately, ignores taps during the request and rolls back with an error on failure. A server-confirmed subscription triggers a one-second confetti burst, skipped when the motion duration scale is zero. Artist browse requests that overlap a subscription change cannot replace its state.
-
-About Artist shares `AboutArtistContent`, `AboutArtistViewModel` and `LastFmArtistCache`. Android and desktop supply `ArtistPhotoActions` for the full-screen viewer; iOS is gallery-only. See [rendering.md](rendering.md) for the gallery.
-
-## Statistics
-
-Statistics shares one overview and ranked detail layout. Periods are Continuous windows of 7, 30, 90, 180 or 365 local days, Calendar periods from the current week to year, All, or a custom inclusive range. Calendar weeks use the system locale's first weekday. Queries use local boundaries across daylight-saving changes. Summaries label the selected period, and the exported PNG uses the same wording and totals. Desktop saves the image through a file chooser; Android and iOS use the share sheet. Export is unavailable while loading, after a failure or for an empty period.
-
-Metrolist Wrapped opens from Statistics throughout the year and covers the current calendar year through today. From December 3 through December 31, a card under the chips on the Android and iOS Home screens also opens it. Swiping the card away, or reaching Wrapped's last chapter, retires the card until next December and shows a message that Wrapped stays in Statistics until December 31. Desktop Home has no card because it excludes local-history sections. Android and iOS show full-screen poster chapters that advance every 10 seconds. A chapter that is being scrolled advances four times slower, and holding the screen still pauses it. Tapping the leading 30% goes back and tapping elsewhere goes forward; the chapter rail stays selectable for accessibility. Only iOS shows a back button. Android and iOS hide the mini player while Wrapped is visible. Android matches status-bar icons to each poster. Desktop shows the same posters in a scrollable grid. In light theme, posters use the theme's fixed color roles; in dark theme, the light posters switch to the dark container roles. Posters use animated patterns and Material shapes over drifting radial light pools; patterns fade out at their edges. All Wrapped text uses Google Sans Flex, bundled under the SIL Open Font License. The bundled copy is trimmed to the axes Wrapped uses and renamed internally, because some Android ROMs, including crDroid, replace any app font named Google Sans with their system font; headlines spring through its weight and width axes as they enter. Animation scale and reduced-motion settings disable the motion and automatic advance. The shared Wrapped summary image uses the same fixed poster colors, with a lit background, a large Metrolist logo, heavy Google Sans Flex type and a differently colored card for each ranking. All platforms rank songs, artists and albums by play count. For each song and local date group, Wrapped uses the larger count from saved YouTube history or Metrolist history, retaining Metrolist's recorded listening time. This can undercount separate plays. The calculation leaves both stored sources intact and follows existing content exclusions.
-
-The first launch of v14.1.0 or a later version clears the previous Wrapped Home card dismissal once. The card returns during its December availability window, and later swipes or completed recaps retire it normally.
-
-When Last.fm is signed in, Wrapped pages through `user.getRecentTracks` with fixed calendar-year timestamp bounds and 200 scrobbles per page. It verifies the page totals and limits the combined response size to 64 MiB. If the limit is exceeded or refresh fails, it keeps the last complete result in the current screen session. Scrobbles match by case-folded artist and complete title, preserving version labels. A uniquely matched song uses the largest daily count across Last.fm and the existing combined history. Unmatched Last.fm tracks add separate plays; ambiguous matches are excluded and counted in the source note. Exclusions still apply. Scrobbles add no measured time and are never written to the history database or used as YouTube playback IDs. For additional Last.fm plays, album rankings use each retained scrobble's own album metadata. The daily maximum keeps the newest extra scrobbles; missing album metadata contributes to song and artist totals only. Metadata differences can leave overlap undetected.
-
-Wrapped uses history saved on the device, including retained imports. Historic local plays do not reliably identify an account, so the recap is not account-specific. Date groups can represent a day or a broader imported period. Wrapped makes no streak or exact-hour claims from them. Time includes recorded durations only; older imports can have incomplete duration metadata. Refresh respects YouTube history sync and privacy settings, and the recap remains usable from saved history when a refresh fails. The YouTube recent-history feed does not establish full-year coverage. The summary PNG carries the period, totals and a compact coverage note beneath the rankings.
-
-Wrapped includes a Listening Age chapter before the summary when release-year metadata is available for at least three played songs (or two albums as fallback). It resolves release years from all local song and album entries in batches first and fetches up to 15 missing valid album header years on demand via `getAlbumYear` without loading playlist tracks. History and album-relation IDs keep their remote lookup priority; IDs found only on stored song entries use the remaining slots. It weights valid years (`1920` through the Wrapped year) by measured listening time when positive (falling back to play count only when measured time is unavailable), derives the listening age as `wrappedYear - averageYear + 18` clamped to `13..99`, and selects the dominant decade separately by summing weights per decade.
-
-The soundtrack starts by itself once when Wrapped opens, if playback allows it, and stays off after the user turns it off. Each chapter has its own song: the top song for the song and summary chapters, the top artist's and top album's most-played songs for theirs, the second artist's for the artist mix, and the next-ranked songs for the cover, time, and listening age chapters. When asynchronous metadata adds chapters after startup, newly introduced chapter songs are appended and prepared on the active soundtrack session. The opening song downloads alone while regular playback continues, then regular playback pauses and the soundtrack starts. The remaining songs download two at a time with a 32 MiB limit per song. Mobile switches songs when a chapter settles and its song is ready, otherwise the current song keeps playing; desktop cycles 15-second excerpts. Two temporary players crossfade over 800 milliseconds and follow the regular volume, while the regular queue remains loaded and paused. Soundtrack playback submits no history or scrobbles. Temporary files are deleted on exit. Disabling it or leaving Wrapped resumes the original playback only while the session still owns that paused state. Changes to normal playback, remote playback and interruptions take precedence. See [Wrapped research](wrapped-research.md) for the source research and design decisions.
-
-## Settings
-
-To unlock Devtools, open Settings, About and tap the logo three times. Devtools then appears in Settings and the Android account menu.
-
-The shared playback log keeps the latest 500 events in a ring buffer. Recording assigns an ID and timestamp without copying the log. Export reads a snapshot; the visible log refreshes at most four times per second. Clearing keeps event IDs increasing.
-
-Android, desktop and iOS use the shared settings registry. The settings shell owns navigation for registered pages, including platform-rendered ones, which reuse its title and Back action. At the expanded breakpoint (840 dp) and wider, category selection and search replace the detail pane, and nested pages show Back inside it. Search and reopening restore a page's registered parent path. Hosts mark external actions explicitly. Only a visible collapsing toolbar attaches its own nested-scroll connection. Custom pages register localized action labels in `SettingsPageRegistration.searchTerms` so search can find them.
-
-Search highlights pair `primaryContainer` with `onPrimaryContainer` for row text and icons. Foreground colors animate with the highlight background and retain disabled opacity.
-
-The theme colour picker appears only while Material You is off. With Material You on, artwork colours apply when enabled, then wallpaper colours on Android 12+, otherwise the default seed. Sliders placed directly in a card have a button that restores the default.
-
-Android accepts TTF and OTF imports from document providers regardless of their reported MIME type. Each validated import gets a new managed path so replacing a font reloads the typography and typeface. Reset removes imported fonts and keeps downloaded font families.
-
-## Lyrics
-
-### Lookup
-
-Prefer word-synced lyrics is on by default. Automatic lookup searches enabled Lyprio, lrc.red and LRCLIB in that order, then the remaining enabled providers in their configured order. It displays usable lyrics as soon as they arrive, including plain text and line timing, while continuing to search for word timing. The first word-synced result stops all further provider lookups. If none has word timing, lookup keeps the best result, preferring line timing over plain text and provider order for ties.
-
-This primary order also applies to live-lyrics videos. `preferVideoProviders` moves caption and YouTube sources ahead of only the remaining providers, after Lyprio, lrc.red and LRCLIB.
-
-Automatic lrc.red and LRCLIB lookups each make one attempt, without retrying failed requests or broadening their metadata query. Turning off Prefer word-synced lyrics allows lookup to stop at line timing. User edits and explicit source choices always take priority. Cached automatic results are used offline only while their provider is enabled. Changing the source order reloads the current song's lyrics.
-
-When configured, automatic searches wait for Lyprio within its 50-second timeout before trying lower providers. If a completed Lyprio search returns nothing, it retries once with the picker's full provider set within the same budget. Errors and cancellation are not cached as misses. The final selection is cached after the search completes, including refetches. Video-specific sources used for retiming also follow provider priority.
-
-Natune builds can configure Lyprio with the `LYPRIO_BASE_URL` and `LYPRIO_HMAC_KEY` pair. GitHub workflows read both from repository secrets. Local builds accept the same names as Gradle properties, environment variables, or entries in `local.properties`. Leaving both unset keeps the other lyrics providers available.
-
-TTML imports read inline translations and metadata translations keyed to lyric lines. They use the saved translation target or system language and preserve vocal timing. Bundled translations appear only when their language and mode match the selection. Successful AI output takes priority over bundled text; missing output keeps matching bundled translations or the source lyrics.
-
-Lines that share one start and have no word timing count as unsynced. Lookup keeps them while checking for a synced fallback. Lyrics without line starts do not gain timing from a TTML body-duration end.
-
-Room stores confirmed misses with their lookup identity for seven days. Metadata, enabled providers, provider order, video context and explicit refresh trigger a new lookup. Provider failures are never saved as misses.
-
-While the shared network state reports no connection, lookup returns saved lyrics without asking providers and caches no miss. Songwriter lookups and AI translation are skipped too, except translation through an AI endpoint on localhost. A song played after the connection returns is looked up as usual.
-
-**Clear fetched lyrics** in Lyrics > Sources deletes saved provider results so the next play fetches them again. It keeps User lyrics and drafts, protected 13.x lyrics, sources picked for a song, and per-song offsets.
-
-Shared lyrics HTTP reads retry a 503 twice with 500 ms and 1 s backoff, honoring Retry-After within a five-second budget. Automatic lrc.red and LRCLIB lookups use one attempt instead.
-
-Lyprio fetches remove a leading title-and-artist header only when the whole line matches the requested metadata, separated by a spaced hyphen, en dash or em dash in either order, and another nonblank line follows. Matching ignores case and repeated whitespace.
-
-Unison song and curator attribution links also apply to Lyprio results labeled `Lyprio/UNISON` or whose MLX `source.name` is `Unison`. Other Lyprio sources do not get Unison links.
-
-Shared MLX parsing rejects Han text in Lyprio/KUGOU romanization fields, because older KRC responses labeled Chinese translations as romanization. This applies to cached lyrics too; missing romanization is then generated locally.
-
-LyricsPlus and Zemer are not lookup providers. Stored provider settings drop them, and saved lyrics from either remain readable. Natune's YouLyPlus remains selectable alongside Lyprio and the other Metrolist providers.
-
-Each candidate includes cached translations and dictionary-free romanization before display. When romanization dictionary preparation is needed and nothing is displayed, plain lyrics publish first. Enrichment replaces only the displayed entries and keeps source timestamps. Cancelled requests and late enrichment cannot overwrite newer results. Songwriter lookups run independently.
-
-The shared player keeps empty results loading until the request releases its deduplication key. Refetch bypasses the saved result; empty or failed refreshes keep the displayed lyrics. Player captions request lyrics when enabled, but hidden mobile players do not. Next-song prefetch requires full lyrics or subtitles.
-
-### Timing
-
-A persistent global offset adds to each song's saved adjustment everywhere. Positive values advance lyrics. Highlighting, scrolling, captions and tap seeking use the combined offset.
-
-The shared Metrolist renderer is the default for new profiles. Existing profiles keep their saved renderer, and Natune's optional renderers use the same lyrics lookup. Lyprio JSON lines without an end use the next line start, or the song duration for the last line. Legacy LRC offsets shift timestamps with the same sign as Lyprio's converter.
-
-Activation uses scroll lookahead and per-line overlap handling unless "Highlight lyrics by their timestamps" is on, which activates each row only between its start and end. Braccato and Expressive word animations finish their vocal timestamps even when scroll focus moves early. Braccato keeps the completion wipe lit before fading; Expressive fades over half a second after deactivation. Enhanced LRC uses the next line for a missing final-word end. Interpolation uses monotonic time and resets on backward seeks. During active cast playback, both smooth and deadline lyrics clocks interpolate at 1x speed without reading the local player position, stay sample-driven while paused or while the cast receiver is buffering or transitioning, emit discontinuities immediately on seek, use a wider discontinuity tolerance for quantized receiver polls, and pass deadline seek generations to the sync engine so normal line gaps do not trigger seek scrolling. No platform adds a fixed output-latency offset: Android reads Media3's position, anchored to AudioTrack timestamps for PCM output, and desktop reads played frames. Verify sync on speakers and Bluetooth, at changed speeds and after seeks.
-
-### Manual search and editing
-
-Manual search opens a title and artist dialog, then a provider picker. On Android, the dialog's Search online button sends the artist and title as a localized lyrics query to the system web search app. Desktop and iOS have no system web search, so the button is hidden there. All providers search in parallel, including disabled ones and the fixed User and YouTube sources; completed groups with results appear in settings order. Dismissing, selecting or changing tracks cancels pending requests. Custom queries omit the track's video ID, album and duration.
-
-The shared full-screen editor opens the active lyrics as MLX v2 JSON behind a timestamped text field: `[mm:ss.cc] text`, or three fractional digits for millisecond sources. Word-synced lines use inline tags such as `[00:08.20] <00:08.20>word <00:08.51>tags`. `\n`, `\r`, `\\`, `\<` and `\>` are escapes. Timing buttons shift selected lines by half a second.
-
-Voxen Advanced and Pro lyrics keep their word timing and singer tags, including background vocals and custom numbered singers. Pasting these two-line formats converts them to the editor's inline tags. Opening or closing the editor without a text or timing change does not rewrite saved lyrics.
-
-Unchanged JSON lines keep every field, including provider extensions. Editing a line timestamp shifts its word and syllable intervals together. Editing a word tag changes that word's start and keeps its end when still valid. New words end at the next word or the line end, otherwise after half a second. Removing all tags removes foreground word timing and timed romanization. Text edits clear stale foreground translations and romanization; background vocals stay intact. The editor uses source timing even when the player retimed lyrics for a video.
-
-The first change creates a User fork in the song lyrics row, separate from the provider and translation caches. User lyrics win over refetches and provider selection. Autosave waits 500 ms and flushes on close or backgrounding. Invalid timestamps are reported by line number and saved as a draft beside the recoverable JSON. Revert deletes the fork and draft.
-
-Database open and legacy backup conversion recover rows marked `Manual`, `METROLIST_LOCAL` or `Local` into the User fork, including existing schema 65 installs. Recovery preserves offsets, translations and drafts, leaves active and stashed User forks intact, and clears the old source so Revert stays reverted after a restart.
-
-The v13 editor kept the original provider name when editing existing lyrics. Neither v13 nor v14 recorded each row's origin. LRC, plain text and optional cache fields cannot identify every surviving v13 edit. Schema 66 therefore protects every existing nonempty lyrics cache entry once, including v14 fetched entries. Confirmed misses and offset-only rows remain eligible for automatic lookup. Legacy backup conversion applies the same protection to backups from schemas before 66.
-
-Protected entries stay in the provider cache with their original text, provider and offset. Automatic lookup shows them even if their provider is disabled, and timing preferences, fetched results and confirmed misses cannot replace them. Translation cache updates preserve protection. A successful manual refetch or explicit provider selection ends protection for that song; restarting or restoring a schema 66 backup does not enable it again. Rows fetched after the migration follow normal cache rules.
-
-Since v14.0.0, `LyricsRepository.getLyrics` could replace unmarked edits or unrecognized `Manual` rows through `CacheDao.cacheLyricsIfUnchanged` when saving fetched lyrics or a confirmed miss. The older migrations copied the lyrics rows. An overwritten value requires an older database or backup to recover; the current row cannot reconstruct it.
-
-The lyrics settings preview uses the current song's lyrics only during active playback and otherwise shows the bundled sample without starting a lookup. Source rows reorder by a drag handle or its move menu.
-
-### AI translation
-
-Google romanization fails if any batch request fails or returns missing or misaligned lines. Failed batches must not substitute source text and enter the completed translation cache.
-
-Automatic translation prepares glyphmind's downloaded core pack before local detection for each main and background vocal. It shares persistent storage and the bounded Ktor transport with romanization. Core contains all lookup tables, Unicode data and the detector model; Japanese and Mandarin also download their dictionaries when needed. Preparation failures retry through the detection-failure path and never create negative translation cache entries. Cancellation propagates.
-
-Detection checks whole lines, script runs and overlapping three-word passages. Confident foreign passages trigger translation through the selected provider; unknown lines remain unchanged unless translation is forced. There are no per-lyric detection HTTP requests or detector model setting. Short phrases and names can be missed or misclassified. See [romanization and detection](romanization.md) for the model, downloads and behavior changes.
-
-Completed translations survive detector-policy changes when source, target, translation mode and provider configuration match. Glyphmind 0.2.0 invalidates old generated romanization and negative decisions while preserving user lyrics and translations. Negative decisions require the same detection policy and never block a forced request.
-
-Translation retries once after a failure, except for cancellation, missing credentials, HTTP 401/403 and 429. A final failure keeps the original lyrics and shows a short snackbar naming the cause. HTTP 200 alone does not prove a usable translation. Playback exports record the stage, provider, model, failure category, output lengths, finish reason and reasoning presence, but never lyrics, response bodies or credentials. Gemini thought parts are excluded. Manual translation enriches displayed lyrics without refetching and keeps the source, offset and video retiming.
-
-Gemini requests go to `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent` by default. A saved endpoint with the old `{model}` placeholder is upgraded to that URL. When an endpoint names a model, a model selected in settings replaces it; an endpoint with `{model}` takes the selected model, or the default when none is selected.
-
-OpenRouter setup is a three-step page under Lyrics settings. It uses PKCE browser sign-in, stores the returned account key separately from manual keys and derives the target language from the saved choice, app language or system locale. Done sends one short sample through the chosen free model with a 128-token budget and enables translation only after a valid response; a failure keeps the existing configuration.
-
-Inference uses `https://openrouter.ai/api/v1/chat/completions` with bearer authorization, `HTTP-Referer` and `X-Title`. The default model is `google/gemma-4-26b-a4b-it:free`, with `google/gemma-4-31b-it:free` and other filtered free models as alternatives. Model pickers list free models first, then sort by combined input and output price, and hide non-text, preview, expired and alias models and those above $1 input or $5 output per million tokens. Only a successful provider list can replace a missing saved model.
-
-OpenRouter free translations combine detection and translation in one batch. Presets disable optional reasoning to preserve the output budget. On HTTP 400 or 422, the client tries JSON Schema, JSON object mode, plain output, then plain output without reasoning. Parsing accepts JSON wrapped in fences or prose and still checks line types and alignment.
-
-A 429 never retries. Explicit upstream throttling moves to the next free model and remembers busy models per account for the server's retry interval, or one minute. Account daily limits stop automatic inference until the reset header or the next UTC day; a setup retry first checks `GET /api/v1/key` and resumes only if quota remains. Minute limits and ambiguous 429s stop the current operation. No fallback uses a paid model.
-
-See OpenRouter's [model catalog](https://openrouter.ai/api/v1/models), [limits](https://openrouter.ai/docs/api_reference/limits), [reasoning tokens](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens), [structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs), [provider selection](https://openrouter.ai/docs/guides/routing/provider-selection) and [errors](https://openrouter.ai/docs/api_reference/errors-and-debugging). Account privacy policies can filter out every provider and cause a 404; setup links to the privacy settings for that case.
+## Icons
 
 Shared UI glyphs in `shared/src/commonMain/kotlin/com/metrolist/shared/ui/icons/` are generated from Google's [Material Symbols](https://github.com/google/material-design-icons) at the revision pinned in `scripts/generate_material_symbols.py`, under the Apache 2.0 license in `assets/material-symbols/LICENSE`. Run `python3 scripts/generate_material_symbols.py regen`, then `verify`. To move to a newer upstream revision, pass `--revision <full-commit-sha>`, update `UPSTREAM_REVISION` and record the SHA in the commit body. Run `python3 scripts/test_generate_material_symbols.py` after changing the generator. Its `taskbar` command refreshes the Windows taskbar ICO glyphs under `desktopApp/src/jvmMain/resources/`.
 
@@ -250,7 +112,7 @@ Bundled alternate launcher icons keep their preference IDs, Android `MainActivit
 
 ## Persistence
 
-The database uses [Room 3](https://developer.android.com/jetpack/androidx/releases/room3) with the Android system SQLite driver, the desktop JDBC driver and the iOS bundled driver. All platforms share one migration chain, exported under `shared/schemas/`. Shared callbacks and migrations belong in `configureMusicDatabase`, which every platform builder calls. Migration tests build fixtures from schema 62 and the historical Room 2 exports on every platform, so never replace or regenerate old exports. `scripts/check_released_schemas.py` rejects a change to any schema that a stable release shipped; add a new version and a migration instead. Keep migrations compatible with existing installs; Android SQLite before 3.23 needs numeric boolean defaults.
+The database uses [Room 3](https://developer.android.com/jetpack/androidx/releases/room3) with the Android system SQLite driver, the desktop JDBC driver and the iOS bundled driver. All platforms share one migration chain, exported under `shared/schemas/`. Shared callbacks and migrations belong in `configureMusicDatabase`, which every platform builder calls. Migration tests build fixtures from schema 62 and the historical Room 2 exports on every platform, so never replace or regenerate old exports. `scripts/check_released_schemas.py` compares exports against stable and nightly tags. Fetch tags before running it. Add a new version and a migration for schema changes. Keep migrations compatible with existing installs; Android SQLite before 3.23 needs numeric boolean defaults.
 
 Preserve duplicate queue occurrences and revision-bound checkpoints. Commit the full queue before its position checkpoint so an interrupted write cannot combine two queues.
 

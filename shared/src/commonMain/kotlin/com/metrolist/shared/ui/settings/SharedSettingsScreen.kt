@@ -57,8 +57,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberTooltipState
@@ -89,6 +93,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -109,7 +114,6 @@ import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.playlistimport.PlaylistImportProgressIndicator
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
-import com.metrolist.shared.ui.components.CollapsingTopAppBar
 import com.metrolist.shared.ui.components.ExpressiveSwitch
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.SwipeBackLayout
@@ -188,7 +192,10 @@ fun SharedSettingsScreen(
                     }
 
                     SettingsPageId.LYRICS_AI_SETUP -> {
-                        AiTranslationSetup(host.hostChoices[SettingsHostChoice.LYRICS_TARGET_LANGUAGE].orEmpty(), onBack)
+                        AiTranslationSetup(
+                            languageChoices = host.hostChoices[SettingsHostChoice.LYRICS_TARGET_LANGUAGE].orEmpty(),
+                            onDone = if (openedForAiSetup) host.onClose else onBack,
+                        )
                     }
 
                     else -> {
@@ -286,6 +293,7 @@ internal fun SharedSettingsRegistryScreen(
                     SettingsNavigationPane(
                         registry = registry,
                         selectedPageId = registry.pages.firstOrNull { it.id.name == pageStack.firstOrNull() }?.id ?: detailPageId,
+                        updateAvailable = host.updateAvailable,
                         customPageIcons = host.customPageIcons,
                         bottomContentPadding = host.bottomContentPadding,
                         onPageSelected = { openPage(it) },
@@ -449,6 +457,14 @@ private fun CompactSettingsHome(
             }
         },
         actions = {
+            SupportedLinksAction(
+                registry = registry,
+                onPageSelected = onPageSelected,
+                modifier =
+                    Modifier.focusProperties {
+                        if (isTv) down = contentFocusRequester
+                    },
+            )
             if (host.platform == SettingsPlatform.DESKTOP) {
                 PlaylistImportProgressIndicator()
                 IconButton(onClick = host.onClose, shapes = IconButtonDefaults.shapes()) {
@@ -589,6 +605,7 @@ private fun CompactSettingsDetail(
 private fun SettingsNavigationPane(
     registry: SettingsUiRegistry,
     selectedPageId: SettingsPageId?,
+    updateAvailable: Boolean,
     customPageIcons: Map<SettingsPageId, @Composable (Color) -> Unit>,
     bottomContentPadding: Dp,
     onPageSelected: (SettingsPageId) -> Unit,
@@ -1119,7 +1136,7 @@ internal fun SettingsNavigationRow(
                 .then(focusModifier(shape))
                 .natunePressScale(interactionSource)
                 .clip(shape)
-                .background(containerColor)
+                .background(rowColor)
                 .border(0.75.dp, MaterialTheme.colorScheme.settingsRowOutlineColor(), shape)
                 .focusOutline(shape)
                 .clickable(interactionSource = interactionSource, indication = ripple(enableFocusIndication = false), onClick = onClick)
@@ -1142,6 +1159,7 @@ internal fun SettingsNavigationRow(
             Text(
                 title,
                 style = MaterialTheme.typography.bodyLarge,
+                color = titleColor,
                 fontWeight = FontWeight.Medium,
                 fontSize = titleFontSize,
             )

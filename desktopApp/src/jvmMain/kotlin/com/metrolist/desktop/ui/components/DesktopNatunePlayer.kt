@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
+import com.metrolist.desktop.deviceconnect.DesktopDeviceConnect
 import com.metrolist.desktop.state.app.AppState
 import com.metrolist.desktop.state.playback.ListenTogetherState
 import com.metrolist.desktop.state.playback.PlayerState
@@ -21,6 +22,8 @@ import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.playback.LocalPlayerSession
 import com.metrolist.shared.repository.LyricsRepository
+import com.metrolist.shared.settings.MusicVideoQuality
+import com.metrolist.shared.settings.targetHeight
 import com.metrolist.shared.ui.components.EXPANDED_ANCHOR
 import com.metrolist.shared.ui.components.rememberBottomSheetState
 import com.metrolist.shared.ui.mobile.MobilePlayerPlatform
@@ -58,6 +61,9 @@ internal fun DesktopNatunePlayer(
                 listenTogether = ListenTogetherState.listenTogetherManager,
                 touchExplorationEnabled = false,
                 shareLyrics = { null },
+                lyricsFilePicker = { onPicked -> rememberLyricsFilePicker(onPicked) },
+                deviceConnect = DesktopDeviceConnect.manager,
+                supportsCasting = true,
             )
         }
     val viewModel =
@@ -106,7 +112,11 @@ private object DesktopPlayerPlatformServices : PlayerPlatformServices {
         AppState.copyToClipboard(text)
     }
 
-    override fun copyText(text: String) = AppState.copyToClipboard(text)
+    override fun copyText(text: String): Boolean {
+        AppState.copyToClipboard(text)
+        // AppState reports asynchronous clipboard completion instead of claiming success here.
+        return false
+    }
 
     override suspend fun spotifyCanvas(
         title: String,
@@ -114,7 +124,19 @@ private object DesktopPlayerPlatformServices : PlayerPlatformServices {
         album: String?,
         durationMs: Long?,
         primaryArtist: String?,
-    ): String? = null
+        videoId: String?,
+    ): String? =
+        AppState.directCanvasProvider.getSpotifyCanvas(
+            title = title,
+            artist = artist,
+            album = album,
+            duration = durationMs,
+            primaryArtist = primaryArtist,
+            videoId = videoId,
+        )
 
-    override fun musicVideoCanvasHints(song: SongItem): ContentHints = song.toContentHints()
+    override fun musicVideoCanvasHints(
+        song: SongItem,
+        quality: MusicVideoQuality,
+    ): ContentHints = song.toContentHints().let { it.copy(maxVideoHeight = quality.targetHeight ?: it.maxVideoHeight) }
 }

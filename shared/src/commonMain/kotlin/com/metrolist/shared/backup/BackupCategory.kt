@@ -81,9 +81,12 @@ fun PortableSetting.backupCategory(): BackupCategory =
     }
 
 /** The unencrypted settings of a backup. Sign-ins are left out, because they are only saved encrypted. */
-fun PortableSettings.withoutAccounts(categories: Set<BackupCategory>): PortableSettings =
+fun PortableSettings.withoutAccounts(categories: Set<BackupCategory>? = null): PortableSettings =
     copy(
-        entries = entries.filter { it.backupCategory() in categories - BackupCategory.ACCOUNT },
+        entries = entries.filter { entry ->
+            val category = entry.backupCategory()
+            category != BackupCategory.ACCOUNT && (categories == null || category in categories)
+        },
         includesAccountData = false,
     )
 

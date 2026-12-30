@@ -199,7 +199,6 @@ class App :
                 applicationId = BuildConfig.DISCORD_APPLICATION_ID_LONG,
                 enabled = BuildConfig.DISCORD_SOCIAL_SDK_AVAILABLE,
             )
-            Settings.shared.hasCanvasToggle = true
             recovery.run { initializeMainProcess() }
             return
         }

@@ -30,10 +30,6 @@ on:
         required: false
       LASTFM_SECRET:
         required: false
-      LYPRIO_BASE_URL:
-        required: false
-      LYPRIO_HMAC_KEY:
-        required: false
 
 permissions:
   contents: read
@@ -48,8 +44,8 @@ jobs:
       matrix:
         include: >-
           ${{ fromJSON(!inputs.include-arm64
-            && '[{"arch":"x64","runner":"blacksmith-4vcpu-ubuntu-2604"}]'
-            || '[{"arch":"x64","runner":"blacksmith-4vcpu-ubuntu-2604"},{"arch":"arm64","runner":"blacksmith-4vcpu-ubuntu-2604-arm"}]') }}
+            && '[{"arch":"x64","runner":"ubuntu-24.04"}]'
+            || '[{"arch":"x64","runner":"ubuntu-24.04"},{"arch":"arm64","runner":"ubuntu-24.04-arm"}]') }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -119,8 +115,6 @@ jobs:
         env:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-          LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
-          LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
           JAVA_TOOL_OPTIONS: -Djava.awt.headless=true
           # The local 4 GB heap is too small for in-process Kotlin compiling desktop and iOS sources together.
           GRADLE_OPTS: >-
