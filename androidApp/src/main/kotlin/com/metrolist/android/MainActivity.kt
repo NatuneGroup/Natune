@@ -87,6 +87,7 @@ import com.metrolist.shared.playback.playbackAudioQuality
 import com.metrolist.shared.settings.LibraryFilterType
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.defaultOpenTabRoot
+import com.metrolist.shared.source.PlaybackSources
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.applyContentRegion
@@ -320,9 +321,11 @@ class MainActivity : ComponentActivity() {
                         PlaybackNetworkStateStore.current.connected &&
                             !AndroidListenTogetherManager.isGuestPlaybackLocked && !AndroidDeviceConnect.manager.remote.isActive,
                 ) { source ->
+                    val hints = source.toAndroidContentHints(wantVideo = false)
+                    if (hints.playbackClientOverrideId == null && !PlaybackSources.canPreCacheYouTube(source)) return@prefetchIncomingAudio
                     get<StreamResolver>().resolve(
                         source.id,
-                        source.toAndroidContentHints(wantVideo = false),
+                        hints,
                         playbackAudioQuality(),
                         sourceSong = source,
                     )

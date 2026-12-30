@@ -1,6 +1,7 @@
 package com.metrolist.shared.playback.automix
 
 import com.metrolist.shared.playback.loudnessEnvelope
+import com.metrolist.shared.youtube.playback.PlaybackResource
 import java.io.File
 import java.util.WeakHashMap
 import kotlin.math.roundToInt
@@ -20,7 +21,12 @@ object AutomixCache {
     private val readers = WeakHashMap<Any, File>()
 
     // A desktop download folder can overlap this one. Only touch names written by Mix.
-    private val songName = Regex("""[A-Za-z0-9_-]{11}(?:\.\d+)?(?:\.tmp)?""")
+    private val songName = Regex("""(?:[A-Za-z0-9_-]{11}|stream-[0-9a-f]{64})(?:\.\d+)?(?:\.tmp)?""")
+
+    fun sourceId(resource: PlaybackResource): String {
+        val stream = resource.sourceStream ?: return resource.videoId
+        return "stream-" + AnalysisCachePolicy.sourceFingerprint(resource.videoId, stream.source.name, stream.uri)
+    }
 
     fun directory(root: File) = File(root, "automix-sources")
 

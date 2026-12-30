@@ -53,6 +53,7 @@ import com.metrolist.shared.playback.opus.downloadOrigin
 import com.metrolist.shared.playback.opus.promoteOpusCache
 import com.metrolist.shared.playback.playbackAudioQuality
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.source.PlaybackSources
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.storage.audioCacheBudget
@@ -398,7 +399,9 @@ class AudioCacheManager(
         localOnly: Boolean,
         forPlayer: Boolean,
     ): File? {
-        val entry = database.dao().cachedAudio(song.id)
+        val external = playback?.sourceStream != null
+        if (playback == null && PlaybackSources.hasActiveExternalPin(song)) return null
+        val entry = if (external) null else database.dao().cachedAudio(song.id)
         val path = entry?.filePath
         val indirect = path != null && (isContentUri(path) || LegacyAudioFile.fromPath(context, path) != null)
         val cached =
@@ -408,7 +411,7 @@ class AudioCacheManager(
                 ?.takeIf { it.isMixAudio(entry.fileSize) }
         if (cached != null && !forPlayer) return cached
         val directory = AutomixCache.directory(context.cacheDir).apply { mkdirs() }
-        val safeId = song.id.replace(UNSAFE_FILE_ID_CHARACTER, "_")
+        val safeId = (playback?.let(AutomixCache::sourceId) ?: song.id).replace(UNSAFE_FILE_ID_CHARACTER, "_")
         directory
             .listFiles()
             .orEmpty()
@@ -422,7 +425,7 @@ class AudioCacheManager(
         val temp = File.createTempFile("$safeId.".padEnd(3, '_'), ".tmp", directory)
         try {
             if (!copyMixAudio(song, playback, entry.takeIf { indirect || cached != null }, temp)) {
-                if (!urgent || !automixCanDownload() || song.isLocal || song.isPodcast) return null
+                if (external || !urgent || !automixCanDownload() || song.isLocal || song.isPodcast) return null
                 if (!downloadMixAudio(song, playback, temp)) return null
             }
             currentCoroutineContext().ensureActive()
@@ -451,8 +454,10 @@ class AudioCacheManager(
             try {
                 currentCoroutineContext().ensureActive()
                 if (control.isCancelled) return@coroutineScope false
+                val selected = cacheableAudioResource(playback)
+                if (selected == null && !PlaybackSources.canPreCacheYouTube(song)) return@coroutineScope false
                 val resource =
-                    cacheableAudioResource(playback)
+                    selected
                         ?: GlobalYouTubeRepository.streamResolver?.resolveRemote(
                             song.id,
                             song.toContentHints().forAudioDownload(),
@@ -636,7 +641,7 @@ class AudioCacheManager(
         playbackInstanceId: Long = 0L,
         isCurrentSong: Boolean = false,
     ) = withContext(Dispatchers.IO) {
-        if (Settings.shared.maxSongCacheSize == 0) return@withContext
+        if (resource?.sourceStream != null || Settings.shared.maxSongCacheSize == 0) return@withContext
         val generation = cacheGeneration.get()
         val sabrGeneration = sabrPlaybackCache.generation
         val sabrCandidate = sabrPlaybackCache.candidate(song.id)

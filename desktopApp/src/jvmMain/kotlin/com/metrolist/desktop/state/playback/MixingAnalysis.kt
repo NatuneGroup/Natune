@@ -8,6 +8,7 @@ import com.metrolist.shared.playback.automix.Automix
 import com.metrolist.shared.playback.automix.AutomixSources
 import com.metrolist.shared.playback.automix.MixPreviewSource
 import com.metrolist.shared.playback.normalizationGain
+import com.metrolist.shared.source.PlaybackSources
 import com.metrolist.shared.youtube.extraction.models.toContentHints
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,13 +49,21 @@ object MixingAnalysis {
     fun unfocus(songs: List<SongItem>) = queue.unfocus(songs)
 
     private suspend fun localResourceOf(song: SongItem) =
-        DownloadManager.getLocalPlaybackResource(song.id, song)
-            ?: runCatching { SongCacheManager.getCachedPlaybackResource(song.id, song) }.getOrNull()
-            ?: SongCacheManager.mixCapture(song.id)
+        if (PlaybackSources.hasActiveExternalPin(song)) {
+            null
+        } else {
+            DownloadManager.getLocalPlaybackResource(song.id, song)
+                ?: runCatching { SongCacheManager.getCachedPlaybackResource(song.id, song) }.getOrNull()
+                ?: SongCacheManager.mixCapture(song.id)
+        }
 
     private suspend fun resourceOf(song: SongItem) =
         localResourceOf(song)
-            ?: PlayerState.fetchPlaybackResource(song.id, song.toContentHints().copy(wantVideo = false), song = song)
+            ?: if (PlaybackSources.canPreCacheYouTube(song)) {
+                PlayerState.fetchPlaybackResource(song.id, song.toContentHints(wantVideo = false), song = song)
+            } else {
+                null
+            }
 
     /** A complete local copy of [song] with its loudness gain, for the transition editor's live preview. */
     suspend fun previewSource(song: SongItem): MixPreviewSource? {

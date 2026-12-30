@@ -95,6 +95,7 @@ internal class IosPlaybackCache(
     suspend fun initialize() = withContext(Dispatchers.IO) { runCatching { initializedDirectory } }
 
     fun acquire(resource: PlaybackResource): IosPlaybackCapture? {
+        if (resource.sourceStream != null) return null
         val remuxOpus = resource.isWebmOpus()
         // Googlevideo throttles ranges above about 10 MiB to near real time, and AVPlayer asks for the whole file,
         // so long direct files never become ready. Captures fetch 1 MiB ranges, so every direct file streams

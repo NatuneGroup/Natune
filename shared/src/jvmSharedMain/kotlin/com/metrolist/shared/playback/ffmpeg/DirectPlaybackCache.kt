@@ -2,6 +2,7 @@ package com.metrolist.shared.playback.ffmpeg
 
 import com.metrolist.innertubex.extraction.AudioQuality
 import com.metrolist.shared.playback.downloadSabrAudio
+import com.metrolist.shared.source.DirectStream
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.storage.AUDIO_RANGE_BYTES
 import com.metrolist.shared.storage.downloadAudioWithRanges
@@ -40,6 +41,7 @@ object DirectPlaybackCache {
 
     private data class Key(
         val videoId: String,
+        val sourceStream: DirectStream?,
         val itag: Int?,
         val mimeType: String?,
         val codecs: String?,
@@ -81,6 +83,7 @@ object DirectPlaybackCache {
     private fun keyOf(resource: PlaybackResource): Key =
         Key(
             videoId = resource.videoId,
+            sourceStream = resource.sourceStream,
             itag = resource.itag,
             mimeType =
                 resource.mimeType
@@ -235,7 +238,7 @@ object DirectPlaybackCache {
                 synchronized(this@DirectPlaybackCache) { captures.remove(key, discarded) }
             }
         captures[key] = capture
-        completions.tryEmit(audioResource.videoId)
+        if (audioResource.sourceStream == null) completions.tryEmit(audioResource.videoId)
         return true
     }
 
@@ -259,7 +262,7 @@ object DirectPlaybackCache {
     @Synchronized
     fun hasComplete(resource: PlaybackResource): Boolean = findComplete(resource) != null
 
-    /** Returns a complete captured resource for [videoId] so pre-cached tracks can play without network access. */
+    /** External captures require the selected stream. A song ID alone cannot identify the provider or recording. */
     @Synchronized
     fun completeResource(
         videoId: String,
@@ -270,7 +273,7 @@ object DirectPlaybackCache {
             captures.entries
                 .asSequence()
                 .filter { (key, capture) ->
-                    key.videoId == videoId &&
+                    key.videoId == videoId && key.sourceStream == null &&
                         capture.isComplete &&
                         (audioQuality == null || capture.matchesQuality(audioQuality)) &&
                         capture.matchesSession(sessionFingerprint)
@@ -294,7 +297,7 @@ object DirectPlaybackCache {
         if (videoIds.isEmpty()) return emptySet()
         val matched = mutableSetOf<String>()
         for ((key, capture) in captures) {
-            if (key.videoId in videoIds &&
+            if (key.videoId in videoIds && key.sourceStream == null &&
                 capture.isComplete &&
                 (audioQuality == null || capture.matchesQuality(audioQuality)) &&
                 capture.matchesSession(sessionFingerprint) &&
@@ -365,7 +368,7 @@ object DirectPlaybackCache {
 
     suspend fun awaitCompletion(
         resource: PlaybackResource,
-        httpClient: OkHttpClient = directMediaHttpClient,
+        httpClient: OkHttpClient = resource.rangeHttpClient(),
     ): Boolean = (findComplete(resource) ?: find(resource))?.awaitCompletion(resource, httpClient) == true
 
     suspend fun copyComplete(
@@ -383,6 +386,7 @@ object DirectPlaybackCache {
     ): Boolean =
         withContext(Dispatchers.IO) {
             if (copyComplete(resource, destination)) return@withContext true
+            if (resource.sourceStream != null) return@withContext false
             when {
                 resource.isSabr -> {
                     downloadSabrAudio(resource, destination, maxBytes = maxBytes)
@@ -576,7 +580,7 @@ object DirectPlaybackCache {
                                 complete = true
                                 output!!.close()
                                 output = null
-                                resource?.let { completions.tryEmit(it.videoId) }
+                                resource?.takeIf { it.sourceStream == null }?.let { completions.tryEmit(it.videoId) }
                             }
                             notifyChanged()
                             false

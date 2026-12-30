@@ -89,9 +89,9 @@ object PlaybackSourceChain {
 
     /** Whether YouTube may serve as the terminal fallback: it must be enabled and not rejected for this song. */
     fun youTubeTerminalAllowed(
-        snapshot: PlaybackSourceSnapshot,
+        enabled: Boolean,
         rejected: Set<AudioSourceType>,
-    ): Boolean = AudioSourceType.YOUTUBE in snapshot.enabled && AudioSourceType.YOUTUBE !in rejected
+    ): Boolean = enabled && AudioSourceType.YOUTUBE !in rejected
 }
 
 /**

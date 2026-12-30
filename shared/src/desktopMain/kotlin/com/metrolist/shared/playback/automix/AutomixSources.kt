@@ -45,7 +45,7 @@ object AutomixSources {
                 if (!resource.url.contains("://")) {
                     File(resource.url).takeIf { it.readableAudio() }?.let { return@withContext it }
                 }
-                val target = File(directory, safeFileName(resource.videoId))
+                val target = File(directory, safeFileName(AutomixCache.sourceId(resource)))
                 if (target.readableAudio()) {
                     // Newest, so the trim below another download runs keeps it.
                     target.setLastModified(System.currentTimeMillis())
@@ -60,7 +60,7 @@ object AutomixSources {
                 if (capture != null) {
                     capture.use { input -> temp.outputStream().use { input.copyTo(it) } }
                     if (temp.length() != capture.mediaSize) return@withContext null
-                } else if (!automixCanDownload()) {
+                } else if (resource.sourceStream != null || !automixCanDownload()) {
                     return@withContext null
                 } else if (resource.isSabr) {
                     downloadSabrAudio(resource, temp)

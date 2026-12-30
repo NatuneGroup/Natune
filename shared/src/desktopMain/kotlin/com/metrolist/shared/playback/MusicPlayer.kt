@@ -698,7 +698,7 @@ class MusicPlayer(
                     stateChanged = true
                     continue
                 }
-                healthyPlayback?.let { (resource, song) ->
+                healthyPlayback?.takeIf { it.first.sourceStream == null }?.let { (resource, song) ->
                     scope.launch(Dispatchers.IO) {
                         GlobalYouTubeRepository.streamResolver?.reportPlaybackSuccess(
                             resource.profileId,
@@ -2871,7 +2871,7 @@ class MusicPlayer(
             prefetchAhead = true,
             cacheCapture = playbackCacheCapture(this),
             renewUrl =
-                song?.let { song ->
+                song?.takeIf { sourceStream == null }?.let { song ->
                     directStreamRenewal?.let { renew -> directUrlRenewal(this, song, owner, mediaSize, recoveryState, renew) }
                 },
         )

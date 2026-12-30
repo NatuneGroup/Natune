@@ -1,6 +1,7 @@
 package com.metrolist.desktop.state.playback
 
 import com.metrolist.shared.playback.automix.AutomixAnalyzer
+import com.metrolist.shared.playback.automix.AutomixCache
 import com.metrolist.shared.playback.automix.AutomixPcm
 import com.metrolist.shared.playback.automix.AutomixPerformanceMode
 import com.metrolist.shared.playback.automix.TrackAnalysis
@@ -53,7 +54,8 @@ internal class DesktopAutomixAnalyzer {
                         return@withContext null
                     }
                 }
-            analyzer.analyze(resource.videoId, local?.absolutePath ?: resource.profileId, revision, durationMs, mode) { pcm ->
+            val source = if (resource.sourceStream != null) AutomixCache.sourceId(resource) else local?.absolutePath ?: resource.profileId
+            analyzer.analyze(resource.videoId, source, revision, durationMs, mode) { pcm ->
                 withContext(Dispatchers.IO) {
                     if (local != null) return@withContext decode(local, pcm)
                     if (!directory.isDirectory && !directory.mkdirs()) return@withContext false

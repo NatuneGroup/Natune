@@ -10,6 +10,7 @@ import com.metrolist.shared.playback.PlaybackRecoveryAction
 import com.metrolist.shared.playback.PlaybackRecoveryBudget
 import com.metrolist.shared.playback.PlaybackRecoveryPolicy
 import com.metrolist.shared.playback.playbackAudioQuality
+import com.metrolist.shared.source.PlaybackSources
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import com.metrolist.shared.youtube.playback.PlaybackResource
 import com.metrolist.shared.youtube.playback.StreamResolver
@@ -33,6 +34,7 @@ internal suspend fun recoverPlaybackResource(
     videoId: String,
     hints: ContentHints,
     sourceSong: SongItem,
+    useSources: Boolean,
     budget: PlaybackRecoveryBudget,
     failure: Throwable? = null,
     positionMs: Long = 0L,
@@ -66,6 +68,13 @@ internal suspend fun recoverPlaybackResource(
         return RecoveryResourceResult(resource, budget)
     }
     if (budget.requestsRemaining <= 0) return RecoveryResourceResult(null, budget)
+    if (useSources) {
+        // A broken saved file may have played before any online provider was tried.
+        if (failedLocalResource || currentResource?.sourceStream != null) {
+            PlaybackSources.resolve(sourceSong, supportsDash = false)?.let { return RecoveryResourceResult(it, budget.consumeRequest()) }
+        }
+        PlaybackSources.youTubeFallbackFailure(videoId)?.let { return RecoveryResourceResult(null, budget, it) }
+    }
 
     when (action) {
         PlaybackRecoveryAction.REFRESH_TOKEN -> streamResolver.invalidateAttestation()

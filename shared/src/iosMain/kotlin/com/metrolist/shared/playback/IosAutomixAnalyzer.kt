@@ -45,7 +45,7 @@ internal class IosAutomixAnalyzer {
         mode: AutomixPerformanceMode,
     ): TrackAnalysis? =
         withContext(Dispatchers.IO) {
-            if (resource.isLive || resource.hasVideo) return@withContext null
+            if (resource.isLive || resource.hasVideo || resource.sourceStream != null) return@withContext null
             val url = NSURL.URLWithString(resource.url)
             val local = url?.takeIf { it.isFileURL() }?.path?.toPath()
             val revision =

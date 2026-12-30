@@ -84,6 +84,7 @@ import com.metrolist.android.widget.WidgetRepeat
 import com.metrolist.android.widget.sampleWidgetProgress
 import com.metrolist.android.widget.shouldSampleWidgetProgress
 import com.metrolist.android.widget.widgetScreenInteractive
+import com.metrolist.innertubex.extraction.ContentHints
 import com.metrolist.innertubex.extraction.TokenProvider
 import com.metrolist.innertubex.extraction.strategy.PlaybackClientCatalog
 import com.metrolist.shared.BuildConfig
@@ -769,7 +770,8 @@ class MusicService :
                 episodeResumePosition = { song, duration ->
                     withContext(Dispatchers.IO) { PodcastLibrary.resumePosition(database, song, durationMs = duration) }
                 },
-                onPreloadFailure = { resource, song, wantVideo, error ->
+                onPreloadFailure = preload@{ resource, song, wantVideo, error ->
+                    if (resource.sourceStream != null) return@preload
                     streamResolver.reportPlaybackFailure(
                         videoId = resource.videoId,
                         clientName = resource.clientName,
@@ -789,6 +791,7 @@ class MusicService :
                 musicVideoResolver = musicVideoResolver,
                 streamResolver = streamResolver,
                 fetchPlaybackResource = { song, wantVideo -> fetchPlaybackResource(song, wantVideo).resource },
+                playbackSourcesAvailable = ::playbackSourcesAvailable,
                 onError = ::showPlaybackErrorToast,
                 hasCachedAudio = audioCacheManager::hasCachedAudio,
             )
@@ -1912,6 +1915,8 @@ class MusicService :
                 },
             ) { resource ->
                 val song = player.currentSong.value ?: return@observe false
+                val hints = song.toAndroidContentHints(wantVideo = resource.hasVideo && Settings.shared.videoViewerVisible)
+                if (!canRetryYouTube(song, hints)) return@observe false
                 val instance = player.currentPlaybackInstanceId
                 val request = player.latestQueuePlaybackRequestId
                 val isCurrent = {
@@ -1927,9 +1932,7 @@ class MusicService :
                     resolve = { excluded ->
                         streamResolver.resolveRemote(
                             song.id,
-                            song
-                                .toAndroidContentHints(wantVideo = Settings.shared.videoViewerVisible)
-                                .copy(playbackClientOverrideId = null),
+                            hints.copy(playbackClientOverrideId = null),
                             playbackAudioQuality(),
                             song,
                             refresh = true,
@@ -2051,6 +2054,7 @@ class MusicService :
                     while (healthyQueueRequestIds.size > MAX_HEALTHY_REQUEST_HISTORY) {
                         healthyQueueRequestIds.remove(healthyQueueRequestIds.first())
                     }
+                    if (resource.sourceStream != null) return@collectLatest
                     withContext(Dispatchers.IO) {
                         streamResolver.reportPlaybackSuccess(
                             profileId = resource.profileId,
@@ -2311,6 +2315,8 @@ class MusicService :
                 )
             budget = decision.budget
             if (decision.action == PlaybackRecoveryAction.NONE) break
+            // The final video retry asks for audio alone and must use the audio fallback policy.
+            if (budget.requestsRemaining <= 1 && hints.wantVideo) hints = song.toAndroidContentHints(wantVideo = false)
             PlaybackEventLog.info(
                 kind = PlaybackEventKind.RECOVERY,
                 message = "Trying Android playback recovery action ${decision.action}.",
@@ -2329,7 +2335,7 @@ class MusicService :
 
             failedResource
                 ?.takeIf {
-                    decision.action != PlaybackRecoveryAction.RELOAD_PLAYER_CONFIG && (
+                    it.sourceStream == null && decision.action != PlaybackRecoveryAction.RELOAD_PLAYER_CONFIG && (
                         decision.action == PlaybackRecoveryAction.RETRY_CLIENT ||
                             failureCategory == PlaybackFailureCategory.CDN_FORBIDDEN ||
                             failureCategory == PlaybackFailureCategory.SABR_PROTOCOL ||
@@ -2349,8 +2355,6 @@ class MusicService :
                     }
                 }
 
-            // Music video streams fail in ways their audio does not, so the last request asks for the audio alone.
-            if (budget.requestsRemaining <= 1 && hints.wantVideo) hints = song.toAndroidContentHints(wantVideo = false)
             val recoveryResource =
                 recoverPlaybackResource(
                     streamResolver = streamResolver,
@@ -2362,6 +2366,7 @@ class MusicService :
                     videoId = videoId,
                     hints = hints,
                     sourceSong = song,
+                    useSources = playbackSourcesAvailable(song, hints),
                     budget = budget,
                     positionMs = failure.playbackPositionMs,
                     excludedProfiles = excludedProfiles,
@@ -2373,6 +2378,7 @@ class MusicService :
             val freshResource = recoveryResource.resource
             if (freshResource == null) {
                 lastFailure = recoveryResource.failure ?: lastFailure
+                if (!canRetryYouTube(song, hints)) break
                 val resolveFailureCategory = lastFailure.media3PlaybackFailureCategory()
                 // A configuration retry with no playable response still needs the rejected stream's fallback.
                 if (decision.action != PlaybackRecoveryAction.RELOAD_PLAYER_CONFIG ||
@@ -2417,6 +2423,7 @@ class MusicService :
             }
 
             failedResource = freshResource
+            freshResource.sourceStream?.let { PlaybackSources.reject(song.id, it.source) }
             hints = song.toAndroidContentHints(wantVideo = freshResource.hasVideo)
             lastFailure = prepareFailure ?: IllegalStateException("Refreshed stream could not be prepared")
             lastHttpStatusCode = lastFailure.findMedia3HttpStatusCode() ?: lastFailure.findPlaybackHttpStatusCode()
@@ -2460,6 +2467,9 @@ class MusicService :
                                 PlaybackRecoveryPolicy.recoveryExclusions(failureCategory, failedResource, failure.playbackPositionMs)
                         val fresh =
                             withContext(Dispatchers.IO) {
+                                if (failedResource?.sourceStream != null || !canRetryYouTube(song, hints)) {
+                                    return@withContext fetchPlaybackResource(song, wantVideo = false).resource
+                                }
                                 streamResolver.resolveRemote(
                                     videoId,
                                     if (excluded.isEmpty()) hints else hints.copy(playbackClientOverrideId = null),
@@ -2468,7 +2478,7 @@ class MusicService :
                                     refresh = true,
                                     excludedProfiles = excluded,
                                 )
-                            }
+                            } ?: return@recover false
                         val committed =
                             player.prepareAndPlay(
                                 song = song,
@@ -2786,6 +2796,7 @@ class MusicService :
                 result.resource == null &&
                 result.failure != null &&
                 PlaybackNetworkStateStore.current.connected &&
+                canRetryYouTube(playbackSong, hints) &&
                 resolveBudget.canStart(SystemClock.elapsedRealtime())
             ) {
                 if (!canCommitSelection()) return false
@@ -2818,6 +2829,7 @@ class MusicService :
                                     videoId = playbackSong.id,
                                     hints = hints,
                                     sourceSong = playbackSong,
+                                    useSources = playbackSourcesAvailable(playbackSong, hints),
                                     budget = resolveBudget,
                                     category = category,
                                 )
@@ -2906,6 +2918,7 @@ class MusicService :
                 if (!canCommitSelection()) return false
 
                 val currentFailure = prepareFailure ?: IllegalStateException("Prepared stream could not start")
+                if (hints.wantVideo && !resource.hasVideo) hints = playbackSong.toAndroidContentHints(wantVideo = false)
                 val failedSource = resource.sourceStream
                 if (failedSource != null) {
                     PlaybackSources.reject(playbackSong.id, failedSource.source)
@@ -2986,6 +2999,7 @@ class MusicService :
                         videoId = playbackSong.id,
                         hints = hints,
                         sourceSong = playbackSong,
+                        useSources = playbackSourcesAvailable(playbackSong, hints),
                         budget = budget,
                         category = category,
                     )
@@ -3987,6 +4001,19 @@ class MusicService :
         player.reloadCurrentSong(resumePlayback = player.wantsPlayback)
     }
 
+    private fun playbackSourcesAvailable(
+        song: SongItem,
+        hints: ContentHints,
+    ): Boolean =
+        song.canUseExternalSources && !hints.wantVideo && hints.playbackClientOverrideId == null &&
+            !castManager.state.value.isConnected && !AndroidDeviceConnect.manager.remote.isActive &&
+            AndroidListenTogetherManager.currentManager?.hasActiveOrPendingRoom != true
+
+    private fun canRetryYouTube(
+        song: SongItem,
+        hints: ContentHints,
+    ): Boolean = !playbackSourcesAvailable(song, hints) || PlaybackSources.youTubeFallbackAllowed(song.id)
+
     private suspend fun fetchPlaybackResource(
         song: SongItem,
         wantVideo: Boolean = song.isVideoSong,
@@ -3997,10 +4024,7 @@ class MusicService :
             // Video mode stays on across songs, but a plain song has no video of its own, so its saved file wins.
             val skipSavedAudio = wantVideo && connected && (song.isVideoSong || song.isPodcast)
             val hints = song.toAndroidContentHints(wantVideo = wantVideo)
-            val useSources =
-                connected && song.canUseExternalSources && !wantVideo && hints.playbackClientOverrideId == null &&
-                    !castManager.state.value.isConnected && !AndroidDeviceConnect.manager.remote.isActive &&
-                    AndroidListenTogetherManager.currentManager?.hasActiveOrPendingRoom != true
+            val useSources = connected && playbackSourcesAvailable(song, hints)
             val preferPin = useSources && PlaybackSources.hasActiveExternalPin(song)
             if (!preferPin) {
                 cachedAudioResource(skipSavedAudio) { audioCacheManager.getCachedPlaybackResource(song, readSpanProbe = readSpanProbe) }
@@ -4069,34 +4093,7 @@ class MusicService :
                 throw e
             } catch (e: Exception) {
                 Timber.tag(MUSIC_VIDEO_TAG).w(e, "resource resolve failed videoId=%s wantVideo=%s", song.id, wantVideo)
-                if (wantVideo) {
-                    cachedAudioResource(wantVideo = true, videoResolutionFailed = true) {
-                        audioCacheManager.getCachedPlaybackResource(song)
-                    }?.let { return@withContext PlaybackFetchResult(resource = it) }
-                    try {
-                        Timber.tag(MUSIC_VIDEO_TAG).d("resource audio fallback start videoId=%s", song.id)
-                        val audioResource =
-                            streamResolver.resolve(
-                                song.id,
-                                song.toAndroidContentHints(wantVideo = false),
-                                playbackAudioQuality(),
-                                sourceSong = song,
-                            )
-                        Timber.tag(MUSIC_VIDEO_TAG).d(
-                            "resource audio fallback success videoId=%s client=%s profile=%s audioItag=%s",
-                            song.id,
-                            audioResource.clientName,
-                            audioResource.profileId,
-                            audioResource.itag,
-                        )
-                        return@withContext PlaybackFetchResult(resource = audioResource)
-                    } catch (e2: CancellationException) {
-                        Timber.tag(MUSIC_VIDEO_TAG).d("resource audio fallback cancelled videoId=%s", song.id)
-                        throw e2
-                    } catch (fallbackError: Exception) {
-                        Timber.tag(MUSIC_VIDEO_TAG).w(fallbackError, "resource audio fallback failed videoId=%s", song.id)
-                    }
-                }
+                if (wantVideo) return@withContext fetchPlaybackResource(song, wantVideo = false, readSpanProbe = readSpanProbe)
                 PlaybackFetchResult(
                     failure = e,
                     errorReason = getString(e.playbackErrorResource(Settings.shared.innerTubeCookie.isNotBlank())),

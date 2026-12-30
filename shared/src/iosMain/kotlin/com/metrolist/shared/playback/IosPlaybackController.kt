@@ -1293,6 +1293,8 @@ internal class IosPlaybackController(
                 },
             ) { resource ->
                 val song = player.currentSong.value ?: return@observe false
+                val hints = song.toContentHints(wantVideo = false)
+                if (playbackSourcesAvailable(song, hints) && !PlaybackSources.youTubeFallbackAllowed(song.id)) return@observe false
                 val instance = player.playbackInstance.value?.first
                 val generation = requestGeneration
                 val isCurrent = {
@@ -1312,10 +1314,7 @@ internal class IosPlaybackController(
                         ) { quality, _, allowHls ->
                             resolver.resolveRemote(
                                 song.id,
-                                song
-                                    .toContentHints(wantVideo = false)
-                                    .withIosAudioCapabilities(allowHls)
-                                    .copy(playbackClientOverrideId = null),
+                                hints.withIosAudioCapabilities(allowHls).copy(playbackClientOverrideId = null),
                                 quality,
                                 song,
                                 refresh = true,
@@ -3563,16 +3562,21 @@ internal class IosPlaybackController(
             }
     }
 
+    private fun playbackSourcesAvailable(
+        song: SongItem,
+        hints: ContentHints,
+    ): Boolean = song.canUseExternalSources && !wrappedSharedPlayback.value && hints.playbackClientOverrideId == null
+
     private suspend fun resolveAudioResource(
         song: SongItem,
         skipCachedAudio: Boolean = false,
         refresh: Boolean = false,
     ): PlaybackResource {
         val excludedProfiles = audioRecovery.excludedProfiles(song.id)
-        val useSources =
-            song.canUseExternalSources && !wrappedSharedPlayback.value &&
-                Settings.shared.devtoolsPlaybackClient.equals("AUTO", ignoreCase = true)
-        val useCachedAudio = !skipCachedAudio && !refresh && excludedProfiles.isEmpty()
+        val audioHints = song.toContentHints(wantVideo = false)
+        val useSources = playbackSourcesAvailable(song, audioHints)
+        val tryProviders = !refresh && excludedProfiles.isEmpty()
+        val useCachedAudio = !skipCachedAudio && tryProviders
         val preferPin = useSources && useCachedAudio && PlaybackSources.hasActiveExternalPin(song)
         if (preferPin) PlaybackSources.resolve(song, supportsDash = false)?.let { return it }
         if (useCachedAudio) {
@@ -3586,7 +3590,9 @@ internal class IosPlaybackController(
             }
         }
         if (useSources) {
-            if (useCachedAudio && !preferPin) PlaybackSources.resolve(song, supportsDash = false)?.let { return it }
+            if (tryProviders && !preferPin) {
+                PlaybackSources.resolve(song, supportsDash = false)?.let { return it }
+            }
             PlaybackSources.youTubeFallbackFailure(song.id)?.let { throw it }
         }
         val quality = playbackAudioQuality()
@@ -3596,8 +3602,7 @@ internal class IosPlaybackController(
             forceAac = audioRecovery.forceAac(song.id),
             allowOpusRemux = iosOpusRemuxSupported,
         ) { requestedQuality, isRefresh, allowHls ->
-            val hints =
-                song.toContentHints(wantVideo = false).withIosAudioCapabilities(allowHls)
+            val hints = audioHints.withIosAudioCapabilities(allowHls)
             if (excludedProfiles.isEmpty() && !isRefresh) {
                 resolver.resolve(song.id, hints, requestedQuality, song)
             } else {

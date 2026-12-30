@@ -7,6 +7,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
 import com.metrolist.shared.playback.automix.AutomixAnalyzer
+import com.metrolist.shared.playback.automix.AutomixCache
 import com.metrolist.shared.playback.automix.AutomixPcm
 import com.metrolist.shared.playback.automix.AutomixPerformanceMode
 import com.metrolist.shared.playback.automix.TrackAnalysis
@@ -57,7 +58,8 @@ internal class AndroidAutomixAnalyzer(
                         return@withContext null
                     }
                 }
-            analyzer.analyze(resource.videoId, local?.toString() ?: uri.host.orEmpty(), revision, durationMs, mode) { pcm ->
+            val source = if (resource.sourceStream != null) AutomixCache.sourceId(resource) else local?.toString() ?: uri.host.orEmpty()
+            analyzer.analyze(resource.videoId, source, revision, durationMs, mode) { pcm ->
                 withContext(Dispatchers.IO) {
                     if (local != null) return@withContext decode(local, pcm)
                     if (!directory.isDirectory && !directory.mkdirs()) return@withContext false

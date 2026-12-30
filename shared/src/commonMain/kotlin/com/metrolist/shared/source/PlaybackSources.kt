@@ -162,12 +162,31 @@ object PlaybackSources {
             enabledFlag(source) && providers.value[source]?.isReady() == true
     }
 
+    fun youTubeFallbackAllowed(songId: String): Boolean =
+        PlaybackSourceChain.youTubeTerminalAllowed(enabledFlag(AudioSourceType.YOUTUBE), rejected.value[songId].orEmpty())
+
     fun youTubeFallbackFailure(songId: String): StreamResolveException? =
-        if (PlaybackSourceChain.youTubeTerminalAllowed(snapshot(), rejected.value[songId].orEmpty())) {
+        if (youTubeFallbackAllowed(songId)) {
             null
         } else {
             StreamResolveException(StreamResolveException.Reason.NO_PLAYABLE_STREAM, "No enabled source could play this song")
         }
+
+    // A speculative YouTube capture would outrank the user's preferred source on the next play.
+    fun canPreCacheYouTube(song: SongItem): Boolean {
+        if (!song.canUseExternalSources) return true
+        if (!youTubeFallbackAllowed(song.id)) return false
+        return sourceChain(song.id, override(song.id)).isEmpty()
+    }
+
+    private fun sourceChain(
+        songId: String,
+        pin: AudioSourceType?,
+    ): List<AudioSourceType> {
+        val skipped = rejected.value[songId].orEmpty()
+        val pinned = pin?.takeUnless { it in skipped }
+        return PlaybackSourceChain.configuredChain(snapshot(), pinned, skipped).filterNot { it in skipped }
+    }
 
     /** Pins [source] for this song (null clears the pin), and the source's own track id when the user picked a row. */
     fun setOverride(
@@ -198,10 +217,8 @@ object PlaybackSources {
         supportsDash: Boolean = true,
     ): PlaybackResource? {
         if (!song.canUseExternalSources || !PlaybackNetworkStateStore.current.connected) return null
-        val snapshot = snapshot()
-        val rejectedForSong = rejected.value[song.id].orEmpty()
-        val pinned = override(song.id)?.takeUnless { it in rejectedForSong }
-        val chain = PlaybackSourceChain.configuredChain(snapshot, pinned, rejectedForSong).filter { it !in rejectedForSong }
+        val pinned = override(song.id)
+        val chain = sourceChain(song.id, pinned)
         val pinnedTrackId = SongSourceTrackId.get(Settings.shared.songSourceTrackId, song.id)
         return withTimeoutOrNull(RESOLUTION_BUDGET_MS) {
             for (type in chain) {

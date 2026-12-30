@@ -1023,7 +1023,11 @@ object PlayerState {
                 }
             },
             fetchSource = { song, wantVideo ->
-                fetchPlaybackResource(song.id, song.toContentHints().copy(wantVideo = wantVideo), song = song)
+                if (wantVideo) {
+                    fetchPlaybackResource(song.id, song.toContentHints(wantVideo = true), song = song)
+                } else {
+                    fetchPlaybackResource(song, audioOnly = true)
+                }
             },
         )
     val videoFrame: VideoFrame? get() = video.videoFrame
@@ -1720,6 +1724,13 @@ object PlayerState {
             ) { resource ->
                 val song = player.currentSong.value ?: return@observe false
                 val resolver = GlobalYouTubeRepository.streamResolver ?: return@observe false
+                val hints =
+                    song.toContentHints(
+                        wantVideo =
+                            resource.musicVideoId != null ||
+                                (resource.hasVideo && (UiState.showVideoViewer || UiState.showVideoFullscreen || isVideoActive)),
+                    )
+                if (!canRetryYouTube(song, hints)) return@observe false
                 val instance = player.currentPlaybackInstanceId
                 val generation = playbackTransitionGeneration
                 val isCurrent = {
@@ -1734,15 +1745,7 @@ object PlayerState {
                     resolve = { excluded ->
                         resolver.resolveRemote(
                             song.id,
-                            song
-                                .toContentHints(
-                                    wantVideo =
-                                        resource.musicVideoId != null ||
-                                            (
-                                                resource.hasVideo &&
-                                                    (UiState.showVideoViewer || UiState.showVideoFullscreen || isVideoActive)
-                                            ),
-                                ).copy(playbackClientOverrideId = null),
+                            hints.copy(playbackClientOverrideId = null),
                             playbackAudioQuality(),
                             song,
                             refresh = true,
@@ -1787,6 +1790,7 @@ object PlayerState {
                     PlaybackFailureCategory.CDN_FORBIDDEN,
                     action,
                 )
+            if (!canRetryYouTube(track, hints)) return@renewal null
             val excludedProfiles =
                 withTimeoutOrNull(DIRECT_RENEWAL_SETUP_TIMEOUT_MS) {
                     if (action == PlaybackRecoveryAction.RELOAD_PLAYER_CONFIG) {
@@ -1934,7 +1938,7 @@ object PlayerState {
                         attempts++
 
                         val shouldReportProfileFailure =
-                            resource != null &&
+                            resource != null && resource.sourceStream == null &&
                                 action != PlaybackRecoveryAction.RELOAD_PLAYER_CONFIG &&
                                 (
                                     category == PlaybackFailureCategory.CDN_FORBIDDEN ||
@@ -1966,6 +1970,11 @@ object PlayerState {
                                 null
                             } else {
                                 budget = player.consumeRecoveryRequest(failedPlaybackInstanceId) ?: continue
+                                val requestHints = if (budget.requestsRemaining <= 0) hints.copy(wantVideo = false) else hints
+                                val retrySources =
+                                    (resource?.clientName == "local" || resource?.sourceStream != null) &&
+                                        !requestHints.wantVideo && playbackSourcesAvailable(track)
+                                if (!retrySources && !canRetryYouTube(track, requestHints)) break
                                 when (action) {
                                     PlaybackRecoveryAction.REFRESH_TOKEN -> {
                                         resolver.invalidateAttestation()
@@ -1982,11 +1991,13 @@ object PlayerState {
 
                                     else -> {}
                                 }
-                                // Music video streams fail in ways their audio does not, so the last request asks for the audio alone.
-                                val requestHints = if (budget.requestsRemaining <= 0) hints.copy(wantVideo = false) else hints
                                 val retryHints = desktopStreamRecoveryHints(requestHints, resource, category, action)
                                 try {
                                     withContext(Dispatchers.IO) {
+                                        if (retrySources) {
+                                            PlaybackSources.resolve(track)?.let { return@withContext it }
+                                            PlaybackSources.youTubeFallbackFailure(videoId)?.let { throw it }
+                                        }
                                         val excluded =
                                             excludedProfiles +
                                                 PlaybackRecoveryPolicy.recoveryExclusions(
@@ -2013,6 +2024,7 @@ object PlayerState {
                                 } catch (error: Exception) {
                                     recoveryError = error
                                     category = PlaybackFailureClassifier.fromThrowable(error)
+                                    if (!canRetryYouTube(track, requestHints)) break
                                     if (hints.wantVideo && category == PlaybackFailureCategory.PLAYABILITY) {
                                         hints = hints.copy(wantVideo = false)
                                     }
@@ -2046,6 +2058,7 @@ object PlayerState {
                         return@collect
                     }
                     resource = nextResource
+                    nextResource.sourceStream?.let { PlaybackSources.reject(track.id, it.source) }
                     recoveryError = prepareFailure ?: IllegalStateException("Refreshed stream could not be prepared")
                     category = PlaybackFailureClassifier.fromThrowable(recoveryError)
                     budget = player.recoveryBudget ?: budget
@@ -2101,6 +2114,9 @@ object PlayerState {
                                     if (!recoveryContext.isActive || !isCurrentRecovery()) return@recover false
                                     val fresh =
                                         retainedResource ?: withContext(Dispatchers.IO) {
+                                            if (resource?.sourceStream != null || !canRetryYouTube(track, hints)) {
+                                                return@withContext fetchPlaybackResource(track, audioOnly = true)
+                                            }
                                             val excluded =
                                                 excludedProfiles +
                                                     PlaybackRecoveryPolicy.recoveryExclusions(
@@ -2120,7 +2136,7 @@ object PlayerState {
                                                     excludedProfiles = excluded,
                                                 )
                                             }
-                                        }
+                                        } ?: return@recover false
                                     withContext(Dispatchers.IO) {
                                         player
                                             .playRecovered(
@@ -2573,6 +2589,7 @@ object PlayerState {
                             }
                             val target = queue.items.value.firstOrNull { it.id == songId } ?: continue
                             if (target.isLocal || target.id.startsWith("local_") || isSongBlocked(target)) continue
+                            if (playbackSourcesAvailable(target) && !PlaybackSources.canPreCacheYouTube(target)) continue
                             if (DownloadManager.isDownloaded(target.id) || SongCacheManager.isSongCached(target.id) ||
                                 SongCacheManager.getSessionPreCachedResource(target.id, quality, sessionFingerprint) != null
                             ) {
@@ -3576,7 +3593,9 @@ object PlayerState {
     ): PlaybackResource? {
         var failure: Throwable? = null
 
-        fun isNetworkFailure() = failure?.let { PlaybackNetworkRecovery.handles(PlaybackFailureClassifier.fromThrowable(it)) } == true
+        fun isNetworkFailure() =
+            !PlaybackNetworkStateStore.current.connected ||
+                failure?.let { PlaybackNetworkRecovery.handles(PlaybackFailureClassifier.fromThrowable(it)) } == true
 
         suspend fun fetch(): PlaybackResource? {
             failure = null
@@ -3620,14 +3639,24 @@ object PlayerState {
     internal fun playbackSourcesAvailable(song: SongItem): Boolean =
         song.canUseExternalSources && forcedPlaybackClientId() == null && !keepsCanonicalMedia() && !castManager.state.value.isConnected
 
+    private fun useSavedAudioFirst(song: SongItem): Boolean =
+        forcedPlaybackClientId() == null && !(playbackSourcesAvailable(song) && PlaybackSources.hasActiveExternalPin(song))
+
+    private fun canRetryYouTube(
+        song: SongItem,
+        hints: ContentHints,
+    ): Boolean = hints.wantVideo || !playbackSourcesAvailable(song) || PlaybackSources.youTubeFallbackAllowed(song.id)
+
     internal suspend fun fetchPlaybackResource(
         song: SongItem,
         showError: Boolean = false,
+        audioOnly: Boolean = false,
         onFailure: (Throwable) -> Unit = {},
         canShowError: () -> Boolean = { true },
     ): PlaybackResource? {
         val useSources = playbackSourcesAvailable(song)
         val preferPin = useSources && PlaybackSources.hasActiveExternalPin(song)
+        val videoEnabled = !audioOnly && Settings.shared.musicVideoPlaybackEnabled
 
         suspend fun savedAudio(): PlaybackResource? =
             withContext(Dispatchers.IO) {
@@ -3637,7 +3666,7 @@ object PlayerState {
                         showVideoFullscreen = UiState.showVideoFullscreen,
                         isVideoSong = song.isVideoSong,
                         synchronizedPlayback = keepsCanonicalMedia(),
-                        videoPlaybackEnabled = Settings.shared.musicVideoPlaybackEnabled,
+                        videoPlaybackEnabled = videoEnabled,
                     )
                 DownloadManager.getLocalPlaybackResource(song.id, song)
                     ?: try {
@@ -3647,7 +3676,9 @@ object PlayerState {
                     } catch (_: Exception) {
                         null
                     }
-                    ?: if (!wantVideo || !PlaybackNetworkStateStore.current.connected) {
+                    ?: if (!PlaybackNetworkStateStore.current.connected ||
+                        (!wantVideo && (!useSources || PlaybackSources.canPreCacheYouTube(song)))
+                    ) {
                         SongCacheManager.getSessionPreCachedResource(
                             song.id,
                             playbackAudioQuality(),
@@ -3663,17 +3694,16 @@ object PlayerState {
             showVideoViewer = UiState.showVideoViewer,
             showVideoFullscreen = UiState.showVideoFullscreen,
             synchronizedPlayback = keepsCanonicalMedia(),
-            videoPlaybackEnabled = Settings.shared.musicVideoPlaybackEnabled,
+            videoPlaybackEnabled = videoEnabled,
             forcedClientId = forcedPlaybackClientId(),
             showError = showError,
             storedAudio = { if (preferPin) null else savedAudio() },
             fetchByHints = { hints, reportError ->
                 if (!hints.wantVideo && useSources) {
-                    if (PlaybackNetworkStateStore.current.connected) {
-                        PlaybackSources.resolve(song)?.let { return@selectDesktopPlaybackResource it }
-                    }
+                    if (!PlaybackNetworkStateStore.current.connected) return@selectDesktopPlaybackResource null
+                    PlaybackSources.resolve(song)?.let { return@selectDesktopPlaybackResource it }
                     if (preferPin) savedAudio()?.let { return@selectDesktopPlaybackResource it }
-                    PlaybackSources.youTubeFallbackFailure(song.id)?.takeIf { PlaybackNetworkStateStore.current.connected }?.let {
+                    PlaybackSources.youTubeFallbackFailure(song.id)?.let {
                         onFailure(it)
                         if (reportError) reportPlaybackFetchFailure(it, song.id, song, canShowError)
                         return@selectDesktopPlaybackResource null
@@ -3883,10 +3913,7 @@ object PlayerState {
                 }
 
                 fun preparePaused() = resumePosition != null || !playbackTransitions.playbackIntent(desiredPlayback.value)
-                val forcedClientId = forcedPlaybackClientId()
-                val useSavedAudio =
-                    forcedClientId == null &&
-                        !(playbackSourcesAvailable(playableTrack) && PlaybackSources.hasActiveExternalPin(playableTrack))
+                val useSavedAudio = useSavedAudioFirst(playableTrack)
                 val localResource =
                     withContext(Dispatchers.IO) {
                         if (useSavedAudio) DownloadManager.getLocalPlaybackResource(playableTrack.id, playableTrack) else null
@@ -4043,13 +4070,13 @@ object PlayerState {
                 if (list?.isEmpty() == true) track.takeIf { !isSongBlocked(it) } else stagedQueue?.currentItem()
             if (playableTrack == null) return@withTrackedPlaybackTransition false
 
-            val forcedClientId = forcedPlaybackClientId()
+            val useSavedAudio = useSavedAudioFirst(playableTrack)
             val localResource =
                 withContext(Dispatchers.IO) {
-                    if (forcedClientId == null) DownloadManager.getLocalPlaybackResource(playableTrack.id, playableTrack) else null
+                    if (useSavedAudio) DownloadManager.getLocalPlaybackResource(playableTrack.id, playableTrack) else null
                 }
             val cachedResource =
-                if (forcedClientId == null && localResource == null) {
+                if (useSavedAudio && localResource == null) {
                     withContext(
                         Dispatchers.IO,
                     ) { runCatching { SongCacheManager.getCachedPlaybackResource(playableTrack.id, playableTrack) }.getOrNull() }
@@ -5761,7 +5788,7 @@ object PlayerState {
 
     private fun forcedPlaybackClientId(): String? =
         Settings.shared.devtoolsPlaybackClient
-            .takeUnless { it == PlaybackClientCatalog.AUTOMATIC_ID }
+            .takeUnless { it == PlaybackClientCatalog.AUTOMATIC_ID || it == PlaybackClientCatalog.SABR_FIRST_ID }
             ?.takeIf(PlaybackClientCatalog::isDevtoolsOverrideAllowed)
 
     private fun isSongBlocked(song: SongItem): Boolean = song.isUnavailable || BlockedContent.isBlocked(song)

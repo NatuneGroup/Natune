@@ -5,6 +5,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.media3.common.Player
 import com.metrolist.android.deviceconnect.AndroidDeviceConnect
 import com.metrolist.android.listentogether.AndroidListenTogetherManager
+import com.metrolist.innertubex.extraction.ContentHints
 import com.metrolist.shared.api.musicvideo.CounterpartPositionMap
 import com.metrolist.shared.api.musicvideo.MusicTrackResult
 import com.metrolist.shared.api.musicvideo.MusicVideoResolver
@@ -29,6 +30,7 @@ import com.metrolist.shared.playback.PlaybackSeekSource
 import com.metrolist.shared.playback.findPlaybackHttpStatusCode
 import com.metrolist.shared.settings.MusicVideoQuality
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.source.PlaybackSources
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.youtube.extraction.models.automaticVideoMaxHeight
 import com.metrolist.shared.youtube.playback.PlaybackBandwidthMeter
@@ -65,6 +67,7 @@ internal class AndroidVideoModeController(
     private val musicVideoResolver: MusicVideoResolver,
     private val streamResolver: StreamResolver,
     private val fetchPlaybackResource: suspend (SongItem, Boolean) -> PlaybackResource?,
+    private val playbackSourcesAvailable: (SongItem, ContentHints) -> Boolean,
     private val onError: (String) -> Unit,
     private val hasCachedAudio: suspend (String) -> Boolean,
 ) {
@@ -553,6 +556,12 @@ internal class AndroidVideoModeController(
                             )
                         if (committed || !canCommit()) break
                         val failure = prepareFailure ?: break
+                        val failedSource = resource.sourceStream
+                        if (failedSource != null) {
+                            PlaybackSources.reject(playbackSong.id, failedSource.source)
+                            resource = fetchPlaybackResource(playbackSong, false) ?: throw failure
+                            continue
+                        }
                         val category = failure.media3PlaybackFailureCategory()
                         val decision =
                             PlaybackRecoveryPolicy.decide(
@@ -591,6 +600,7 @@ internal class AndroidVideoModeController(
                                 videoId = playbackSong.id,
                                 hints = hints,
                                 sourceSong = playbackSong,
+                                useSources = playbackSourcesAvailable(playbackSong, hints),
                                 budget = budget,
                                 failure = failure,
                                 positionMs = targetPositionFor(player.getRealtimePositionMs()),
