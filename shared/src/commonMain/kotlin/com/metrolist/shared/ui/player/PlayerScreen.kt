@@ -221,6 +221,7 @@ import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.PlayerThumbnailStyle
 import com.metrolist.shared.settings.PlayerType
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.source.canUseExternalSources
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.LocalPlayerImmersiveMode
@@ -3538,7 +3539,7 @@ fun PlayerScreen(
                         NatunePlayerHost(
                             style = natuneDesignStyle,
                             title = currentSong?.title.orEmpty(),
-                            artist = currentSong?.artists?.joinToString(", ") { it.name }.orEmpty(),
+                            artist = currentSong?.artists?.displayNames().orEmpty(),
                             album = currentSong?.album,
                             artworkUrl = currentSong?.displayThumbnail,
                             queueTitle = uiState.queueTitle,

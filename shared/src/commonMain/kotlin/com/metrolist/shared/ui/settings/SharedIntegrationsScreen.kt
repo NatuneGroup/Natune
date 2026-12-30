@@ -320,7 +320,6 @@ private fun buildIntegrationsRegistry(
             SettingsChoice("5", stringResource(Res.string.discord_activity_competing)),
         )
     val presenceStrings = rememberDiscordPresenceStrings()
-    val scope = rememberCoroutineScope()
     var discordEditMode by remember { mutableStateOf(false) }
     var discordEditTarget by remember { mutableStateOf<DiscordEditTarget?>(null) }
     var confirmDiscordLogout by remember { mutableStateOf(false) }

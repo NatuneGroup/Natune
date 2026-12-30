@@ -268,7 +268,7 @@ class SpotifyClient internal constructor(
     private suspend fun trackPage(
         uri: String,
         offset: Int,
-    ): Pair<List<TrackItem>, Int> {
+    ): TrackPage {
         val liked = uri == "spotify:collection:tracks"
         val response =
             query(
@@ -290,10 +290,10 @@ class SpotifyClient internal constructor(
         uri: String,
         offset: Int,
     ): SpotifyHomeTracks {
-        val (items, total) = trackPage(uri, offset)
+        val page = trackPage(uri, offset)
         return SpotifyHomeTracks(
-            items.filter { !it.isLocal && it.type == "Track" && it.name.isNotBlank() },
-            (offset + PAGE_SIZE).takeIf { it < total },
+            page.tracks.filter { !it.isLocal && it.type == "Track" && it.name.isNotBlank() },
+            (offset + page.received).takeIf { it > offset && it < page.total },
         )
     }
 

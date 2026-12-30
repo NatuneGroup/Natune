@@ -125,7 +125,15 @@ private object DesktopPlayerPlatformServices : PlayerPlatformServices {
         durationMs: Long?,
         primaryArtist: String?,
         videoId: String?,
-    ): String? = null
+    ): String? =
+        AppState.directCanvasProvider.getSpotifyCanvas(
+            title = title,
+            artist = artist,
+            album = album,
+            duration = durationMs,
+            primaryArtist = primaryArtist,
+            videoId = videoId,
+        )
 
     override fun musicVideoCanvasHints(
         song: SongItem,

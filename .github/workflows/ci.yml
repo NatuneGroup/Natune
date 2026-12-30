@@ -24,7 +24,7 @@ jobs:
   changes:
     name: Select checks and repository checks
     if: ${{ !github.event.pull_request.draft }}
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       android: ${{ steps.paths.outputs.android }}
@@ -99,7 +99,7 @@ jobs:
   ios:
     name: iOS
     needs: changes
-    # macOS minutes cost ten times Linux ones, so PRs that only touch common code leave iOS to the daily run.
+    # PRs that only touch common code leave iOS to branch builds.
     if: needs.changes.outputs.ios == 'true' && ((github.event_name != 'pull_request' && !inputs.diff_base) || needs.changes.outputs.ios-specific == 'true')
     uses: ./.github/workflows/reusable-ios-build.yml
     with:

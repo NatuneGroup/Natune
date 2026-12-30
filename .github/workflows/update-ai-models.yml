@@ -16,7 +16,7 @@ jobs:
   update:
     name: Check the translation models
     if: github.ref == 'refs/heads/main'
-    runs-on: ${{ github.event_name == 'schedule' && 'blacksmith-2vcpu-ubuntu-2604;scheduling=flex' || 'blacksmith-2vcpu-ubuntu-2604' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
