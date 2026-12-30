@@ -119,6 +119,7 @@ jobs:
           METROLIST_APPIMAGE_UPDATE_INFORMATION: ${{ inputs.appimage-update-information && format(inputs.appimage-update-information, matrix.arch) || '' }}
           SOURCE_PROVIDER_KEY: ${{ secrets.SOURCE_PROVIDER_KEY }}
           SOURCE_PROVIDER_URL: ${{ secrets.SOURCE_PROVIDER_URL || vars.SOURCE_PROVIDER_URL }}
+          MONOCHROME_BASE_URL: ${{ vars.MONOCHROME_BASE_URL }}
         run: ./scripts/build_appimage.sh -Pmetrolist.verifyPackaging=${{ inputs.run-verification }}
 
       - name: Upload desktop Sentry source context

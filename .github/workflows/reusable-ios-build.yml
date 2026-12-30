@@ -64,7 +64,8 @@ jobs:
     name: Validate iOS
     if: inputs.run-verification
     runs-on: macos-latest
-    timeout-minutes: 45
+    # A cold Kotlin/Native build can spend over 45 minutes compiling and linking the simulator tests.
+    timeout-minutes: 75
     env:
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
@@ -172,6 +173,7 @@ jobs:
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
       SOURCE_PROVIDER_KEY: ${{ secrets.SOURCE_PROVIDER_KEY }}
       SOURCE_PROVIDER_URL: ${{ secrets.SOURCE_PROVIDER_URL || vars.SOURCE_PROVIDER_URL }}
+      MONOCHROME_BASE_URL: ${{ vars.MONOCHROME_BASE_URL }}
       GRADLE_OPTS: >-
         -Dorg.gradle.jvmargs="-XX:MaxRAMPercentage=60.0 -XX:ReservedCodeCacheSize=512m -XX:+UseParallelGC -Dkotlin.daemon.jvm.options=-XX:MaxRAMPercentage=60.0"
       ORG_GRADLE_PROJECT_org.gradle.workers.max: "2"

@@ -191,6 +191,7 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           SOURCE_PROVIDER_KEY: ${{ secrets.SOURCE_PROVIDER_KEY }}
           SOURCE_PROVIDER_URL: ${{ secrets.SOURCE_PROVIDER_URL || vars.SOURCE_PROVIDER_URL }}
+          MONOCHROME_BASE_URL: ${{ vars.MONOCHROME_BASE_URL }}
         run: |
           ./gradlew -I scripts/desktop-native-image/prepare.init.gradle \
             -PnativeExperimentDir="$NATIVE_WORK" -Pmetrolist.debug=false \
