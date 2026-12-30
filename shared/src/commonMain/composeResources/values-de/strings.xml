@@ -588,7 +588,6 @@
     <string name="lyrics_provider_lrcred_description">Datenbank von zeilen- und wortsynchronen Lyrics, mit Zeitstempeln oder automatischer Synchronisation</string>
     <string name="lyrics_provider_kugou_description">Zeilensynchrones LRC mit Dauerabgleich, besonders nützlich für chinesische und andere asiatische Musik</string>
     <string name="lyrics_provider_paxsenix_description">Paxsenix durchsucht Apple Music und bezieht wortsynchrone Lyrics, Backing Vocals und Transliterationen</string>
-    <string name="lyrics_provider_lyrics_plus_description">Multi-Backend-Quelle für wort- oder zeilensynchrone Lyrics, Sängerrollen, Hintergrundgesang und Transliterationen</string>
     <string name="lyrics_provider_youtube_captions_description">Untertitel des jeweiligen YouTube-Videos, falls verfügbar mit Zeitangaben für die einzelnen Wörter</string>
     <string name="lyrics_provider_youtube_music_description">Zeilen-synchronisierte oder einfache Lyrics von YouTube Music</string>
     <string name="lyrics_provider_simpmusic_description">Community-Lyrics, die anhand der YouTube-ID zugeordnet wurden. Die automatische Suche nutzt diese Quelle ausschließlich für Musikvideos.</string>

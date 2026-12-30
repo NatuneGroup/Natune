@@ -180,7 +180,7 @@ private fun partyInvitation(code: String?): MobileDeepLink? =
 
 internal fun resolveMobilePodcastBrowseLink(value: String): MobileRoute.Podcast? {
     val link = value.trim()
-    if (link.startsWith("metrolist://", ignoreCase = true)) {
+    if (link.startsWith("metrolist://", ignoreCase = true) || link.startsWith("natune://", ignoreCase = true)) {
         // Explicit app routes keep their own destination/id; "open" just wraps a media link.
         val path = link.substringAfter("://").trimStart('/').substringBefore('?')
         if (!path.equals("open", ignoreCase = true)) return null
@@ -191,9 +191,10 @@ internal fun resolveMobilePodcastBrowseLink(value: String): MobileRoute.Podcast?
 internal fun resolveMobileDeepLink(callback: String): MobileDeepLink? {
     parseListenTogetherInvitation(callback)?.let { return MobileDeepLink.Destination(MobileRoute.ListenTogether(it)) }
     resolveMobilePodcastBrowseLink(callback)?.let { return MobileDeepLink.Destination(it) }
-    val uri = runCatching { Url(callback.replace("metrolist://", "https://app.metrolist/")) }.getOrNull()
-    val path = uri?.encodedPath?.trim('/') ?: callback.removePrefix("metrolist://").substringBefore('?').trim('/')
-    if (!callback.startsWith("metrolist://")) {
+    val normalized = callback.replace("natune://", "metrolist://")
+    val uri = runCatching { Url(normalized.replace("metrolist://", "https://app.natune/")) }.getOrNull()
+    val path = uri?.encodedPath?.trim('/') ?: normalized.removePrefix("metrolist://").substringBefore('?').trim('/')
+    if (!normalized.startsWith("metrolist://")) {
         val host = uri?.host?.lowercase()?.removeSuffix(".")
         val isMetrolistHost =
             uri?.protocol == URLProtocol.HTTPS && (host == "metrolist.cc" || host?.endsWith(".metrolist.cc") == true)
@@ -371,3 +372,26 @@ internal val MobileRoute.motionScreen: Screen
             is MobileRoute.LocalShelf -> Screen.HomeSection(key, section.title, section)
             is MobileRoute.SongCollection -> Screen.AutoPlaylist(type)
         }
+
+/** Pages that keep Natune's compact row. Settings, sign-in and the full-screen recap never show it. */
+internal val MobileRoute.allowsCompactBar: Boolean
+    get() =
+        when (this) {
+            is MobileRoute.Settings, MobileRoute.Integrations, MobileRoute.About, is MobileRoute.Login,
+            MobileRoute.TokenLogin, MobileRoute.Wrapped,
+            -> false
+
+            else -> true
+        }
+
+/** The compact row's left button: Library from Home and from collections, Home from everywhere else. */
+internal val MobileRoute.compactStart: MobileRoute
+    get() =
+        when (this) {
+            MobileRoute.Home, MobileRoute.History, is MobileRoute.Playlist, is MobileRoute.SongCollection -> MobileRoute.Library
+            else -> MobileRoute.Home
+        }
+
+/** The compact row's Search button, which collections and artist pages leave out. */
+internal val MobileRoute.compactEnd: MobileRoute?
+    get() = MobileRoute.Search.takeIf { this !is MobileRoute.Artist && (this == MobileRoute.Home || compactStart == MobileRoute.Home) }

@@ -889,7 +889,7 @@ private fun PlayerBarTrackText(
     colorScheme: ColorScheme,
     modifier: Modifier = Modifier,
 ) {
-    val artists = PlayerState.currentTrack?.artists.orEmpty()
+    val artists = PlayerState.displayedTrack?.artists.orEmpty()
     Column(modifier) {
         val trackMarquee =
             rememberTrackMarquee(
@@ -898,7 +898,7 @@ private fun PlayerBarTrackText(
                 10_000L,
             )
         Text(
-            PlayerState.currentTrack?.title ?: stringResource(Res.string.not_playing),
+            PlayerState.displayedTrack?.title ?: stringResource(Res.string.not_playing),
             style = titleStyle,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,

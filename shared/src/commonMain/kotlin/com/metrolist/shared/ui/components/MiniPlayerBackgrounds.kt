@@ -14,6 +14,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.settings.MiniPlayerBackground
+import com.metrolist.shared.settings.NatuneMiniPlayerBackgroundStyle
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.theme.getGradientColors
 import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
@@ -23,6 +25,16 @@ import com.metrolist.shared.ui.utils.supportsNativeBlur
 
 /** A cover or gradient lets this much of itself cover the blurred content behind the player. */
 private const val BACKGROUND_OVER_BACKDROP_ALPHA = 0.65f
+
+fun NatuneMiniPlayerBackgroundStyle.forAccessibility(): NatuneMiniPlayerBackgroundStyle {
+    val settings = Settings.shared
+    return when {
+        settings.usesHighContrast -> NatuneMiniPlayerBackgroundStyle.THEME
+        settings.removesBlur && (this == NatuneMiniPlayerBackgroundStyle.FROSTED || this == NatuneMiniPlayerBackgroundStyle.LIQUID_GLASS) ->
+            NatuneMiniPlayerBackgroundStyle.GRADIENT
+        else -> this
+    }
+}
 
 /** Whether text on the background is white in every theme. */
 val MiniPlayerBackground.isDark: Boolean

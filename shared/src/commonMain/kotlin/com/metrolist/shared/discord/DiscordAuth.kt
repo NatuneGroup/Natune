@@ -85,7 +85,7 @@ class DiscordAuth(
         val authorizeUrl =
             URLBuilder(DISCORD_OAUTH_AUTHORIZE)
                 .apply {
-                    parameters.append("client_id", DISCORD_APP_ID)
+                    parameters.append("client_id", BROWSER_APPLICATION_ID)
                     parameters.append("response_type", "code")
                     parameters.append("redirect_uri", redirectUri)
                     parameters.append("scope", DISCORD_SCOPES)
@@ -142,7 +142,7 @@ class DiscordAuth(
                     url = DISCORD_OAUTH_TOKEN,
                     formParameters =
                         parameters {
-                            append("client_id", DISCORD_APP_ID)
+                            append("client_id", BROWSER_APPLICATION_ID)
                             append("grant_type", grantType)
                             extraParams.forEach { (name, value) -> append(name, value) }
                         },
@@ -185,6 +185,9 @@ class DiscordAuth(
 
     companion object {
         private const val TAG = "DiscordSvc"
+
+        // This client owns metrolist-auth://discord/callback. The SDK uses its configured Natune ID.
+        internal const val BROWSER_APPLICATION_ID = DISCORD_APP_ID
 
         fun generatePkcePair(): PkcePair {
             val bytes = DeviceCrypto.secureRandomBytes(64)

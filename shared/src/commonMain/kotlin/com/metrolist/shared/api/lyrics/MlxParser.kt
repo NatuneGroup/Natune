@@ -216,7 +216,7 @@ object MlxParser {
     }
 
     private fun MlxDocument.withValidatedRomanization(): MlxDocument {
-        if (!meta.provider.equals("LYPRIO", ignoreCase = true) || !meta.subprovider.equals("KUGOU", ignoreCase = true)) return this
+        if (!meta.provider.equals("KUGOU", ignoreCase = true) && !meta.subprovider.equals("KUGOU", ignoreCase = true)) return this
         return copy(
             lines =
                 lines.map { line ->

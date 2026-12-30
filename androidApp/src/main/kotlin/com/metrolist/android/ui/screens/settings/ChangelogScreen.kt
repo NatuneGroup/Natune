@@ -41,7 +41,7 @@ fun ReleaseNotesSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
-                SheetHeader(stringResource(Res.string.updates_release_notes_title, release.version))
+                SheetHeader(stringResource(Res.string.updates_release_notes_title, release.displayVersion))
             }
             item { GitHubMarkdown(markdownState) }
             item {

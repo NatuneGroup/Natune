@@ -22,6 +22,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -114,6 +115,7 @@ import com.metrolist.desktop.storage.DownloadState
 import com.metrolist.desktop.storage.SongCacheManager
 import com.metrolist.desktop.ui.DesktopDensityProvider
 import com.metrolist.desktop.ui.components.DesktopMenuBar
+import com.metrolist.desktop.ui.components.DesktopNatunePlayer
 import com.metrolist.desktop.ui.components.DesktopPlayerVisibility
 import com.metrolist.desktop.ui.components.DesktopScrollableBox
 import com.metrolist.desktop.ui.components.DesktopTitleBarHeight
@@ -188,6 +190,7 @@ import com.metrolist.desktop.youtube.DesktopPageBoundTokenHost
 import com.metrolist.desktop.youtube.DesktopPageBoundTokenRuntime
 import com.metrolist.shared.BuildConfig
 import com.metrolist.shared.api.lastfm.LastFM
+import com.metrolist.shared.archivepool.ArchivePoolRefresh
 import com.metrolist.shared.auth.YouTubeSessionState
 import com.metrolist.shared.crash.redactCrashReport
 import com.metrolist.shared.db.DatabaseDowngradeException
@@ -225,6 +228,7 @@ import com.metrolist.shared.repository.LyricsRepository
 import com.metrolist.shared.scrobble.ScrobbleSessions
 import com.metrolist.shared.settings.AppLayout
 import com.metrolist.shared.settings.LibraryFilterType
+import com.metrolist.shared.settings.NatunePlayerDesignStyle
 import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.awaitDesktopCredentialChanges
@@ -237,6 +241,7 @@ import com.metrolist.shared.settings.flushDesktopCredentialWarnings
 import com.metrolist.shared.settings.flushDesktopSettings
 import com.metrolist.shared.settings.recoverDesktopCredentials
 import com.metrolist.shared.settings.refreshRecoveredDesktopCredentials
+import com.metrolist.shared.source.MonochromeScrape
 import com.metrolist.shared.state.GlobalInnerTube
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.SongLikeState
@@ -262,6 +267,8 @@ import com.metrolist.shared.ui.navigation.Navigator
 import com.metrolist.shared.ui.navigation.Screen
 import com.metrolist.shared.ui.navigation.rememberNavigationState
 import com.metrolist.shared.ui.playback.LocalPlaybackController
+import com.metrolist.shared.ui.player.PlayerLayoutMode
+import com.metrolist.shared.ui.player.playerLayoutMode
 import com.metrolist.shared.ui.screens.SupportPrompt
 import com.metrolist.shared.ui.settings.SettingsPageId
 import com.metrolist.shared.ui.theme.AppMotionDurationScale
@@ -685,11 +692,19 @@ private fun DesktopWindowScope.AppContent(
                 }
                 DesktopContentVisibility(obscured = settingsObscuresContent) {
                     DesktopPlayerVisibility(visible = isExpandedPlayerVisible, visibleState = playerVisibility) {
-                        FullscreenPlayerView(
-                            seedColor = UiState.seedColor,
-                            toggleFullscreen = { toggleWindowFullscreen() },
-                            onBackgroundFocusChanged = { isPlayerBackgroundFocused = it },
-                        )
+                        BoxWithConstraints {
+                            val natuneStyle = Settings.shared.natunePlayerDesignStyle != NatunePlayerDesignStyle.METROLIST_KMP
+                            if (natuneStyle && playerLayoutMode(maxWidth, maxHeight) == PlayerLayoutMode.PORTRAIT) {
+                                DesktopNatunePlayer(onClose = PlayerState::exitExpanded)
+                            } else {
+                                FullscreenPlayerView(
+                                    seedColor = UiState.seedColor,
+                                    toggleFullscreen = { toggleWindowFullscreen() },
+                                    onBackgroundFocusChanged = { isPlayerBackgroundFocused = it },
+                                    onFocus = { requestFocus() },
+                                )
+                            }
+                        }
                     }
                 }
                 // Inside the shortcut layer so focused overlay controls receive shortcuts on native Wayland.
@@ -1413,6 +1428,12 @@ private fun runDesktopApp(args: Array<String>) {
         applicationScope.launch {
             observeDiscordInitialization { DiscordRpcManager.init(GlobalYouTube.client) }
         }
+        applicationScope.launch(Dispatchers.IO) {
+            if (settings.archivePoolEnabled) ArchivePoolRefresh.refreshIfDue()
+        }
+        applicationScope.launch(Dispatchers.IO) {
+            MonochromeScrape.maintain()
+        }
         SkiaCacheCleaner.initialize()
         NativeMemoryTrimmer.initialize()
     }
@@ -1663,7 +1684,7 @@ private fun runDesktopApp(args: Array<String>) {
             }
         }
 
-        val appTitle = if (BuildConfig.DEBUG) "Metrolist Debug" else "Metrolist"
+        val appTitle = if (BuildConfig.DEBUG) "Natune Debug" else "Natune"
         val windowTitle =
             if (backendReady) {
                 PlayerState.currentTrack?.takeIf { it.title.isNotBlank() }?.let { track ->

@@ -12,11 +12,9 @@
 package com.metrolist.shared.ui.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.settings.AndroidRefreshRateMode
 import com.metrolist.shared.settings.AnimatedCoverResolution
@@ -24,6 +22,7 @@ import com.metrolist.shared.settings.AppLayout
 import com.metrolist.shared.settings.DensityScale
 import com.metrolist.shared.settings.LibraryGridColumnsRange
 import com.metrolist.shared.settings.MusicVideoQuality
+import com.metrolist.shared.settings.NatuneNavigationBarStyle
 import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.PlayerThumbnailStyle
 import com.metrolist.shared.settings.PlayerType
@@ -268,6 +267,34 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(
                 }
             }
         }
+        if (host.platform == SettingsPlatform.ANDROID) {
+            group("animations", stringResource(Res.string.appearance_animations)) {
+                switch(
+                    id = "disableAnimations",
+                    title = stringResource(Res.string.disable_animations),
+                    description = stringResource(Res.string.disable_animations_desc),
+                    checked = settings.disableAnimations,
+                ) { settings.disableAnimations = it }
+                switch(
+                    id = "splashOverlayEnabled",
+                    title = stringResource(Res.string.natune_launch_animation),
+                    checked = settings.splashOverlayEnabled,
+                    enabled = !settings.disableAnimations,
+                ) { settings.splashOverlayEnabled = it }
+                switch(
+                    id = "followSystemAnimations",
+                    title = stringResource(Res.string.follow_system_animations),
+                    description = stringResource(Res.string.follow_system_animations_description),
+                    checked = settings.followSystemAnimations,
+                    enabled = !settings.disableAnimations,
+                ) { settings.followSystemAnimations = it }
+                switch(
+                    id = "forceHighRefreshRate",
+                    title = stringResource(Res.string.force_high_refresh_rate),
+                    checked = settings.forceHighRefreshRate,
+                ) { settings.forceHighRefreshRate = it }
+            }
+        }
         if (host.platform == SettingsPlatform.DESKTOP) {
             group("tabs", stringResource(Res.string.appearance_navigation_tabs)) {
                 val tabChoices =
@@ -509,13 +536,14 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(
                     title = stringResource(Res.string.appearance_slim_bottom_nav),
                     description = stringResource(Res.string.appearance_slim_bottom_nav_description),
                     checked = settings.slimNavBar,
-                    enabled = !settings.floatingNavBar,
+                    enabled = settings.natuneNavigationBarStyle == NatuneNavigationBarStyle.METROLIST && !settings.floatingNavBar,
                 ) { settings.slimNavBar = it }
                 switch(
                     id = "floatingNavigation",
                     title = stringResource(Res.string.appearance_floating_bottom_nav),
                     description = stringResource(Res.string.appearance_floating_bottom_nav_description),
                     checked = settings.floatingNavBar,
+                    enabled = settings.natuneNavigationBarStyle == NatuneNavigationBarStyle.METROLIST,
                 ) { settings.floatingNavBar = it }
                 if (host.platform == SettingsPlatform.ANDROID) {
                     switch(

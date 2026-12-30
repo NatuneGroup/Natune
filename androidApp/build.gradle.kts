@@ -28,6 +28,7 @@ import org.objectweb.asm.Opcodes
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 import java.util.Locale
+import java.util.Properties
 import java.util.zip.ZipFile
 import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.stream.XMLInputFactory
@@ -35,6 +36,44 @@ import javax.xml.stream.XMLStreamConstants
 import javax.xml.transform.TransformerFactory
 import javax.xml.transform.dom.DOMSource
 import javax.xml.transform.stream.StreamResult
+
+@CacheableTask
+abstract class GenerateDiscordSdkManifestTask : DefaultTask() {
+    @get:Input
+    abstract val redirectScheme: Property<String>
+
+    @get:OutputFile
+    abstract val manifestOutputFile: RegularFileProperty
+
+    @TaskAction
+    fun generate() {
+        val output = manifestOutputFile.get().asFile
+        output.parentFile.mkdirs()
+        output.writeText(
+            """
+            <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+                xmlns:tools="http://schemas.android.com/tools">
+                <application>
+                    <!-- Official SDK mobile authorization uses a scheme-only callback filter. -->
+                    <activity
+                        android:name="com.discord.socialsdk.AuthenticationActivity"
+                        android:exported="true"
+                        tools:replace="android:exported">
+                        <intent-filter>
+                            <action android:name="android.intent.action.VIEW" />
+                            <category android:name="android.intent.category.DEFAULT" />
+                            <category android:name="android.intent.category.BROWSABLE" />
+                            <data android:scheme="${redirectScheme.get()}" />
+                        </intent-filter>
+                    </activity>
+                    <!-- Natune uses authorization and rich presence, not the SDK voice service. -->
+                    <service android:name="com.discord.socialsdk.ForegroundService" tools:node="remove" />
+                </application>
+            </manifest>
+            """.trimIndent(),
+        )
+    }
+}
 
 @CacheableTask
 abstract class GenerateAndroidStringsTask : DefaultTask() {
@@ -344,10 +383,28 @@ sentry {
     ignoredFlavors.set(setOf("foss"))
     if (!includeCrashReporting) ignoredBuildTypes.add("release")
     tracingInstrumentation.enabled.set(false)
-    org.set("metrolistgroup")
-    projectName.set("metrolist-kmp")
+    org.set("natunegroup")
+    projectName.set("natune")
     authToken.set(sentryAuthToken)
 }
+
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.inputStream().use(localProperties::load)
+}
+
+val discordApplicationIdLong =
+    sequenceOf(
+        localProperties.getProperty("DISCORD_APPLICATION_ID"),
+        System.getenv("DISCORD_APPLICATION_ID"),
+    ).mapNotNull { value -> value?.trim()?.toLongOrNull()?.takeIf { it > 0L } }
+        .firstOrNull() ?: 1569030685010821170L
+val discordRedirectScheme = "discord-$discordApplicationIdLong"
+val discordSocialSdkAar = rootProject.file("third_party/discord-social-sdk/android/discord_partner_sdk.aar")
+// Both the explicit opt-in and licensed AAR are required. Other builds have no native SDK task or dependency.
+val discordSocialSdkEnabled =
+    providers.gradleProperty("natune.discordSdk").orNull?.toBooleanStrictOrNull() == true && discordSocialSdkAar.isFile
 
 android {
     namespace = "com.metrolist.android"
@@ -368,17 +425,21 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.metrolist.music"
+        applicationId = "app.natune"
         minSdk = 24
         targetSdk = 37
-        versionCode = 158
+        versionCode = 1795269662
+        providers.environmentVariable("VERSION_CODE_OVERRIDE").orNull?.let { allocated ->
+            // The pre-KMP Natune release line allocates codes from UTC epoch seconds plus 6833.
+            versionCode = allocated.toInt().also { require(it > 1_795_269_661) { "Not an upgrade over the last Natune APK" } }
+        }
         versionName = appVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
 
-        buildConfigField("Long", "DISCORD_APP_ID", "1447278780795064401L")
-        // The primitive type makes this a compile-time constant, so foss builds drop the code it guards.
+        buildConfigField("Boolean", "DISCORD_SOCIAL_SDK_AVAILABLE", discordSocialSdkEnabled.toString())
+        buildConfigField("Long", "DISCORD_APPLICATION_ID_LONG", "${discordApplicationIdLong}L")
         buildConfigField("boolean", "UPDATER_ENABLED", "true")
         buildConfigField("String", "BUNDLED_LANGUAGE_TAGS", "\"${bundledLanguageTags.joinToString(",")}\"")
     }
@@ -426,7 +487,7 @@ android {
             // The embedded git revision would make a rebuild from any other commit, even a store text fix, differ.
             vcsInfo.include = false
             ndk.debugSymbolLevel = "FULL"
-            manifestPlaceholders["appLabel"] = "@string/app_name"
+            manifestPlaceholders["appLabel"] = "Natune"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -443,7 +504,7 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
-            manifestPlaceholders["appLabel"] = "@string/app_name_debug"
+            manifestPlaceholders["appLabel"] = "Natune Debug"
         }
     }
 
@@ -456,6 +517,24 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        prefab = discordSocialSdkEnabled
+    }
+
+    if (discordSocialSdkEnabled) {
+        defaultConfig {
+            externalNativeBuild {
+                cmake {
+                    arguments += "-DANDROID_STL=c++_shared"
+                    arguments += "-DNATUNE_DISCORD_SOCIAL_SDK=ON"
+                }
+            }
+        }
+        externalNativeBuild {
+            cmake {
+                path = file("src/main/cpp/CMakeLists.txt")
+                version = "4.1.2"
+            }
+        }
     }
 
     sourceSets {
@@ -535,6 +614,11 @@ val generateLauncherAliases =
     }
 
 androidComponents {
+    if (discordSocialSdkEnabled) {
+        gradle.taskGraph.whenReady {
+            require(!hasTask(":androidApp:compileFossReleaseKotlin")) { "Build FOSS without the Discord Social SDK" }
+        }
+    }
     beforeVariants { variantBuilder ->
         // The foss flavor is distributed as one release APK. Its debug and benchmark variants stay
         // disabled so a build tree only ever holds that one FOSS APK; with them enabled, assembleDebug
@@ -546,6 +630,15 @@ androidComponents {
     onVariants { variant ->
         variant.sources.res?.addGeneratedSourceDirectory(generateAndroidStrings, GenerateAndroidStringsTask::outputDirectory)
         variant.sources.manifests.addGeneratedManifestFile(generateLauncherAliases, GenerateLauncherAliasesTask::manifest)
+        if (discordSocialSdkEnabled) {
+            val capitalizedVariantName = variant.name.replaceFirstChar(Char::uppercaseChar)
+            val sdkManifest =
+                tasks.register<GenerateDiscordSdkManifestTask>("generate${capitalizedVariantName}DiscordSdkManifest") {
+                    redirectScheme.set(discordRedirectScheme)
+                    manifestOutputFile.set(layout.buildDirectory.file("generated/discordSdk/${variant.name}/AndroidManifest.xml"))
+                }
+            variant.sources.manifests.addGeneratedManifestFile(sdkManifest, GenerateDiscordSdkManifestTask::manifestOutputFile)
+        }
         variant.instrumentation.transformClassesWith(NavDisplayZIndexFallback::class.java, InstrumentationScope.ALL) {}
         variant.instrumentation.setAsmFramesComputationMode(FramesComputationMode.COMPUTE_FRAMES_FOR_INSTRUMENTED_METHODS)
         // Debug builds and the foss flavor keep the no-op reporters from src/debug/kotlin, so only the
@@ -597,6 +690,11 @@ val standardBenchmarkImplementation = configurations.create("standardBenchmarkIm
 
 dependencies {
     implementation(project(":shared"))
+
+    if (discordSocialSdkEnabled) {
+        implementation(files(discordSocialSdkAar))
+        implementation(libs.browser)
+    }
 
     implementation(libs.activity)
     implementation(libs.androidx.exifinterface)

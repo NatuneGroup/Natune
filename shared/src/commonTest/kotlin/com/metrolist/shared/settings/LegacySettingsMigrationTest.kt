@@ -6,10 +6,30 @@ import com.metrolist.shared.constants.DownloadedCollectionSortDirectionKey
 import com.metrolist.shared.constants.DownloadedCollectionSortKey
 import com.metrolist.shared.constants.KeepDownloadedPlaylistsJsonKey
 import com.metrolist.shared.constants.UpdateInstallMethodKey
+import com.metrolist.shared.backup.BackupCategory
+import com.metrolist.shared.backup.BackupFont
+import com.metrolist.shared.backup.BackupManifest
+import com.metrolist.shared.backup.BackupPlatform
+import com.metrolist.shared.backup.readBackupFont
+import com.metrolist.shared.backup.readBackupSettings
+import com.metrolist.shared.backup.readNatuneSettingsXml
+import com.metrolist.shared.backup.selectRestoredSettings
+import com.metrolist.shared.backup.withoutAccounts
+import com.metrolist.shared.constants.ArchivePoolCacheJsonKey
+import com.metrolist.shared.constants.ArchivePoolCustomBaseUrlKey
+import com.metrolist.shared.constants.ArchivePoolCustomReadKeyKey
+import com.metrolist.shared.constants.QobuzTokensKey
+import com.metrolist.shared.constants.QqMusicKeyKey
+import com.metrolist.shared.equalizer.ClarityPreset
+import com.metrolist.shared.equalizer.EqualizerProfile
 import com.metrolist.shared.model.CollectionSort
 import com.metrolist.shared.model.LyricsProvider
 import com.metrolist.shared.model.SortDirection
+import com.metrolist.shared.settings.PortableSetting
+import com.metrolist.shared.settings.PortableSettings
+import com.metrolist.shared.settings.SettingType
 import com.russhwolf.settings.MapSettings
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -18,6 +38,198 @@ import kotlin.test.assertTrue
 import com.russhwolf.settings.Settings as MultiplatformSettings
 
 class LegacySettingsMigrationTest {
+    @Test
+    fun sourceCredentialsStayOutOfSettingsBackupsAndPoolCacheStaysOnTheDevice() {
+        val qobuzAccounts = """[{"token":"test-user-auth","appId":"test-app","appSecret":"test-app-secret"}]"""
+        val settings =
+            Settings(MapSettings()).apply {
+                archivePoolEnabled = true
+                archivePoolCustomReadKey = "test-pool-credential"
+                archivePoolCacheJson = """{"accounts":[{"token":"test-cached-session"}]}"""
+                qqMusicKey = "test-music-credential"
+                qobuzTokens = qobuzAccounts
+            }
+        val export = settings.exportBackupSettings()
+        val public = export.withoutAccounts(BackupCategory.entries.toSet())
+        assertFalse(public.entries.any { it.key in setOf(ArchivePoolCustomReadKeyKey, QqMusicKeyKey, QobuzTokensKey) })
+        assertEquals(qobuzAccounts, export.entries.single { it.key == QobuzTokensKey }.value)
+        assertFalse(export.entries.any { it.key == ArchivePoolCacheJsonKey })
+
+        val restored = Settings(MapSettings()).apply { archivePoolCustomReadKey = "existing-test-credential" }
+        restored.importBackupSettings(selectRestoredSettings(public, null, restored.exportBackupSettings(), setOf(BackupCategory.SETTINGS)))
+        assertTrue(restored.archivePoolEnabled)
+        assertEquals("existing-test-credential", restored.archivePoolCustomReadKey)
+    }
+
+    @Test
+    fun restoringAnotherPoolConnectionDoesNotCarryOverTheCurrentReadKey() {
+        val settings =
+            Settings(MapSettings()).apply {
+                archivePoolCustomBaseUrl = "https://old.example.test"
+                archivePoolCustomReadKey = "existing-test-credential"
+            }
+        val accounts = listOf(PortableSetting(ArchivePoolCustomBaseUrlKey, SettingType.STRING, "https://new.example.test"))
+        settings.importBackupSettings(
+            selectRestoredSettings(null, accounts, settings.exportBackupSettings(), setOf(BackupCategory.ACCOUNT)),
+        )
+        assertEquals("https://new.example.test", settings.archivePoolCustomBaseUrl)
+        assertEquals("", settings.archivePoolCustomReadKey)
+    }
+
+    @Test
+    fun natuneSettingsRestoreStylesWithoutReplacingTheSignedInAccount() {
+        val settings = Settings(MapSettings()).apply { innerTubeCookie = "local-test-session" }
+        val json =
+            """
+            {"formatVersion":1,"entries":[
+                {"name":"playerDesignStyle","kind":"STRING","value":"LOOPER"},
+                {"name":"homeSource","kind":"STRING","value":"SPOTIFY"},
+                {"name":"playerDesignStyle","kind":"STRING","value":"V7"},
+                {"name":"lyricsTextSize","kind":"FLOAT","value":"damaged"},
+                {"kind":"STRING","value":"unnamed"},
+                {"name":"customFontUri","kind":"STRING","value":"content://fonts/Inter.ttf"},
+                {"name":"customFontName","kind":"STRING","value":"Inter.ttf"},
+                {"name":"innerTubeCookie","kind":"STRING","value":"not-imported"}
+            ]}
+            """.trimIndent()
+        val manifest = BackupManifest(1, BackupPlatform.ANDROID, 39, "natune.android.backup")
+        settings.importBackupSettings(settings.readBackupSettings(Json, json, manifest))
+        assertEquals(NatunePlayerDesignStyle.LOOPER, settings.natunePlayerDesignStyle)
+        assertEquals("SPOTIFY", settings.homeSource)
+        assertEquals("local-test-session", settings.innerTubeCookie)
+        // Natune leaves update notifications off until they are turned on.
+        assertFalse(settings.updateNotifications)
+        // Natune names the font file after the hash of its address.
+        assertEquals(BackupFont("fonts/b34810c8.ttf", "Inter.ttf", alwaysSelected = true), readBackupFont(Json, json, manifest))
+        val xml =
+            """
+            <ArchiveTuneBackup><Settings>
+                <string name="playerDesignStyle" value="V7"/>
+                <float name="lyricsTextSize" value="28.5"/>
+            </Settings></ArchiveTuneBackup>
+            """.trimIndent()
+        settings.importBackupSettings(settings.readNatuneSettingsXml(xml))
+        assertEquals(NatunePlayerDesignStyle.V7, settings.natunePlayerDesignStyle)
+        assertEquals(28.5f, settings.natuneLyricsFontSize)
+        assertEquals("local-test-session", settings.innerTubeCookie)
+    }
+
+    @Test
+    fun upgradingOrRestoringOldLyricsSettingsKeepsAWorkingRenderer() {
+        val previousChoices =
+            listOf(
+                1 to NatuneLyricsEngine.ENHANCED,
+                2 to NatuneLyricsEngine.ENHANCED,
+                3 to NatuneLyricsEngine.METROLIST,
+            )
+        for ((previousMode, expectedEngine) in previousChoices) {
+            val oldPreferences =
+                MapSettings(
+                    "settingsMigrationVersion" to 15,
+                    "natuneLyricsMode" to previousMode,
+                )
+            val upgraded = Settings(oldPreferences)
+            val restored = Settings(MapSettings())
+            restored.importBackupSettings(
+                PortableSettings(
+                    entries =
+                        listOf(
+                            PortableSetting("natuneLyricsMode", SettingType.INT, previousMode.toString()),
+                            PortableSetting("natuneLyricsV2GlowFactor", SettingType.FLOAT, "1.2"),
+                        ),
+                ),
+            )
+            for (settings in listOf(upgraded, restored, Settings(oldPreferences))) {
+                val expectedStyle = if (previousMode == 3) NatuneLyricsStyle.SIMPMUSIC else NatuneLyricsStyle.DEFAULT
+                assertEquals(expectedStyle, settings.natuneLyricsStyle)
+                assertEquals(expectedEngine, settings.natuneLyricsEngine)
+                assertFalse(settings.exportBackupSettings().entries.any { it.key == "natuneLyricsMode" })
+            }
+        }
+    }
+
+    @Test
+    fun natuneEqualizerProfilesSurviveUpgradeAndBackupRestore() {
+        val legacy =
+            mapOf(
+                "equalizerCustomProfilesJson" to
+                    """
+                    {"profiles":[
+                        {"id":"commute","name":"Train","bandCenterFreqHz":[60,2400],"bandLevelsMb":[-200,350],
+                         "outputGainMb":-650,"outputGainEnabled":true},
+                        {"id":"damaged","name":"Damaged","bandCenterFreqHz":[80],"bandLevelsMb":[]},
+                        {"id":"night","name":"Quiet","bandCenterFreqHz":[400],"bandLevelsMb":[-25],
+                         "outputGainMb":700,"outputGainEnabled":false}
+                    ]}
+                    """.trimIndent(),
+                "equalizerSelectedProfileId" to "profile:commute",
+                "equalizerEnabled" to false,
+                "audioProcessingEnabled" to false,
+                "dspSettingsJson" to
+                    """
+                    {"version":1,"clarity":"headphone","dcBlocker":true,"limiter":true,"limiterCeilingDb":-2.5,
+                    "dither":{"enabled":true,"bitDepth":24,"seed":199}}
+                    """.trimIndent(),
+            )
+        val upgraded = Settings(MapSettings("settingsMigrationVersion" to 15, *legacy.toList().toTypedArray()))
+        val restored = Settings(MapSettings())
+        restored.importBackupSettings(restored.portableSettingsFromLegacy(legacy))
+
+        for (settings in listOf(upgraded, restored)) {
+            val profiles = Json.decodeFromString<List<EqualizerProfile>>(settings.equalizerProfilesJson)
+            val active = profiles.single { it.id == settings.equalizerActiveProfileId }
+            assertEquals("Train", active.name)
+            assertEquals(listOf(60.0 to -2.0, 2400.0 to 3.5), active.bands.map { it.frequency to it.gain })
+            assertEquals(-6.5, active.outputGainDb)
+            assertEquals(0.0, profiles.single { it.name == "Quiet" }.outputGainDb)
+            assertFalse(settings.equalizerEnabled)
+            assertFalse(settings.audioProcessingEnabled)
+            assertEquals(ClarityPreset.HEADPHONE, settings.dspClarityPreset)
+            assertTrue(settings.dspDcBlocker)
+            assertTrue(settings.dspLimiter)
+            assertEquals(-2.5f, settings.dspLimiterCeilingDb)
+            assertTrue(settings.dspDither)
+            assertEquals(24, settings.dspDitherBits)
+            assertEquals(199, settings.dspDitherSeed)
+        }
+    }
+
+    @Test
+    fun navigationBarSettingsSavedBeforeThePortAreConverted() {
+        // Saved before the port: other names, the height in dp, the compact mode by position and settings now removed.
+        val old =
+            mapOf(
+                "natuneNavigationBarCompactBehavior" to 2,
+                "natuneNavigationBarHeight" to 72f,
+                "natuneNavigationBarShowLabels" to false,
+                "natuneNavigationBarIconSize" to 26f,
+                "mochyProfilePhotoUri" to "content://photo",
+            )
+        val backup =
+            PortableSettings(
+                entries =
+                    old.map { (key, value) ->
+                        val type =
+                            when (value) {
+                                is Int -> SettingType.INT
+                                is Float -> SettingType.FLOAT
+                                is Boolean -> SettingType.BOOLEAN
+                                else -> SettingType.STRING
+                            }
+                        PortableSetting(key, type, value.toString())
+                    } + PortableSetting("updateNotifications", SettingType.BOOLEAN, "false"),
+            )
+        val restored = Settings(MapSettings())
+        restored.importBackupSettings(restored.readBackupSettings(Json, Json.encodeToString(PortableSettings.serializer(), backup), null))
+        val upgraded = Settings(MapSettings(*old.toList().toTypedArray()))
+        for (settings in listOf(restored, upgraded)) {
+            assertEquals("ALWAYS_COMPACT", settings.natuneNavigationBarCompactBehavior)
+            assertEquals(1.125f, settings.natuneNavigationBarHeight)
+            assertTrue(settings.natuneHideNavigationBarLabels)
+        }
+        assertFalse(restored.updateNotifications)
+    }
+
     @Test
     fun legacyLocaleSentinelsAreRepairedEvenAfterEarlierMigrations() {
         for (version in listOf(0, 2, 11, 14)) {
@@ -244,7 +456,7 @@ class LegacySettingsMigrationTest {
     fun storedLyricsProvidersDropRetiredSourcesAndKeepTheRemainingOrder() {
         val backing =
             MapSettings(
-                "lyricsProviderOrder" to "KUGOU,LyricsPlus,LRCLIB,BETTERLYRICS,LYPRIO,UNISON,PAXSENIX,LRCRED",
+                "lyricsProviderOrder" to "KUGOU,LyricsPlus,LRCLIB,BETTERLYRICS,UNKNOWN,UNISON,PAXSENIX,LRCRED",
                 "lyricsEnabledProviders" to "LyricsPlus,LRCLIB,KUGOU",
                 "enableLyricsPlus" to true,
             )
@@ -254,7 +466,6 @@ class LegacySettingsMigrationTest {
                 LyricsProvider.KUGOU,
                 LyricsProvider.LRCLIB,
                 LyricsProvider.BETTERLYRICS,
-                LyricsProvider.LYPRIO,
                 LyricsProvider.UNISON,
                 LyricsProvider.PAXSENIX,
                 LyricsProvider.LRCRED,
@@ -262,6 +473,7 @@ class LegacySettingsMigrationTest {
                 LyricsProvider.YOUTUBESUBTITLE,
                 LyricsProvider.YOUTUBE,
                 LyricsProvider.SIMPMUSIC,
+                LyricsProvider.YOULYPLUS,
             )
         val order = LyricsProvider.parseUserOrderFromStoredCsv(settings.lyricsProviderOrder)
         assertEquals(expected, order)
@@ -287,7 +499,6 @@ class LegacySettingsMigrationTest {
         for (csv in listOf(
             "BETTERLYRICS,LRCLIB,KUGOU",
             "BETTERLYRICS,UNISON,LRCLIB,KUGOU,PAXSENIX",
-            "LYPRIO,BETTERLYRICS,UNISON,LRCLIB,KUGOU,PAXSENIX",
         )) {
             val remaining = csv.split(",").map { LyricsProvider.valueOf(it) }
             assertEquals(remaining.toSet(), LyricsProvider.parseEnabledFromStoredCsv(csv))
@@ -346,7 +557,7 @@ class LegacySettingsMigrationTest {
             assertEquals("OpenRouter", backing.getString("lyricsAiProvider", ""))
             assertEquals("~google/gemini-flash-latest", backing.getString("lyricsAiModel", ""))
             assertEquals("google/gemini-flash-latest", backing.getString("lyricsAiDetectorModel", ""))
-            assertEquals(14, backing.getInt("settingsMigrationVersion", 0))
+            assertEquals(16, backing.getInt("settingsMigrationVersion", 0))
         }
     }
 
@@ -366,7 +577,7 @@ class LegacySettingsMigrationTest {
             assertTrue(settings.forceBottomNavBar)
             migrateLegacySettings(backing)
             assertEquals(0.85f, backing.getFloat("density_scale_factor", 1f))
-            assertEquals(14, backing.getInt("settingsMigrationVersion", 0))
+            assertEquals(16, backing.getInt("settingsMigrationVersion", 0))
         }
     }
 
@@ -470,7 +681,7 @@ class LegacySettingsMigrationTest {
         assertEquals(PlayerThumbnailStyle.COMPACT, settings.playerThumbnailStyle)
         assertEquals(PlayerBackgroundStyle.SOLID, settings.playerBackgroundStyle)
         assertFalse(settings.enableAnimatedCovers)
-        assertEquals(14, backing.getInt("settingsMigrationVersion", 0))
+        assertEquals(16, backing.getInt("settingsMigrationVersion", 0))
     }
 
     @Test
@@ -486,7 +697,7 @@ class LegacySettingsMigrationTest {
         assertTrue(settings.enableAnimatedCovers)
         assertTrue(settings.playerCanvasEnabled)
         assertEquals(PlayerThumbnailStyle.COMPACT, settings.playerThumbnailStyle)
-        assertEquals(14, backing.getInt("settingsMigrationVersion", 0))
+        assertEquals(16, backing.getInt("settingsMigrationVersion", 0))
     }
 
     @Test
@@ -569,7 +780,7 @@ class LegacySettingsMigrationTest {
 
         assertEquals(ThemeMode.PURE_BLACK, settings.themeMode)
         assertFalse(backing.hasKey("pureBlack"))
-        assertEquals(14, backing.getInt("settingsMigrationVersion", 0))
+        assertEquals(16, backing.getInt("settingsMigrationVersion", 0))
     }
 
     @Test
@@ -767,7 +978,7 @@ class LegacySettingsMigrationTest {
 
         migrateLegacySettings(backing)
 
-        assertEquals(14, backing.getInt("settingsMigrationVersion", 0))
+        assertEquals(16, backing.getInt("settingsMigrationVersion", 0))
         assertTrue(listOf("desktopSidebarExpanded", "discordRpcAppId", "lastLibraryItemsJson").none(backing::hasKey))
         assertTrue(backing.getBoolean("enableDiscordIntegration", false))
     }
@@ -795,7 +1006,7 @@ class LegacySettingsMigrationTest {
 
         migrateLegacySettings(backing)
 
-        assertEquals(14, backing.getInt("settingsMigrationVersion", 0))
+        assertEquals(16, backing.getInt("settingsMigrationVersion", 0))
         assertTrue(
             listOf(
                 "enableMusicVideos",

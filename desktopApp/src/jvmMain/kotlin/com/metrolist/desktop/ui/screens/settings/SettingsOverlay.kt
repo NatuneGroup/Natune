@@ -21,7 +21,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -38,7 +37,6 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import com.metrolist.desktop.spotifyimport.SpotifyLoginDialog
 import com.metrolist.desktop.state.DesktopLocaleManager
 import com.metrolist.desktop.state.app.DesktopNavigation
 import com.metrolist.desktop.state.app.UiState
@@ -92,8 +90,8 @@ import com.metrolist.shared.model.ArtistSource
 import com.metrolist.shared.network.sharedHttpEngine
 import com.metrolist.shared.playback.ffmpeg.audioOutputDevices
 import com.metrolist.shared.settings.FontOption
+import com.metrolist.shared.settings.NatuneAppFontPreference
 import com.metrolist.shared.settings.Settings
-import com.metrolist.shared.spotifyimport.SpotifyImportManager
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.applyContentRegion
 import com.metrolist.shared.state.contentCountryCodes
@@ -116,14 +114,11 @@ import com.metrolist.shared.ui.settings.settingsPageSubtitle
 import com.metrolist.shared.ui.utils.rememberFileSizeFormatter
 import com.metrolist.shared.utils.OsUtil
 import com.metrolist.shared.utils.openUrl
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import meow.nyx.spotlib.SpotifyClient
-import meow.nyx.spotlib.SpotifyConfig
 import org.jetbrains.compose.resources.stringResource
 import java.awt.Desktop
 import java.util.Locale
@@ -219,8 +214,11 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
                 description =
                     settingsPageSubtitle(
                         stringResource(Res.string.settings_system_font_summary),
-                        if (Settings.shared.appFont ==
-                            FontOption.SYSTEM
+                        if (Settings.shared.natuneAppFont == NatuneAppFontPreference.SYSTEM ||
+                            (
+                                Settings.shared.natuneAppFont == NatuneAppFontPreference.PLATFORM &&
+                                    Settings.shared.appFont == FontOption.SYSTEM && Settings.shared.hasSavedAppFont
+                            )
                         ) {
                             stringResource(Res.string.app_font_active)
                         } else {
@@ -228,7 +226,10 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
                         },
                     ),
                 enabled = downloadingFont == null,
-                onClick = { Settings.shared.appFont = FontOption.SYSTEM },
+                onClick = {
+                    Settings.shared.appFont = FontOption.SYSTEM
+                    Settings.shared.natuneAppFont = NatuneAppFontPreference.SYSTEM
+                },
             ),
         ) +
             listOfNotNull(
@@ -264,13 +265,18 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
                         id = FontOption.CUSTOM.name,
                         title = name,
                         description =
-                            if (Settings.shared.appFont == FontOption.CUSTOM) {
+                            if (Settings.shared.natuneAppFont == NatuneAppFontPreference.PLATFORM &&
+                                Settings.shared.appFont == FontOption.CUSTOM
+                            ) {
                                 stringResource(Res.string.app_font_active)
                             } else {
                                 stringResource(Res.string.app_font_installed)
                             },
                         enabled = downloadingFont == null,
-                        onClick = { Settings.shared.appFont = FontOption.CUSTOM },
+                        onClick = {
+                            Settings.shared.appFont = FontOption.CUSTOM
+                            Settings.shared.natuneAppFont = NatuneAppFontPreference.PLATFORM
+                        },
                     )
                 },
             )
@@ -284,16 +290,23 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
                 description =
                     when {
                         downloadingFont == option -> stringResource(Res.string.app_font_downloading, fontLabel)
+
                         installedFontOptions == null -> stringResource(Res.string.app_font_checking)
+
                         failedFontDownload == option -> stringResource(Res.string.app_font_download_error, fontLabel)
-                        Settings.shared.appFont == option && installed -> stringResource(Res.string.app_font_active)
+
+                        Settings.shared.natuneAppFont == NatuneAppFontPreference.PLATFORM &&
+                            Settings.shared.appFont == option && installed -> stringResource(Res.string.app_font_active)
+
                         installed -> stringResource(Res.string.app_font_installed)
+
                         else -> stringResource(Res.string.app_font_download_and_use)
                     },
                 enabled = installedFontOptions != null && downloadingFont == null,
                 onClick = {
                     if (installed) {
                         Settings.shared.appFont = option
+                        Settings.shared.natuneAppFont = NatuneAppFontPreference.PLATFORM
                     } else {
                         downloadingFont = option
                         failedFontDownload = null
@@ -303,6 +316,7 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
                                     onSuccess = {
                                         installedFontOptions = installedFontOptions.orEmpty() + option
                                         Settings.shared.appFont = option
+                                        Settings.shared.natuneAppFont = NatuneAppFontPreference.PLATFORM
                                     },
                                     onFailure = { failedFontDownload = option },
                                 )

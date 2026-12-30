@@ -86,6 +86,9 @@ import com.metrolist.shared.playback.TokenlessStreamRenewal
 import com.metrolist.shared.playback.YouTubePlaybackReporter
 import com.metrolist.shared.playback.asManuallyAddedQueueItem
 import com.metrolist.shared.playback.automix.AUTOMIX_ARM_LEAD_MS
+import com.metrolist.shared.playback.automix.AUTOMIX_PREPARATION_LEAD_MS
+import com.metrolist.shared.playback.automix.transitionGains
+import com.metrolist.shared.playback.ffmpeg.rangeHttpClient
 import com.metrolist.shared.playback.automix.AutomixCache
 import com.metrolist.shared.playback.automix.AutomixTransition
 import com.metrolist.shared.playback.enqueueSongs
@@ -95,7 +98,6 @@ import com.metrolist.shared.playback.ffmpeg.SabrInputStream
 import com.metrolist.shared.playback.findPlaybackHttpStatusCode
 import com.metrolist.shared.playback.normalizationGain
 import com.metrolist.shared.playback.playbackAudioQuality
-import com.metrolist.shared.playback.playbackCrossfadeGains
 import com.metrolist.shared.playback.playbackCrossfadeProgress
 import com.metrolist.shared.playback.playbackFailureCategory
 import com.metrolist.shared.playback.playbackOutputGain
@@ -1225,8 +1227,8 @@ class ExoPlaybackPlayer(
             snapshotFlow {
                 Triple(
                     EqualizerProfiles.configuration,
-                    Triple(Settings.shared.skipSilence, Settings.shared.crossfadeEnabled, isMixQueue()),
-                    Settings.shared.audioNormalization to Settings.shared.loudnessLevel,
+                    Triple(Settings.shared.skipSilence, Settings.shared.playbackTransitionsEnabled, isMixQueue()),
+                    Settings.shared.playbackNormalizationEnabled to Settings.shared.loudnessLevel,
                 )
             }.combine(AudioSpectrumMeter.hasConsumers) { _, _ -> Unit }
                 .collect { applyAudioPreferences() }
@@ -1264,7 +1266,11 @@ class ExoPlaybackPlayer(
                     _playbackSpeed,
                 ) { playing, wantsPlayback, state, visible, speed ->
                     Triple(shouldSamplePlaybackProgress(playing, wantsPlayback, state), visible, speed)
-                }.combine(snapshotFlow { Settings.shared.crossfadeEnabled to Settings.shared.crossfadeDuration }) { playback, crossfade ->
+                }.combine(snapshotFlow {
+                    val settings = Settings.shared
+                    val lead = if (settings.automixEnabled && !isMixQueue()) AUTOMIX_PREPARATION_LEAD_MS else 0L
+                    settings.playbackTransitionsEnabled to (settings.playbackTransitionDurationMs + lead)
+                }) { playback, crossfade ->
                     playback to crossfade
                 }.combine(sleepingForOffloadState) { state, sleeping ->
                     state to sleeping
@@ -1293,7 +1299,7 @@ class ExoPlaybackPlayer(
                                 durationMs = exo.duration,
                                 playbackSpeed = speed,
                                 crossfadeEnabled = crossfade.first,
-                                crossfadeDurationMs = (crossfade.second * 1_000f).toLong().coerceAtLeast(1_000L),
+                                crossfadeDurationMs = crossfade.second.coerceAtLeast(1_000L),
                                 urgentBackgroundCheck = urgentBackgroundCheck,
                             )
                         delay(pollIntervalMs.milliseconds)
@@ -2161,7 +2167,7 @@ class ExoPlaybackPlayer(
                     // The next song cannot join a player whose renderers were chosen for the other mode.
                     spliceProcessors[exo]?.mixing == mixing &&
                     (
-                        !Settings.shared.crossfadeEnabled || mixPair ||
+                        !Settings.shared.playbackTransitionsEnabled || mixPair ||
                             (Settings.shared.crossfadeGapless && songsShareAlbum(queue.currentSong(), queue.peekNext()))
                     )
             if (mixSource != null || gapless) {
@@ -2239,7 +2245,7 @@ class ExoPlaybackPlayer(
                         },
                 )
             normalizationProcessors[candidate]?.resource = resource
-            if (startPaused && Settings.shared.crossfadeEnabled) {
+            if (startPaused && Settings.shared.playbackTransitionsEnabled) {
                 silenceSupport.getValue(candidate).playoutTracker.waitingForStart = true
             }
             var candidateAudioSource: SeekableMediaSource? = null
@@ -2509,7 +2515,7 @@ class ExoPlaybackPlayer(
                     speed = parameters.speed,
                     pitch = parameters.pitch,
                     // Offload bypasses the splice, which a mixed playlist's queue needs.
-                    crossfade = Settings.shared.crossfadeEnabled || spliceProcessors[player]?.mixing == true,
+                    crossfade = Settings.shared.playbackTransitionsEnabled || spliceProcessors[player]?.mixing == true,
                     meterActive = AudioSpectrumMeter.hasConsumers.value,
                     audioResourceAvailable = resource != null,
                     outputFailed = offloadFailed,
@@ -2546,7 +2552,7 @@ class ExoPlaybackPlayer(
         val tail = fadingOut
         val outgoing = tail?.player ?: exo
         val incoming = if (tail != null) exo else nextPlayer ?: return
-        val (outgoingGain, incomingGain) = playbackCrossfadeGains(progress)
+        val (outgoingGain, incomingGain) = transitionGains(progress, Settings.shared.automixEnabled)
         if (tail == null) {
             transitionGain = outgoingGain
             nextTransitionGain = incomingGain
@@ -3926,6 +3932,15 @@ class ExoPlaybackPlayer(
             }
         }
 
+    override fun reloadCurrentSong(
+        positionMs: Long,
+        resumePlayback: Boolean,
+    ): Boolean {
+        val song = queue.currentSong() ?: currentSongValue ?: return false
+        request(song, positionMs, resumePlayback)
+        return true
+    }
+
     private fun request(
         song: SongItem?,
         positionMs: Long = 0L,
@@ -4897,6 +4912,7 @@ private fun buildDirectDataSourceFactory(
         val source =
             HttpRangeInputStream(
                 url = url,
+                httpClient = resource.rangeHttpClient(url),
                 requestHeaders = resource.headers,
                 mediaSize = size,
                 chunkSize = directMediaChunkSize(resource, video),
@@ -4917,13 +4933,12 @@ private fun buildDirectDataSourceFactory(
             ).also(onSourceOpened)
         return DataSource.Factory { SeekableMediaDataSource(source) }
     }
-    return DefaultDataSource.Factory(
-        context,
+    val httpFactory =
         StatusReportingHttpDataSourceFactory(
             OfflineModeDataSourceFactory(DefaultHttpDataSource.Factory().setDefaultRequestProperties(resource.headers)),
             onResponseStatus,
-        ),
-    )
+        )
+    return if (resource.sourceStream != null) httpFactory else DefaultDataSource.Factory(context, httpFactory)
 }
 
 internal fun buildMediaSource(

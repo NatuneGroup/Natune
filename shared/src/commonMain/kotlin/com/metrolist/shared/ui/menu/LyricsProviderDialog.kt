@@ -50,10 +50,10 @@ import com.metrolist.shared.generated.resources.brand_kugou
 import com.metrolist.shared.generated.resources.brand_limusic
 import com.metrolist.shared.generated.resources.brand_lrclib
 import com.metrolist.shared.generated.resources.brand_lrcred
-import com.metrolist.shared.generated.resources.brand_lyprio
 import com.metrolist.shared.generated.resources.brand_paxsenix
 import com.metrolist.shared.generated.resources.brand_simpmusic
 import com.metrolist.shared.generated.resources.brand_unison
+import com.metrolist.shared.generated.resources.brand_youlyplus
 import com.metrolist.shared.generated.resources.choose_lyrics
 import com.metrolist.shared.generated.resources.close
 import com.metrolist.shared.generated.resources.collapse
@@ -297,7 +297,6 @@ internal fun lyricsProviderName(provider: LyricsProvider): String =
     stringResource(
         when (provider) {
             LyricsProvider.USER -> Res.string.lyrics_provider_user
-            LyricsProvider.LYPRIO -> Res.string.brand_lyprio
             LyricsProvider.BETTERLYRICS -> Res.string.brand_better_lyrics
             LyricsProvider.LRCRED -> Res.string.brand_lrcred
             LyricsProvider.UNISON -> Res.string.brand_unison
@@ -305,6 +304,7 @@ internal fun lyricsProviderName(provider: LyricsProvider): String =
             LyricsProvider.LRCLIB -> Res.string.brand_lrclib
             LyricsProvider.KUGOU -> Res.string.brand_kugou
             LyricsProvider.PAXSENIX -> Res.string.brand_paxsenix
+            LyricsProvider.YOULYPLUS -> Res.string.brand_youlyplus
             LyricsProvider.YOUTUBESUBTITLE -> Res.string.lyrics_youtube_captions
             LyricsProvider.YOUTUBE -> Res.string.youtube_music
             LyricsProvider.SIMPMUSIC -> Res.string.brand_simpmusic

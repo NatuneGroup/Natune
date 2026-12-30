@@ -569,7 +569,6 @@
     <string name="lyrics_provider_lrcred_description">పంక్తి-స్థాయి మరియు శబ్ద-శబ్ద ఉన్న గీతలు ఆటో సమకాలీకరించడం లేదా సమయ ముద్రలు తో ఉన్న డేటాబేస్</string>
     <string name="lyrics_provider_kugou_description">సమయానుగుణంగా పంక్తి-సమకాలీకరించే ఎల్.ఆర్.సీ (LRC), ముఖ్యంగా చైనీస్ మరియు ఆసియా పాటలు కోసం బాగుంటుండి</string>
     <string name="lyrics_provider_paxsenix_description">పక్సేనిక్స్ (Paxsenix), యాపిల్ మ్యూజిక్ (Apple Music) నుండి శబ్ద-సమకాలీకరించిన సాహిత్యాలు, వెనుక ఉన్న గాత్రాలు మరియు ట్రాన్స్‌లిటరేషన్లను తెస్తుంది</string>
-    <string name="lyrics_provider_lyrics_plus_description">శబ్ద లేదా సాహిత్య సమయ సూచికలు, గాయక పాత్రలు, వెనుక ఉన్న గాత్రాలు, మరియు ట్రాన్స్‌లిటరేషన్లను ఉన్న బహుళ-బ్యాకేండ ఉన్న మూలము</string>
     <string name="lyrics_provider_unknown_description">పాట సాహిత్యానికి ఇంకొక మూలము</string>
     <string name="lyrics_text_position_left">ఎడమ</string>
     <string name="lyrics_text_position_center">మద్యలో</string>

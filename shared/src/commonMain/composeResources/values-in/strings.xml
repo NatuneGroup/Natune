@@ -477,7 +477,6 @@
     <string name="lyrics_provider_lrcred_description">Database lirik per-baris dan per-kata dengan timestamp atau sinkronisasi otomatis</string>
     <string name="lyrics_provider_kugou_description">LRC tersinkronisasi per baris dengan pencocokan durasi, sangat berguna untuk musik Tiongkok dan Asia</string>
     <string name="lyrics_provider_paxsenix_description">Paxsenix mencari dan mengambil lirik tersinkronisasi per kata, vokal latar, dan transliterasi dari Apple Music</string>
-    <string name="lyrics_provider_lyrics_plus_description">Sumber multi-backend dengan sinkronisasi per kata atau baris, peran penyanyi, vokal latar, dan transliterasi</string>
     <string name="lyrics_provider_unknown_description">Sumber lirik tambahan</string>
     <string name="lyrics_text_position_left">Kiri</string>
     <string name="lyrics_text_position_center">Tengah</string>

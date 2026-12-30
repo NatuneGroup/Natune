@@ -123,6 +123,8 @@ import com.metrolist.shared.model.LyricsEntry
 import com.metrolist.shared.model.LyricsTranslationProgress
 import com.metrolist.shared.model.MlxMeta
 import com.metrolist.shared.playback.PlaybackSeekSource
+import com.metrolist.shared.settings.NatuneLyricsEngine
+import com.metrolist.shared.settings.NatuneLyricsStyle
 import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.zoomedLyricsTextSize
@@ -131,6 +133,7 @@ import com.metrolist.shared.ui.components.lyrics.words.LocalLyricsAnimationVisib
 import com.metrolist.shared.ui.components.lyrics.words.LyricsAnimationStyle
 import com.metrolist.shared.ui.components.lyrics.words.withLyricsMotion
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.natune.lyrics.NatuneLyricsRenderer
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.theme.dimmed
 import com.metrolist.shared.ui.utils.DragScrollableColumn
@@ -304,6 +307,34 @@ fun LyricsView(
 ) {
     val compactLines = LocalCompactPlayerLyrics.current
     val textColor = resolveLyricsTextColor(textColor)
+    val settings = Settings.shared
+    val lyricsStyle = settings.natuneLyricsStyle
+    DisposableEffect(Unit) {
+        onDispose(onLyricsClosed)
+    }
+    if (lyricsStyle == NatuneLyricsStyle.SIMPMUSIC || settings.natuneLyricsEngine == NatuneLyricsEngine.ENHANCED) {
+        NatuneLyricsRenderer(
+            style = lyricsStyle,
+            lyrics = lyrics,
+            noLyricsText = noLyricsText,
+            isLoading = isLoading,
+            isPlaying = isPlaying && isVisible && !isBuffering,
+            currentPosition = currentPosition,
+            currentPositionFlow = currentPositionFlow,
+            positionReader = positionReader,
+            playbackSpeed = playbackSpeed,
+            timingOffsetMs = LyricsUtils.combinedLyricsOffsetMs(timingOffsetMs, Settings.shared.globalLyricsOffsetMs),
+            textColor = textColor,
+            onSeek = onSeek,
+            modifier = modifier,
+            agents = agents,
+            selection = selectionState ?: remember(songId, lyrics) { LyricsSelectionState() },
+            onShareSelection = onShareSelection,
+            songwriters = songwriters,
+            songId = songId,
+        )
+        return
+    }
     val translationShimmer = rememberTranslationShimmer(translationProgress.isTranslating && isVisible)
     val shimmerColor = MaterialTheme.colorScheme.primary
     val globalOffsetMs = Settings.shared.globalLyricsOffsetMs
@@ -339,10 +370,6 @@ fun LyricsView(
             it.value = currentPosition
             LaunchedEffect(currentPosition) { it.value = currentPosition }
         }
-
-    DisposableEffect(Unit) {
-        onDispose(onLyricsClosed)
-    }
 
     val validSongwriters =
         remember(songwriters) {

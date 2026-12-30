@@ -48,7 +48,7 @@ enum class MiniPlayerLayout(
 val MiniPlayerType.layout: MiniPlayerLayout
     get() =
         when (this) {
-            MiniPlayerType.EXPRESSIVE -> MiniPlayerLayout.EXPRESSIVE
+            MiniPlayerType.NATUNE, MiniPlayerType.EXPRESSIVE -> MiniPlayerLayout.EXPRESSIVE
             MiniPlayerType.MODERN -> MiniPlayerLayout.MODERN
             MiniPlayerType.VINTAGE -> MiniPlayerLayout.VINTAGE
         }

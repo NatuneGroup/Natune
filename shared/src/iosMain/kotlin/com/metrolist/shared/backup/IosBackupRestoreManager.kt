@@ -515,8 +515,9 @@ class IosBackupRestoreManager(
             check(walEntry == null || databaseEntry != null) { "Backup WAL has no database" }
             val settingsEntry = entries.singleOrNull { it.name == BACKUP_SETTINGS_ENTRY }
             val legacySettingsEntry = entries.singleOrNull { it.name == LEGACY_SETTINGS_ENTRY }
+            val xmlSettingsEntry = entries.singleOrNull { it.name == NATUNE_SETTINGS_XML_ENTRY }
             check(
-                databaseEntry != null || settingsEntry != null || legacySettingsEntry != null,
+                databaseEntry != null || settingsEntry != null || legacySettingsEntry != null || xmlSettingsEntry != null,
             ) { "Backup does not contain Metrolist data" }
             databaseEntry?.let {
                 accountExtracted(copyEntry(archive, it, stagedDatabase, BackupArchiveLimits.DATABASE_BYTES))
@@ -536,7 +537,11 @@ class IosBackupRestoreManager(
                 }
             var portableSettings =
                 portableBytes?.let {
-                    json.decodeFromString(PortableSettings.serializer(), it.decodeToString()).also(settings::validatePortableSettings)
+                    settings.readBackupSettings(json, it.decodeToString(), manifest)
+                } ?: xmlSettingsEntry?.let { entry ->
+                    val bytes = readEntry(archive, entry, BackupArchiveLimits.SETTINGS_BYTES)
+                    accountExtracted(bytes.size.toLong())
+                    settings.readNatuneSettingsXml(bytes.decodeToString())
                 } ?: legacyBytes?.let {
                     settings.portableSettingsFromLegacy(decodeLegacyPreferences(it)).also(settings::validatePortableSettings)
                 }
@@ -555,6 +560,7 @@ class IosBackupRestoreManager(
                             "$BACKUP_DATABASE_ENTRY-wal",
                             BACKUP_SETTINGS_ENTRY,
                             LEGACY_SETTINGS_ENTRY,
+                            NATUNE_SETTINGS_XML_ENTRY,
                             ArtistNameAliases.BACKUP_FILENAME,
                         )
                 }.forEach {
@@ -627,17 +633,9 @@ class IosBackupRestoreManager(
             } finally {
                 current.close()
             }
-            val connection = BundledSQLiteDriver().open(convertedPath)
-            try {
+            BundledSQLiteDriver().open(convertedPath).use { connection ->
                 copyLegacyBackupTables(connection, legacyPath, legacyVersion)
-            } finally {
-                connection.close()
-            }
-            withConnection(convertedPath) { checkpoint ->
-                checkpoint.prepare("PRAGMA wal_checkpoint(TRUNCATE)").use {
-                    check(it.step() && it.getLong(0) == 0L) { "Could not checkpoint converted database" }
-                }
-                0
+                checkpointBackupDatabase(connection)
             }
             validateDatabaseIntegrity(convertedPath)
             check(databaseVersion(convertedPath) == DATABASE_VERSION) { "Legacy database conversion failed" }
@@ -814,7 +812,7 @@ class IosBackupRestoreManager(
             !name.startsWith('/') &&
             '\\' !in name &&
             '\u0000' !in name &&
-            '/' !in name &&
+            ('/' !in name || isBackupFontEntry(name)) &&
             name != "." &&
             name != ".."
 
@@ -828,9 +826,16 @@ class IosBackupRestoreManager(
     private fun entryLimit(name: String): Long =
         when (name) {
             BACKUP_DATABASE_ENTRY, "$BACKUP_DATABASE_ENTRY-wal", "$BACKUP_DATABASE_ENTRY-shm" -> BackupArchiveLimits.DATABASE_BYTES
-            BACKUP_SETTINGS_ENTRY, LEGACY_SETTINGS_ENTRY, ArtistNameAliases.BACKUP_FILENAME -> BackupArchiveLimits.SETTINGS_BYTES
+
+            BACKUP_SETTINGS_ENTRY,
+            LEGACY_SETTINGS_ENTRY,
+            NATUNE_SETTINGS_XML_ENTRY,
+            ArtistNameAliases.BACKUP_FILENAME,
+            -> BackupArchiveLimits.SETTINGS_BYTES
+
             BACKUP_MANIFEST_ENTRY -> BackupArchiveLimits.MANIFEST_BYTES
-            else -> BackupArchiveLimits.UNKNOWN_ENTRY_BYTES
+
+            else -> skippedBackupEntryLimit(name)
         }
 
     private fun validateZipEntryCount(

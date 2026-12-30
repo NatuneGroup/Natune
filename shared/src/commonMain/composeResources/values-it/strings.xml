@@ -585,7 +585,6 @@
     <string name="lyrics_provider_lrcred_description">Database di testi con sincronizzazione riga per riga e parola per parola con indicatori temporali o sincronizzazione automatica</string>
     <string name="lyrics_provider_kugou_description">Testi LRC sincronizzati riga per riga con corrispondenza della durata, particolarmente utili per la musica cinese e asiatica</string>
     <string name="lyrics_provider_paxsenix_description">Paxsenix cerca su Apple Music e recupera testi sincronizzati parola per parola, cori e traslitterazioni</string>
-    <string name="lyrics_provider_lyrics_plus_description">Fonte multi-backend con sincronizzazione parola per parola o riga per riga, ruoli dei cantanti, cori e traslitterazioni</string>
     <string name="lyrics_provider_youtube_captions_description">Sottotitoli esatti del video di YouTube, con sincronizzazione parola per parola quando disponibile</string>
     <string name="lyrics_provider_youtube_music_description">Testi sincronizzati riga per riga o testi semplici da YouTube Music</string>
     <string name="lyrics_provider_simpmusic_description">Testi forniti dalla community, associati tramite ID YouTube. La ricerca automatica utilizza questa fonte esclusivamente per i video musicali.</string>

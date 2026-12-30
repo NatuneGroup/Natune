@@ -55,13 +55,13 @@ on:
         required: false
       GRADLE_ENCRYPTION_KEY:
         required: false
-      LYPRIO_BASE_URL:
-        required: false
-      LYPRIO_HMAC_KEY:
-        required: false
       LASTFM_API_KEY:
         required: false
       LASTFM_SECRET:
+        required: false
+      SOURCE_PROVIDER_KEY:
+        required: false
+      SOURCE_PROVIDER_URL:
         required: false
 
 jobs:
@@ -175,6 +175,8 @@ jobs:
     env:
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+      SOURCE_PROVIDER_KEY: ${{ secrets.SOURCE_PROVIDER_KEY }}
+      SOURCE_PROVIDER_URL: ${{ secrets.SOURCE_PROVIDER_URL || vars.SOURCE_PROVIDER_URL }}
       GRADLE_OPTS: >-
         -Dorg.gradle.jvmargs="-XX:MaxRAMPercentage=60.0 -XX:ReservedCodeCacheSize=512m -XX:+UseParallelGC -Dkotlin.daemon.jvm.options=-XX:MaxRAMPercentage=60.0"
       ORG_GRADLE_PROJECT_org.gradle.workers.max: "2"
@@ -228,14 +230,9 @@ jobs:
 
       - name: Validate tester release credentials
         if: inputs.staging-release-tag != ''
-        env:
-          LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
-          LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
         run: |
           test -n "$LASTFM_API_KEY" || { echo "LASTFM_API_KEY is required for tester releases" >&2; exit 1; }
           test -n "$LASTFM_SECRET" || { echo "LASTFM_SECRET is required for tester releases" >&2; exit 1; }
-          test -n "$LYPRIO_BASE_URL" || { echo "LYPRIO_BASE_URL is required for tester releases" >&2; exit 1; }
-          test -n "$LYPRIO_HMAC_KEY" || { echo "LYPRIO_HMAC_KEY is required for tester releases" >&2; exit 1; }
 
       - name: Validate Sentry configuration
         if: inputs.upload-sentry
@@ -250,16 +247,12 @@ jobs:
         env:
           CONFIGURATION: Release
           ORG_GRADLE_PROJECT_metrolist.verifyPackaging: ${{ inputs.run-verification }}
-          LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
-          LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache
 
       - name: Build iOS IPA
         env:
           ORG_GRADLE_PROJECT_metrolist.verifyPackaging: ${{ inputs.run-verification }}
-          LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
-          LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           ./scripts/build_ios.sh --ipa
@@ -295,8 +288,8 @@ jobs:
           dsyms="iosApp/build/Metrolist.xcarchive/dSYMs"
           find "$dsyms" -maxdepth 1 -name '*.dSYM' | grep . >/dev/null || { echo "No dSYMs in $dsyms" >&2; exit 1; }
           "$cli" debug-files upload \
-            --org metrolistgroup \
-            --project metrolist-kmp \
+            --org natunegroup \
+            --project natune \
             --include-sources \
             --wait \
             "$dsyms"

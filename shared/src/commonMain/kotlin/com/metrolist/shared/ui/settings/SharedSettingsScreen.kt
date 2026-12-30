@@ -19,8 +19,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +49,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,14 +58,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberTooltipState
@@ -92,7 +92,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -104,16 +104,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
+import androidx.compose.ui.window.Popup
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.playlistimport.PlaylistImportProgressIndicator
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
-import com.metrolist.shared.ui.components.CollapsingTopAppBar
 import com.metrolist.shared.ui.components.ExpressiveSwitch
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.SwipeBackLayout
@@ -136,9 +136,9 @@ import com.metrolist.shared.ui.utils.desktopArrowScroll
 import com.metrolist.shared.ui.utils.segmentedGroupShape
 import com.metrolist.shared.utils.isPullToRefreshSupported
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.absoluteValue
-import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -149,20 +149,58 @@ fun SharedSettingsScreen(
     val openedForAiSetup = rememberSaveable { host.initialPage == SettingsPageId.LYRICS_AI_SETUP }
     val settingsHost =
         host.copy(
-            availablePages = host.availablePages + SettingsPageId.EQUALIZER,
+            availablePages =
+                host.availablePages +
+                    SettingsPageId.EQUALIZER +
+                    SettingsPageId.NATUNE_PLAYER_DESIGN +
+                    SettingsPageId.NATUNE_LYRICS +
+                    SettingsPageId.NATUNE_LIQUID_GLASS +
+                    SettingsPageId.NATUNE_HOME_DESIGN +
+                    SettingsPageId.NATUNE_NAVIGATION_BAR +
+                    SettingsPageId.NATUNE_SOURCES,
             pageContent = { page, onBack, onNavigate ->
-                if (page == SettingsPageId.EQUALIZER) {
-                    MetroEqScreen(
-                        rememberProfilePicker = host.rememberMetroEqProfilePicker,
-                        isAudioProcessingAvailable = host.isAudioProcessingAvailable,
-                    )
-                } else if (page == SettingsPageId.LYRICS_AI_SETUP) {
-                    AiTranslationSetup(
-                        languageChoices = host.hostChoices[SettingsHostChoice.LYRICS_TARGET_LANGUAGE].orEmpty(),
-                        onDone = if (openedForAiSetup) host.onClose else onBack,
-                    )
-                } else {
-                    host.pageContent(page, onBack, onNavigate)
+                when (page) {
+                    SettingsPageId.EQUALIZER -> {
+                        MetroEqScreen(
+                            rememberProfilePicker = host.rememberMetroEqProfilePicker,
+                            isAudioProcessingAvailable = host.isAudioProcessingAvailable,
+                        )
+                    }
+
+                    SettingsPageId.NATUNE_PLAYER_DESIGN -> {
+                        NatuneDesignSettingsScreen()
+                    }
+
+                    SettingsPageId.NATUNE_LYRICS -> {
+                        NatuneLyricsSettingsScreen(onOpenMetrolistSettings = { onNavigate(SettingsPageId.LYRICS) })
+                    }
+
+                    SettingsPageId.NATUNE_LIQUID_GLASS -> {
+                        NatuneLiquidGlassSettingsScreen()
+                    }
+
+                    SettingsPageId.NATUNE_HOME_DESIGN -> {
+                        NatuneHomeDesignSettingsScreen()
+                    }
+
+                    SettingsPageId.NATUNE_NAVIGATION_BAR -> {
+                        NatuneNavigationBarSettingsScreen()
+                    }
+
+                    SettingsPageId.NATUNE_SOURCES -> {
+                        NatuneSourcesSettingsScreen()
+                    }
+
+                    SettingsPageId.LYRICS_AI_SETUP -> {
+                        AiTranslationSetup(
+                            languageChoices = host.hostChoices[SettingsHostChoice.LYRICS_TARGET_LANGUAGE].orEmpty(),
+                            onDone = if (openedForAiSetup) host.onClose else onBack,
+                        )
+                    }
+
+                    else -> {
+                        host.pageContent(page, onBack, onNavigate)
+                    }
                 }
             },
         )
@@ -177,14 +215,6 @@ private fun SharedSettingsHost.pageRefresh(pageId: SettingsPageId): (() -> Unit)
 val LocalSettingsPageBottomPadding = compositionLocalOf { 0.dp }
 
 val LocalSettingsPageHasTopBar = compositionLocalOf { false }
-
-@Composable
-fun rememberSettingsPageScrollBehavior(compactTopBar: Boolean = false): TopAppBarScrollBehavior? =
-    if (LocalSettingsPageHasTopBar.current || compactTopBar) {
-        null
-    } else {
-        TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    }
 
 @Composable
 internal fun SharedSettingsRegistryScreen(
@@ -264,6 +294,7 @@ internal fun SharedSettingsRegistryScreen(
                         registry = registry,
                         selectedPageId = registry.pages.firstOrNull { it.id.name == pageStack.firstOrNull() }?.id ?: detailPageId,
                         updateAvailable = host.updateAvailable,
+                        customPageIcons = host.customPageIcons,
                         bottomContentPadding = host.bottomContentPadding,
                         onPageSelected = { openPage(it) },
                         onSearchResultSelected = { pageId, itemId ->
@@ -277,7 +308,7 @@ internal fun SharedSettingsRegistryScreen(
                         modifier = Modifier.fillMaxSize().padding(end = 12.dp, bottom = 12.dp),
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().height(80.dp).padding(start = 32.dp, end = 8.dp),
+                            modifier = Modifier.fillMaxWidth().height(64.dp).padding(start = 32.dp, end = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (canNavigateBackFromSettings(pageStack, expanded = true)) {
@@ -292,6 +323,7 @@ internal fun SharedSettingsRegistryScreen(
                                 label = "desktopSettingsTitle",
                                 modifier = Modifier.weight(1f),
                             ) { pageId ->
+                                // The same title as the phone's settings header.
                                 Text(
                                     text = pageId?.let(registry::get)?.title.orEmpty(),
                                     style = MaterialTheme.typography.headlineMediumEmphasized,
@@ -407,50 +439,38 @@ private fun CompactSettingsHome(
 ) {
     val isTv = LocalIsTv.current
     val contentFocusRequester = remember { FocusRequester() }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surface,
-        topBar = {
-            CollapsingTopAppBar(
-                title = host.title ?: stringResource(Res.string.settings).takeUnless { host.platform == SettingsPlatform.DESKTOP },
-                navigationIcon = {
-                    if (host.platform != SettingsPlatform.DESKTOP) {
-                        IconButton(
-                            onClick = host.onClose,
-                            modifier =
-                                Modifier.focusProperties {
-                                    if (isTv) down = contentFocusRequester
-                                },
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
-                        }
-                    }
-                },
-                actions = {
-                    SupportedLinksAction(
-                        registry = registry,
-                        onPageSelected = onPageSelected,
-                        modifier =
-                            Modifier.focusProperties {
-                                if (isTv) down = contentFocusRequester
-                            },
-                    )
-                    if (host.platform == SettingsPlatform.DESKTOP) {
-                        PlaylistImportProgressIndicator()
-                        IconButton(onClick = host.onClose, shapes = IconButtonDefaults.shapes()) {
-                            Icon(MetrolistIcons.Default.Close, stringResource(Res.string.close))
-                        }
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    ),
-                scrollBehavior = scrollBehavior,
+    NatuneSettingsScaffold(
+        title = {
+            val title = host.title ?: if (host.platform == SettingsPlatform.DESKTOP) null else stringResource(Res.string.settings)
+            title?.let { Text(it) }
+        },
+        progress = rememberSettingsHeaderProgress(listState),
+        navigationIcon = {
+            if (host.platform != SettingsPlatform.DESKTOP) {
+                NatuneSettingsBackButton(
+                    onClick = host.onClose,
+                    modifier =
+                        Modifier.focusProperties {
+                            if (isTv) down = contentFocusRequester
+                        },
+                )
+            }
+        },
+        actions = {
+            SupportedLinksAction(
+                registry = registry,
+                onPageSelected = onPageSelected,
+                modifier =
+                    Modifier.focusProperties {
+                        if (isTv) down = contentFocusRequester
+                    },
             )
+            if (host.platform == SettingsPlatform.DESKTOP) {
+                PlaylistImportProgressIndicator()
+                IconButton(onClick = host.onClose, shapes = IconButtonDefaults.shapes()) {
+                    Icon(MetrolistIcons.Default.Close, stringResource(Res.string.close))
+                }
+            }
         },
     ) { padding ->
         Box(if (isTv) Modifier.focusRequester(contentFocusRequester).focusRestorer().focusGroup() else Modifier) {
@@ -463,7 +483,7 @@ private fun CompactSettingsHome(
                 onSearchResultSelected = onSearchResultSelected,
                 contentPadding =
                     PaddingValues(
-                        top = padding.calculateTopPadding() + 12.dp,
+                        top = padding.calculateTopPadding(),
                         bottom = 24.dp + host.bottomContentPadding,
                     ),
             )
@@ -527,37 +547,23 @@ private fun CompactSettingsDetail(
 ) {
     val isTv = LocalIsTv.current
     val contentFocusRequester = remember { FocusRequester() }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surface,
-        topBar = {
-            CollapsingTopAppBar(
-                title = page.title,
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier =
-                            Modifier.focusProperties {
-                                if (isTv) down = contentFocusRequester
-                            },
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
-                    }
-                },
-                actions = {
-                    if (platform == SettingsPlatform.DESKTOP) {
-                        PlaylistImportProgressIndicator()
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    ),
-                scrollBehavior = scrollBehavior,
+    val listProgress = rememberSettingsHeaderProgress(listState)
+    NatuneSettingsScaffold(
+        title = { Text(page.title, maxLines = 1, modifier = Modifier.singleLineMarquee()) },
+        progress = if (page.custom) ({ 1f }) else listProgress,
+        navigationIcon = {
+            NatuneSettingsBackButton(
+                onClick = onBack,
+                modifier =
+                    Modifier.focusProperties {
+                        if (isTv) down = contentFocusRequester
+                    },
             )
+        },
+        actions = {
+            if (platform == SettingsPlatform.DESKTOP) {
+                PlaylistImportProgressIndicator()
+            }
         },
     ) { padding ->
         Box(if (isTv) Modifier.focusRequester(contentFocusRequester).focusRestorer().focusGroup() else Modifier) {
@@ -585,7 +591,7 @@ private fun CompactSettingsDetail(
                     onSettingValueChanged = onSettingValueChanged,
                     contentPadding =
                         PaddingValues(
-                            top = padding.calculateTopPadding() + 12.dp,
+                            top = padding.calculateTopPadding(),
                             bottom = 24.dp + bottomContentPadding,
                         ),
                     onRefresh = onRefresh,
@@ -600,6 +606,7 @@ private fun SettingsNavigationPane(
     registry: SettingsUiRegistry,
     selectedPageId: SettingsPageId?,
     updateAvailable: Boolean,
+    customPageIcons: Map<SettingsPageId, @Composable (Color) -> Unit>,
     bottomContentPadding: Dp,
     onPageSelected: (SettingsPageId) -> Unit,
     onSearchResultSelected: (SettingsPageId, String?) -> Unit,
@@ -616,32 +623,34 @@ private fun SettingsNavigationPane(
                 Spacer(Modifier.height(8.dp))
             }
             val navigationListState = rememberLazyListState()
+            // The settings home's groups and rows, with the page shown beside them selected.
             DragScrollableColumn(
                 desktopScrollbar = true,
                 state = navigationListState,
                 modifier = Modifier.fillMaxSize().desktopArrowScroll(navigationListState),
                 contentPadding = PaddingValues(bottom = bottomContentPadding),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 registry.rootGroups.filter { it.pages.isNotEmpty() }.forEach { group ->
                     item(group.title) {
-                        Text(
-                            text = group.title,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp),
-                        )
-                    }
-                    items(group.pages.size, key = { group.pages[it].name }) { index ->
-                        val pageId = group.pages[index]
-                        registry[pageId]?.let { page ->
-                            NavigationPaneItem(
-                                page = page,
-                                selected = pageId == selectedPageId,
-                                first = index == 0,
-                                last = index == group.pages.lastIndex,
-                                onClick = { onPageSelected(pageId) },
-                            )
+                        Column(Modifier.fillMaxWidth()) {
+                            NatuneSettingsSectionLabel(text = group.title, modifier = Modifier.padding(bottom = 6.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(NatuneRowGap)) {
+                                group.pages.forEachIndexed { index, pageId ->
+                                    registry[pageId]?.let { page ->
+                                        NatuneSettingsPageRow(
+                                            title = page.title,
+                                            subtitle = page.subtitle,
+                                            icon = page.icon,
+                                            customIcon = customPageIcons[pageId],
+                                            first = index == 0,
+                                            last = index == group.pages.lastIndex,
+                                            onClick = { onPageSelected(pageId) },
+                                            selected = pageId == selectedPageId,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -675,7 +684,7 @@ private fun SettingsHomeList(
         state = listState,
         modifier = Modifier.fillMaxSize().desktopArrowScroll(listState),
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(if (query.isBlank()) 16.dp else 4.dp),
+        verticalArrangement = Arrangement.spacedBy(if (query.isBlank()) 12.dp else 4.dp),
     ) {
         item("search") {
             SettingsSearchField(
@@ -816,7 +825,12 @@ private fun SettingsPageList(
                                     },
                             ),
                         ) {
-                            SettingsItemGroup(group.copy(items = emptyList()), highlightedItemId, onSettingValueChanged, {})
+                            SettingsItemGroup(
+                                group.copy(items = emptyList()),
+                                highlightedItemId,
+                                onSettingValueChanged,
+                                {},
+                            )
                         }
                     }
                 }
@@ -831,10 +845,12 @@ private fun SettingsPageList(
                         enter = expandVertically(resizeMotion()) + fadeIn(),
                         exit = shrinkVertically(resizeMotion()) + fadeOut(),
                     ) {
+                        val first = index == 0
+                        val last = index == group.items.lastIndex
                         Box(
                             Modifier
                                 .padding(horizontal = 16.dp)
-                                .padding(bottom = if (index == group.items.lastIndex) 0.dp else 4.dp),
+                                .padding(bottom = if (last) 0.dp else NatuneRowGap),
                         ) {
                             SettingsItemRow(
                                 item =
@@ -845,8 +861,9 @@ private fun SettingsPageList(
                                     } else {
                                         item.copy(enabled = false)
                                     },
-                                first = index == 0,
-                                last = index == group.items.lastIndex,
+                                index = index,
+                                first = first,
+                                last = last,
                                 highlighted = item.id == highlightedItemId,
                                 onSettingValueChanged = onSettingValueChanged,
                                 onClick = {
@@ -1059,29 +1076,25 @@ private fun SettingsRootGroup(
     onPageSelected: (SettingsPageId) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
+        NatuneSettingsSectionLabel(
             text = group.title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(start = 16.dp, end = 32.dp, top = 8.dp, bottom = 12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp),
         )
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(NatuneRowGap),
         ) {
-            group.pages.forEachIndexed { index, pageId ->
-                registry[pageId]?.let { page ->
-                    SettingsNavigationRow(
-                        title = page.title,
-                        subtitle = page.subtitle,
-                        icon = page.icon,
-                        customIcon = customPageIcons[pageId],
-                        first = index == 0,
-                        last = index == group.pages.lastIndex,
-                        onClick = { onPageSelected(pageId) },
-                    )
-                }
+            val pages = group.pages.mapNotNull(registry::get)
+            pages.forEachIndexed { index, page ->
+                NatuneSettingsPageRow(
+                    title = page.title,
+                    subtitle = page.subtitle,
+                    icon = page.icon,
+                    customIcon = customPageIcons[page.id],
+                    first = index == 0,
+                    last = index == pages.lastIndex,
+                    onClick = { onPageSelected(page.id) },
+                )
             }
         }
     }
@@ -1121,8 +1134,10 @@ internal fun SettingsNavigationRow(
                 .fillMaxWidth()
                 .heightIn(min = 72.dp)
                 .then(focusModifier(shape))
+                .natunePressScale(interactionSource)
                 .clip(shape)
                 .background(rowColor)
+                .border(0.75.dp, MaterialTheme.colorScheme.settingsRowOutlineColor(), shape)
                 .focusOutline(shape)
                 .clickable(interactionSource = interactionSource, indication = ripple(enableFocusIndication = false), onClick = onClick)
                 .padding(horizontal = 16.dp, vertical = 16.dp),
@@ -1145,6 +1160,7 @@ internal fun SettingsNavigationRow(
                 title,
                 style = MaterialTheme.typography.bodyLarge,
                 color = titleColor,
+                fontWeight = FontWeight.Medium,
                 fontSize = titleFontSize,
             )
             subtitle?.let {
@@ -1174,14 +1190,14 @@ internal fun SettingsItemGroup(
     Column(modifier = Modifier.fillMaxWidth().alpha(if (group.enabled) 1f else 0.6f)) {
         if (showHeading && group.title.isNotBlank()) {
             Column(
-                modifier = Modifier.padding(start = horizontalPadding, end = horizontalPadding * 2, bottom = 12.dp),
+                modifier = Modifier.padding(start = horizontalPadding + 4.dp, end = horizontalPadding * 2, bottom = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
                     text = group.title,
                     style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.settingsHeadingColor(),
                     modifier = Modifier.semantics { heading() },
                 )
                 group.description?.let {
@@ -1195,11 +1211,12 @@ internal fun SettingsItemGroup(
         }
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(NatuneRowGap),
         ) {
             group.items.forEachIndexed { index, item ->
                 SettingsItemRow(
                     item = if (group.enabled) item else item.copy(enabled = false),
+                    index = index,
                     first = index == 0,
                     last = index == group.items.lastIndex,
                     highlighted = item.id == highlightedItemId,
@@ -1220,8 +1237,21 @@ internal fun SettingsItemGroup(
 }
 
 @Composable
+private fun SettingsItemIcon(
+    icon: DrawableResource,
+    index: Int,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    NatuneRowIcon(natuneRowIconShape(index), modifier.alpha(if (enabled) 1f else 0.38f)) { tint ->
+        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(NatuneRowIconSize))
+    }
+}
+
+@Composable
 private fun SettingsItemRow(
     item: SettingsItemRegistration,
+    index: Int,
     first: Boolean,
     last: Boolean,
     highlighted: Boolean,
@@ -1229,6 +1259,9 @@ private fun SettingsItemRow(
     onClick: () -> Unit,
 ) {
     val haptics = rememberMetrolistHaptics()
+    val colors = MaterialTheme.colorScheme
+    // the setting's own switch: a row shows its one-line description only when this is off
+    val hideDescriptions = Settings.shared.hideSettingsDescriptions
     if (item.control == SettingsControl.MAIN_SWITCH) {
         SettingsMainSwitch(
             title = item.title,
@@ -1242,27 +1275,26 @@ private fun SettingsItemRow(
         return
     }
     if (item.control == SettingsControl.CUSTOM) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = connectedShape(first, last, outer = 20.dp, inner = 5.dp),
-            color = MaterialTheme.colorScheme.settingsRowContainerColor(),
+        Row(
+            modifier = Modifier.fillMaxWidth().natuneGlass(first, last, colors),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.alpha(if (item.enabled) 1f else 0.38f)) {
-                item.customContent?.invoke(onSettingValueChanged)
-            }
+            item.icon?.let { SettingsItemIcon(it, index, item.enabled, Modifier.padding(start = 18.dp)) }
+            Box(Modifier.weight(1f).alpha(if (item.enabled) 1f else 0.38f)) { item.customContent?.invoke(onSettingValueChanged) }
         }
         return
     }
     val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val shape = segmentedGroupShape(first, last, pressed)
     val background by animateColorAsState(
-        targetValue =
-            if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.settingsRowContainerColor(pressed),
+        targetValue = if (highlighted) colors.primaryContainer else colors.natuneGlassColor,
         label = "settingsItemRow",
     )
     val titleColor by animateColorAsState(
-        if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        if (highlighted) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
         label = "settingsItemTitle",
     )
     val descriptionColor by animateColorAsState(
@@ -1270,9 +1302,14 @@ private fun SettingsItemRow(
         label = "settingsItemDescription",
     )
     val valueColor by animateColorAsState(
-        if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
+        if (highlighted) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.primary
+        },
         label = "settingsItemValue",
     )
+    val valueTextStyle = MaterialTheme.typography.labelLarge
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     LaunchedEffect(highlighted) {
         if (highlighted) {
@@ -1280,8 +1317,12 @@ private fun SettingsItemRow(
             bringIntoViewRequester.bringIntoView()
         }
     }
+    val indication = natuneRowIndication()
     val interactive = item.enabled && item.control != SettingsControl.CUSTOM
     var choiceMenuExpanded by remember(item.id) { mutableStateOf(false) }
+    // holding a row whose description is hidden shows that description for a moment
+    var showDetail by remember(item.id) { mutableStateOf(false) }
+    val detailText = item.description
     var choiceMenuOffset by remember(item.id) { mutableStateOf(IntOffset.Zero) }
     Box(modifier = Modifier.fillMaxWidth().trackPressPosition { choiceMenuOffset = it.round() }) {
         Row(
@@ -1289,10 +1330,10 @@ private fun SettingsItemRow(
                 Modifier
                     .bringIntoViewRequester(bringIntoViewRequester)
                     .fillMaxWidth()
-                    .heightIn(min = 72.dp)
-                    .clip(shape)
-                    .background(background)
-                    .focusOutline(shape)
+                    .heightIn(min = NatuneRowMinHeight)
+                    .natunePressScale(interactionSource)
+                    .natuneGlass(first, last, colors, background)
+                    .focusOutline(natuneRowShape(first, last))
                     .then(
                         if (item.control == SettingsControl.SWITCH && item.checked != null) {
                             Modifier.toggleable(
@@ -1300,7 +1341,7 @@ private fun SettingsItemRow(
                                 enabled = interactive,
                                 role = Role.Switch,
                                 interactionSource = interactionSource,
-                                indication = ripple(enableFocusIndication = false),
+                                indication = indication,
                                 onValueChange = {
                                     haptics.toggle(it)
                                     item.onCheckedChange?.invoke(it)
@@ -1311,7 +1352,7 @@ private fun SettingsItemRow(
                             Modifier.clickable(
                                 enabled = interactive,
                                 interactionSource = interactionSource,
-                                indication = ripple(enableFocusIndication = false),
+                                indication = indication,
                                 onClick =
                                     if (item.control == SettingsControl.CHOICE) {
                                         { choiceMenuExpanded = true }
@@ -1320,14 +1361,33 @@ private fun SettingsItemRow(
                                     },
                             )
                         },
-                    ).padding(horizontal = 16.dp, vertical = 16.dp),
+                    ).padding(NatuneRowPadding)
+                    .pointerInput(hideDescriptions, detailText) {
+                        if (!hideDescriptions || detailText == null) return@pointerInput
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            if (awaitLongPressOrCancellation(down.id) != null) {
+                                showDetail = true
+                                // Holding shows the description; letting go must not also press the row.
+                                do {
+                                    val event = awaitPointerEvent()
+                                    event.changes.forEach { it.consume() }
+                                } while (event.changes.any { it.pressed })
+                            }
+                        }
+                    },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item.icon?.let { icon ->
+                SettingsItemIcon(icon, index, item.enabled)
+                Spacer(Modifier.width(NatuneRowIconSpacing))
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         item.title,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
                         color =
                             if (item.enabled) {
                                 titleColor
@@ -1337,15 +1397,17 @@ private fun SettingsItemRow(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                (item.annotatedDescription ?: item.description?.let(::AnnotatedString))?.let {
+                (item.annotatedDescription ?: item.description?.let(::AnnotatedString))?.takeUnless { hideDescriptions }?.let {
                     Text(
                         it,
                         style = MaterialTheme.typography.bodyMedium,
                         color = descriptionColor.copy(alpha = if (item.enabled) 1f else 0.38f),
+                        maxLines = 1,
+                        modifier = Modifier.singleLineMarquee(),
                     )
                 }
             }
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(8.dp))
             when (item.control) {
                 SettingsControl.SWITCH, SettingsControl.MAIN_SWITCH -> {
                     ExpressiveSwitch(checked = item.checked == true, onCheckedChange = null, enabled = item.enabled)
@@ -1355,7 +1417,7 @@ private fun SettingsItemRow(
                     item.valueLabel?.let {
                         Text(
                             it,
-                            style = MaterialTheme.typography.labelLarge,
+                            style = valueTextStyle,
                             color =
                                 if (item.enabled) {
                                     valueColor
@@ -1387,7 +1449,7 @@ private fun SettingsItemRow(
                     item.valueLabel?.let {
                         Text(
                             it,
-                            style = MaterialTheme.typography.labelLarge,
+                            style = valueTextStyle,
                             color = valueColor,
                             textAlign = TextAlign.End,
                             modifier = Modifier.settingsValueWidth(),
@@ -1401,7 +1463,7 @@ private fun SettingsItemRow(
                     item.valueLabel?.let {
                         Text(
                             it,
-                            style = MaterialTheme.typography.labelLarge,
+                            style = valueTextStyle,
                             color = valueColor,
                             textAlign = TextAlign.End,
                             modifier = Modifier.settingsValueWidth(),
@@ -1410,6 +1472,26 @@ private fun SettingsItemRow(
                 }
 
                 SettingsControl.CUSTOM -> {}
+            }
+        }
+        if (showDetail && hideDescriptions && detailText != null) {
+            LaunchedEffect(showDetail) {
+                delay(2400)
+                showDetail = false
+            }
+            Popup(alignment = Alignment.TopCenter, onDismissRequest = { showDetail = false }) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = colors.inverseSurface,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = detailText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.inverseOnSurface,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                }
             }
         }
         if (item.control == SettingsControl.CHOICE) {
@@ -1426,55 +1508,6 @@ private fun SettingsItemRow(
                     onSettingValueChanged()
                 },
             )
-        }
-    }
-}
-
-@Composable
-private fun NavigationPaneItem(
-    page: SettingsPageRegistration,
-    selected: Boolean,
-    first: Boolean,
-    last: Boolean,
-    onClick: () -> Unit,
-) {
-    val background by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-        label = "settingsNavigationItem",
-    )
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .clip(connectedShape(first, last, outer = 20.dp, inner = 5.dp))
-                .background(background)
-                .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = page.icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-        Spacer(Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                page.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            )
-            page.subtitle?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
 }

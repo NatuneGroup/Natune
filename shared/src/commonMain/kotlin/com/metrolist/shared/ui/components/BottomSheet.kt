@@ -391,18 +391,23 @@ fun BottomSheet(
                     val style = container?.style
                     val bounds = container?.bounds
                     val progress = state.progress.coerceIn(0f, 1f)
+                    val drawBorder = style?.border != null && bounds != null && progress < 1f
                     val outline =
-                        if (bounds != null && style != null) {
-                            outlineCache.shape(bounds, style, progress).createOutline(size, layoutDirection, this)
+                        if (morphCollapsedContainer || drawBorder) {
+                            if (bounds != null && style != null) {
+                                outlineCache.shape(bounds, style, progress).createOutline(size, layoutDirection, this)
+                            } else {
+                                currentShape
+                                    .configure(
+                                        progress = progress,
+                                        cornerRadius = if (state.isSettledExpanded) 0f else 16.dp.toPx() * (1f - progress),
+                                        collapsedHeaderHeightPx = collapsedHeaderHeight.toPx(),
+                                    ).createOutline(size, layoutDirection, this)
+                            }
                         } else {
-                            currentShape
-                                .configure(
-                                    progress = progress,
-                                    cornerRadius = if (state.isSettledExpanded) 0f else 16.dp.toPx() * (1f - progress),
-                                    collapsedHeaderHeightPx = collapsedHeaderHeight.toPx(),
-                                ).createOutline(size, layoutDirection, this)
+                            null
                         }
-                    if (morphCollapsedContainer) {
+                    if (morphCollapsedContainer && outline != null) {
                         val color = if (style != null) lerp(style.color.copy(alpha = 1f), expandedColor, progress) else expandedColor
                         val backdrop = style?.backdrop
                         drawOutline(outline, color)
@@ -418,7 +423,7 @@ fun BottomSheet(
                     }
                     // The graphicsLayer above already clips to this outline; clipping again doubles the path mask cost.
                     drawContent()
-                    if (style?.border != null && bounds != null && progress < 1f) {
+                    if (style?.border != null && bounds != null && progress < 1f && outline != null) {
                         drawOutline(outline, style.border.brush, alpha = 1f - progress, style = Stroke(style.border.width.toPx() * 2f))
                     }
                 }.then(if (state.isCollapsed && !isDraggableWhenCollapsed) Modifier else dragGestureModifier),

@@ -84,6 +84,7 @@ import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.settings.MiniPlayerBackground
 import com.metrolist.shared.settings.MiniPlayerLayout
 import com.metrolist.shared.settings.MiniPlayerType
+import com.metrolist.shared.settings.NatuneMiniPlayerBackgroundStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.settings.miniPlayerButtons
@@ -91,7 +92,11 @@ import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.design.expressive.components.ExpressiveMiniPlayer
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.natune.player.NatuneMiniPlayerBackground
+import com.metrolist.shared.ui.natune.player.NatuneMiniPlayerContent
+import com.metrolist.shared.ui.natune.player.rememberNatuneMiniPlayerColors
 import com.metrolist.shared.ui.theme.dimmed
+import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
 import com.metrolist.shared.ui.theme.spatialMotion
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -160,13 +165,22 @@ fun MiniPlayer(
         )
         return
     }
-    val isModern = settings.miniPlayerType == MiniPlayerType.MODERN
+    val isNatuneMiniPlayer = settings.miniPlayerType == MiniPlayerType.NATUNE
+    val isModern = settings.miniPlayerType == MiniPlayerType.MODERN || isNatuneMiniPlayer
     val isVideoSong = song.isVideoSong
     val cornerRadius = if (isModern) modernMiniPlayerHeight(LocalDensity.current) / 2 else 16.dp
 
     val background = settings.displayedMiniPlayerBackground(settings.miniPlayerType).forArtwork(song.previewThumbnailUrl)
+    val natuneMiniStyle = settings.natuneMiniPlayerBackgroundStyle.forAccessibility()
+    val useNatuneBackground = natuneMiniStyle != NatuneMiniPlayerBackgroundStyle.THEME
+    val natuneSeedColor =
+        if (useNatuneBackground && active) {
+            rememberArtworkSeedColor(song.previewThumbnailUrl) ?: MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.primary
+        }
     val backgroundColor = miniPlayerContainerColor(background, MaterialTheme.colorScheme.surfaceContainer)
-    val contentColor = if (background.isDark) Color.White else MaterialTheme.colorScheme.onSurface
+    val contentColor = if (background.isDark || useNatuneBackground) Color.White else MaterialTheme.colorScheme.onSurface
     val secondaryContentColor = if (background == MiniPlayerBackground.BLURRED_ARTWORK) contentColor else contentColor.dimmed(0.7f)
     val buttonBorderColor = contentColor.copy(alpha = 0.25f)
 
@@ -241,15 +255,42 @@ fun MiniPlayer(
             ),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            MiniPlayerBackgroundImage(
-                background = background,
-                artworkUrl = song.previewThumbnailUrl,
-                active = active,
-                containerColor = backgroundColor,
-                modifier = Modifier.fillMaxSize(),
-            )
+            if (useNatuneBackground) {
+                NatuneMiniPlayerBackground(
+                    style = natuneMiniStyle,
+                    artworkUrl = song.previewThumbnailUrl,
+                    seedColor = natuneSeedColor,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                MiniPlayerBackgroundImage(
+                    background = background,
+                    artworkUrl = song.previewThumbnailUrl,
+                    active = active,
+                    containerColor = backgroundColor,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
 
-            if (isModern) {
+            if (isNatuneMiniPlayer) {
+                NatuneMiniPlayerContent(
+                    title = song.title,
+                    artists = song.artists.displayNames(),
+                    artworkUrl = song.previewThumbnailUrl,
+                    isPlaying = isPlaying,
+                    isLoading = isLoading && active,
+                    progress = { if (durationMs > 0L) (positionMs().toFloat() / durationMs).coerceIn(0f, 1f) else 0f },
+                    canSkipPrevious = canSkipPrevious,
+                    canSkipNext = canSkipNext,
+                    onPrevious = onSkipPrevious,
+                    onPlayPause = {
+                        haptics.toggle(!isPlaying)
+                        onTogglePlay()
+                    },
+                    onNext = onSkipNext,
+                    colors = rememberNatuneMiniPlayerColors(onArtwork = background.isDark || useNatuneBackground),
+                )
+            } else if (isModern) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier =

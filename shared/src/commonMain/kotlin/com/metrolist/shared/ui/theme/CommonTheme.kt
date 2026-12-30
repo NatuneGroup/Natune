@@ -10,6 +10,7 @@ package com.metrolist.shared.ui.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +36,8 @@ import com.materialkolor.score.Score
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.ThemePaletteStyle
 import com.metrolist.shared.ui.haptics.MetrolistHapticsProvider
+import com.metrolist.shared.ui.natune.theme.ProvideNatuneThemeContext
+import com.metrolist.shared.ui.natune.theme.applyNatuneThemeAdjustments
 import com.metrolist.shared.ui.settings.IosAppearanceProvider
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.utils.artworkColors
@@ -95,6 +98,7 @@ fun MetrolistTheme(
     seedFromArtwork: Boolean = false,
     colorScheme: ColorScheme? = null,
     playerDarkColorScheme: ColorScheme? = null,
+    typography: Typography? = null,
     content: @Composable () -> Unit,
 ) {
     val baseColorScheme = colorScheme ?: rememberDynamicColorScheme(seedColor, darkTheme, seedFromArtwork)
@@ -103,11 +107,19 @@ fun MetrolistTheme(
             ?: if (darkTheme && colorScheme == null) baseColorScheme else rememberDynamicColorScheme(seedColor, true, seedFromArtwork)
 
     val colorScheme =
-        remember(baseColorScheme, pureBlack, darkTheme) {
+        remember(
+            baseColorScheme,
+            pureBlack,
+            darkTheme,
+            Settings.shared.natuneAppleMusicPalette,
+            Settings.shared.natuneYumaThemeEnabled,
+            Settings.shared.natuneDarkThemeBrightness,
+        ) {
+            val adjusted = baseColorScheme.applyNatuneThemeAdjustments(isDark = darkTheme)
             if (darkTheme && pureBlack) {
-                baseColorScheme.pureBlack()
+                adjusted.pureBlack()
             } else {
-                baseColorScheme
+                adjusted
             }
         }
 
@@ -116,13 +128,15 @@ fun MetrolistTheme(
 
     CompositionLocalProvider(LocalPlayerDarkThemeColorScheme provides darkPlayerColorScheme) {
         IosAppearanceProvider {
-            MaterialExpressiveTheme(
-                colorScheme = animatedColorScheme,
-                typography = MetrolistTypography(),
-                shapes = MetrolistShapes,
-                motionScheme = motionScheme,
-                content = { AppMotionProvider { MetrolistHapticsProvider(content) } },
-            )
+            ProvideNatuneThemeContext {
+                MaterialExpressiveTheme(
+                    colorScheme = animatedColorScheme,
+                    typography = typography ?: MetrolistTypography(),
+                    shapes = MetrolistShapes,
+                    motionScheme = motionScheme,
+                    content = { AppMotionProvider { MetrolistHapticsProvider(content) } },
+                )
+            }
         }
     }
 }

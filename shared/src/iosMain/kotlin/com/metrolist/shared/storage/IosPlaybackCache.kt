@@ -523,10 +523,23 @@ internal class IosPlaybackCapture(
         destination: String,
         maximumBytes: Long = Long.MAX_VALUE,
         mayContinue: () -> Boolean = { mayPublish },
+    ): Pair<String?, Long> = copy(destination, maximumBytes, mayContinue)
+
+    internal suspend fun copyForAnalysis(
+        destination: String,
+        maximumBytes: Long,
+    ): Pair<String?, Long> = copy(destination, maximumBytes, mayContinue = { true })
+
+    private suspend fun copy(
+        destination: String,
+        maximumBytes: Long,
+        mayContinue: () -> Boolean,
     ): Pair<String?, Long> {
         // Opus captures publish the MP4 that AVPlayer played, since iOS cannot play the WebM source.
         remuxed()?.let { pending ->
             val bytes = pending.await().getOrThrow()
+            check(mayContinue()) { "Captured audio copy cancelled" }
+            check(bytes.size.toLong() <= maximumBytes) { "Captured audio exceeds the requested limit" }
             val data = bytes.usePinned { NSData.create(it.addressOf(0), bytes.size.toULong()) }
             check(data.writeToFile(destination, atomically = false)) { "Could not copy remuxed audio" }
             return "audio/mp4" to bytes.size.toLong()

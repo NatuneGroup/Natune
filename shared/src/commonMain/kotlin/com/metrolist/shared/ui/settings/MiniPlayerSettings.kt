@@ -137,9 +137,15 @@ internal fun SettingsUiRegistryBuilder.registerMiniPlayerSettings(
     if (SettingsPageId.MINI_PLAYER_STYLE !in host.availablePages) return
     val settings = Settings.shared
     val type = settings.miniPlayerType
-    val layout = if (host.usesWideMiniPlayer && type == MiniPlayerType.VINTAGE) MiniPlayerLayout.WIDE else type.layout
+    val layout =
+        when {
+            type == MiniPlayerType.NATUNE -> null
+            host.usesWideMiniPlayer && type == MiniPlayerType.VINTAGE -> MiniPlayerLayout.WIDE
+            else -> type.layout
+        }
     val typeChoices =
         listOf(
+            SettingsChoice(MiniPlayerType.NATUNE.name, stringResource(Res.string.player_type_natune)),
             SettingsChoice(MiniPlayerType.EXPRESSIVE.name, stringResource(Res.string.player_type_expressive)),
             SettingsChoice(MiniPlayerType.MODERN.name, stringResource(Res.string.player_type_modern)),
             SettingsChoice(MiniPlayerType.VINTAGE.name, stringResource(Res.string.player_type_vintage)),
@@ -159,7 +165,7 @@ internal fun SettingsUiRegistryBuilder.registerMiniPlayerSettings(
         icon = MetrolistIcons.Outlined.PlayArrow,
         tone = SettingsTone.ROSE,
         // The buttons share one custom row, so search needs their names.
-        searchTerms = layout.choices.map { stringResource(it.title) },
+        searchTerms = layout?.choices.orEmpty().map { stringResource(it.title) },
         preview = { modifier -> MiniPlayerPreviewPane(host.miniPlayerPreview, modifier) },
         previewMaxHeight = MiniPlayerPreviewMaxHeight,
     ) {
@@ -172,6 +178,15 @@ internal fun SettingsUiRegistryBuilder.registerMiniPlayerSettings(
                 choices = typeChoices,
                 selectedChoiceId = type.name,
             ) { settings.miniPlayerType = MiniPlayerType.valueOf(it) }
+            if (type == MiniPlayerType.NATUNE) {
+                navigation(
+                    id = "natuneMiniPlayerBackground",
+                    title = stringResource(Res.string.natune_mini_player_background),
+                    description = stringResource(Res.string.natune_mini_player_background_description),
+                    destination = SettingsPageId.NATUNE_PLAYER_DESIGN,
+                )
+                return@group
+            }
             choice(
                 id = "miniPlayerBackground",
                 title = stringResource(Res.string.player_background_style),
@@ -210,22 +225,24 @@ internal fun SettingsUiRegistryBuilder.registerMiniPlayerSettings(
                 enabled = blurAvailability != ContentBlurAvailability.UNSUPPORTED,
             ) { settings.miniPlayerContentBlur = it }
         }
-        val resetTitle = stringResource(Res.string.mini_player_buttons_reset)
-        group("buttons", stringResource(Res.string.mini_player_buttons)) {
-            custom(
-                id = "buttons",
-                title = stringResource(Res.string.mini_player_buttons),
-                description = stringResource(layout.buttonsDescription, layout.maxButtons),
-            ) { onChanged ->
-                val buttons = settings.miniPlayerButtons(layout)
-                // A drag belongs to the order it started with, even if a second pointer edits the list.
-                key(layout, buttons) { MiniPlayerButtonsSetting(layout, buttons, onChanged) }
+        if (layout != null) {
+            val resetTitle = stringResource(Res.string.mini_player_buttons_reset)
+            group("buttons", stringResource(Res.string.mini_player_buttons)) {
+                custom(
+                    id = "buttons",
+                    title = stringResource(Res.string.mini_player_buttons),
+                    description = stringResource(layout.buttonsDescription, layout.maxButtons),
+                ) { onChanged ->
+                    val buttons = settings.miniPlayerButtons(layout)
+                    // A drag belongs to the order it started with, even if a second pointer edits the list.
+                    key(layout, buttons) { MiniPlayerButtonsSetting(layout, buttons, onChanged) }
+                }
+                action(
+                    id = "resetButtons",
+                    title = resetTitle,
+                    enabled = settings.miniPlayerButtons(layout) != layout.defaultButtons,
+                ) { settings.setMiniPlayerButtons(layout, layout.defaultButtons) }
             }
-            action(
-                id = "resetButtons",
-                title = resetTitle,
-                enabled = settings.miniPlayerButtons(layout) != layout.defaultButtons,
-            ) { settings.setMiniPlayerButtons(layout, layout.defaultButtons) }
         }
         if (type == MiniPlayerType.EXPRESSIVE) {
             group("expressiveArtwork", stringResource(Res.string.artwork)) {

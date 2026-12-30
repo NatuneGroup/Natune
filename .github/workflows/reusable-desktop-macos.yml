@@ -64,10 +64,10 @@ on:
         required: true
       LASTFM_SECRET:
         required: true
-      LYPRIO_BASE_URL:
-        required: true
-      LYPRIO_HMAC_KEY:
-        required: true
+      SOURCE_PROVIDER_KEY:
+        required: false
+      SOURCE_PROVIDER_URL:
+        required: false
 
 jobs:
   package:
@@ -143,9 +143,9 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-          LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
-          LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          SOURCE_PROVIDER_KEY: ${{ secrets.SOURCE_PROVIDER_KEY }}
+          SOURCE_PROVIDER_URL: ${{ secrets.SOURCE_PROVIDER_URL || vars.SOURCE_PROVIDER_URL }}
         run: |
           set -euo pipefail
           args=(

@@ -70,6 +70,7 @@ import com.metrolist.shared.ui.settings.CapabilityStatusKey
 import com.metrolist.shared.ui.settings.ClientAccessKey
 import com.metrolist.shared.ui.settings.ClientAccessLabel
 import com.metrolist.shared.ui.settings.ClientCapabilityChips
+import com.metrolist.shared.ui.settings.DevtoolsPlaybackDiagnostics
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -128,6 +129,7 @@ fun DevtoolsSettingsScreen(
             onTurnOff = { showDisableConfirmation = true },
         )
         CrashLogsEntry(onOpen = { context.startActivity(CrashHandler.logsIntent(context)) })
+        DevtoolsPlaybackDiagnostics()
         PlaybackEventLogSection()
         PlaybackBenchmarkEntry(onOpen = onNavigateToPlaybackBenchmark)
         ClientCapabilityLegend()

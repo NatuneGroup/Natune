@@ -6,10 +6,8 @@ package com.metrolist.shared.ui.mobile
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -31,9 +29,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -117,6 +115,7 @@ import com.metrolist.innertubex.utils.YouTubeUrlParser
 import com.metrolist.shared.api.artwork.AnimatedArtworkService
 import com.metrolist.shared.auth.YouTubeSessionState
 import com.metrolist.shared.constants.ModernMiniPlayerBottomSpacing
+import com.metrolist.shared.constants.ModernMiniPlayerHorizontalPadding
 import com.metrolist.shared.constants.classicMiniPlayerHeight
 import com.metrolist.shared.constants.modernMiniPlayerHeight
 import com.metrolist.shared.db.MusicDatabase
@@ -156,7 +155,6 @@ import com.metrolist.shared.generated.resources.lastfm_session_expired_title
 import com.metrolist.shared.generated.resources.library
 import com.metrolist.shared.generated.resources.liked_songs
 import com.metrolist.shared.generated.resources.listen_together
-import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.logo
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab_description
@@ -254,6 +252,11 @@ import com.metrolist.shared.ui.localizedYouTubeRequestError
 import com.metrolist.shared.ui.menu.ContentUndoHintsSnackbar
 import com.metrolist.shared.ui.menu.HiddenHomeItemsSnackbar
 import com.metrolist.shared.ui.menu.settingsPage
+import com.metrolist.shared.ui.natune.kit.NatuneSection
+import com.metrolist.shared.ui.natune.navigation.LocalCompactBottomBar
+import com.metrolist.shared.ui.natune.navigation.NatuneTab
+import com.metrolist.shared.ui.natune.navigation.compactMiniPlayerInset
+import com.metrolist.shared.ui.natune.navigation.rememberNatuneBottomBarState
 import com.metrolist.shared.ui.navigation.AdaptiveFormFactor
 import com.metrolist.shared.ui.navigation.AdaptiveNavigationItem
 import com.metrolist.shared.ui.navigation.AdaptiveNavigationScaffold
@@ -271,7 +274,6 @@ import com.metrolist.shared.ui.navigation.rememberNavigationMotion
 import com.metrolist.shared.ui.playback.LocalPlaybackController
 import com.metrolist.shared.ui.playback.PlaybackController
 import com.metrolist.shared.ui.playback.PlaybackControllerPlayerSession
-import com.metrolist.shared.ui.playback.PlaybackUiState
 import com.metrolist.shared.ui.player.LocalPlayerPlatform
 import com.metrolist.shared.ui.player.PlayerScreen
 import com.metrolist.shared.ui.player.collectWhilePlayerActive
@@ -289,6 +291,7 @@ import com.metrolist.shared.ui.screens.searchScreenText
 import com.metrolist.shared.ui.screens.toHomeSection
 import com.metrolist.shared.ui.settings.DeviceConnectSettingsHost
 import com.metrolist.shared.ui.settings.DevtoolsEnabledSwitch
+import com.metrolist.shared.ui.settings.DevtoolsPlaybackDiagnostics
 import com.metrolist.shared.ui.settings.IntegrationPlaybackState
 import com.metrolist.shared.ui.settings.IosPlayerVisibilityEffect
 import com.metrolist.shared.ui.settings.LocalSettingsPageBottomPadding
@@ -880,18 +883,21 @@ fun MobileApp(
                 stringResource(Res.string.home),
                 MetrolistIcons.Outlined.Home,
                 MetrolistIcons.Filled.Home,
+                natuneTab = NatuneTab.HOME,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 MobileRoute.Search,
                 stringResource(Res.string.search),
                 MetrolistIcons.Outlined.Search,
                 MetrolistIcons.Filled.Search,
+                natuneTab = NatuneTab.SEARCH,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 MobileRoute.Library,
                 stringResource(Res.string.library),
                 MetrolistIcons.Outlined.LibraryMusic,
                 MetrolistIcons.Filled.LibraryMusic,
+                natuneTab = NatuneTab.LIBRARY,
             ),
             AdaptiveNavigationItem<MobileRoute>(
                 MobileRoute.EasterEgg,
@@ -903,11 +909,26 @@ fun MobileApp(
 
     var miniPlayerBounds by remember { mutableStateOf<Rect?>(null) }
     var floatingNavBarHeight by remember { mutableStateOf(0.dp) }
-    val useFloatingNavBar = Settings.shared.floatingNavBar && adaptiveLayout.navigationSuiteType.isNavigationBar
+    val natuneBottomBar =
+        rememberNatuneBottomBarState(
+            enabled = adaptiveLayout.navigationSuiteType.isNavigationBar,
+            tabsVisible = routeStack.isEmpty(),
+            compactAllowed = currentRoute.allowsCompactBar,
+            hasEndButton = currentRoute.compactEnd != null,
+            pageKey = currentRoute,
+        )
+    val useFloatingNavBar =
+        natuneBottomBar == null && Settings.shared.floatingNavBar && adaptiveLayout.navigationSuiteType.isNavigationBar
     val floatingContentInset = if (useFloatingNavBar && routeStack.isEmpty()) floatingNavBarHeight else 0.dp
+    val miniPlayerSpacing =
+        if (Settings.shared.miniPlayerType.let { it == MiniPlayerType.MODERN || it == MiniPlayerType.NATUNE }) {
+            ModernMiniPlayerBottomSpacing
+        } else {
+            0.dp
+        }
     val miniPlayerHeight =
         when (Settings.shared.miniPlayerType) {
-            MiniPlayerType.MODERN -> modernMiniPlayerHeight(LocalDensity.current)
+            MiniPlayerType.MODERN, MiniPlayerType.NATUNE -> modernMiniPlayerHeight(LocalDensity.current)
             MiniPlayerType.EXPRESSIVE -> expressiveMiniPlayerHeight()
             else -> classicMiniPlayerHeight()
         }
@@ -939,6 +960,7 @@ fun MobileApp(
         NavigationContentProvider(
             LocalNavigationContainerState provides containers,
             LocalPlaybackController provides playbackController,
+            LocalCompactBottomBar provides natuneBottomBar,
             LocalContentObscured provides
                 (playerState.currentSong != null && playerSheetSettled),
         ) {
@@ -961,6 +983,11 @@ fun MobileApp(
                 floatingNavigation = useFloatingNavBar,
                 floatingSeparateKey = MobileRoute.Search.takeIf { it in visibleTabRoutes },
                 onFloatingNavigationHeightChanged = { floatingNavBarHeight = it },
+                bottomBar = natuneBottomBar,
+                compactStartKey = currentRoute.compactStart,
+                compactEndKey = currentRoute.compactEnd,
+                compactPlayerHeight = miniPlayerHeight,
+                compactPlayerSpacing = miniPlayerSpacing,
                 navigationSuiteType = adaptiveLayout.navigationSuiteType,
                 navigationItemVerticalArrangement = Arrangement.Center,
                 containerColor = MaterialTheme.colorScheme.surface,
@@ -1101,11 +1128,37 @@ fun MobileApp(
                     },
                     bottomBar = {
                         // The floating bar's height sits under the mini player slot; lists scroll behind both.
-                        if (playbackState.currentSong == null || currentRoute == MobileRoute.Wrapped) {
+                        if (natuneBottomBar != null) {
+                            val showsPlayer = playbackState.currentSong != null && currentRoute != MobileRoute.Wrapped
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(natuneBottomBar.pageInset(miniPlayerHeight, miniPlayerSpacing, showsPlayer)),
+                                contentAlignment = Alignment.BottomCenter,
+                            ) {
+                                if (showsPlayer) {
+                                    Box(
+                                        Modifier
+                                            .padding(
+                                                bottom =
+                                                    natuneBottomBar.playerInset(miniPlayerHeight, miniPlayerSpacing) +
+                                                        miniPlayerSpacing,
+                                            ).compactMiniPlayerInset(
+                                                state = natuneBottomBar,
+                                                inset = if (miniPlayerSpacing > 0.dp) ModernMiniPlayerHorizontalPadding else 0.dp,
+                                            ).fillMaxWidth()
+                                            .onGloballyPositioned { miniPlayerBounds = it.boundsInRoot() }
+                                            .requiredHeight(miniPlayerHeight),
+                                    )
+                                }
+                            }
+                        } else if (playbackState.currentSong == null || currentRoute == MobileRoute.Wrapped) {
                             Spacer(Modifier.fillMaxWidth().height(floatingContentInset))
                         } else {
                             val isFloatingMiniPlayer =
                                 Settings.shared.miniPlayerType == MiniPlayerType.MODERN ||
+                                    Settings.shared.miniPlayerType == MiniPlayerType.NATUNE ||
                                     Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE
                             Box(
                                 Modifier
@@ -1130,7 +1183,9 @@ fun MobileApp(
                     // Content only continues under a player that shows it, or that floats over it with round ends.
                     val contentBehindPlayer = Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE || miniPlayerBackdrop != null
                     val playerContentPadding =
-                        if (contentBehindPlayer && playbackState.currentSong != null) {
+                        if (natuneBottomBar != null) {
+                            padding.calculateBottomPadding()
+                        } else if (contentBehindPlayer && playbackState.currentSong != null) {
                             minOf(miniPlayerHeight + floatingContentInset, padding.calculateBottomPadding())
                         } else {
                             minOf(floatingContentInset, padding.calculateBottomPadding())
@@ -1244,6 +1299,7 @@ fun MobileApp(
                                                 shelfCache = homeViewModel.shelfCache,
                                                 text = text,
                                                 onItemClick = ::openItem,
+                                                onTogglePlayPause = playbackController::togglePlayPause,
                                                 onLocalShelfClick = { shelf ->
                                                     open(MobileRoute.LocalShelf(shelf.pageKey, shelf.toHomeSection()))
                                                 },
@@ -1329,7 +1385,8 @@ fun MobileApp(
                                                     .padding(
                                                         end = 16.dp,
                                                         bottom =
-                                                            padding.calculateBottomPadding() + playerContentPadding + 16.dp,
+                                                            padding.calculateBottomPadding() +
+                                                                (if (natuneBottomBar == null) playerContentPadding else 0.dp) + 16.dp,
                                                     ),
                                         )
                                     }
@@ -1687,6 +1744,11 @@ fun MobileApp(
                                                             },
                                                         )
                                                         if (devtoolsEnabled) {
+                                                            DevtoolsPlaybackDiagnostics(
+                                                                currentSong = playerSession.currentSong,
+                                                                playbackResource = playerSession.currentPlaybackResource,
+                                                                playbackLoading = playerSession.isPlaybackLoading,
+                                                            )
                                                             PlaybackEventLogSection(
                                                                 formatTimestamp = { Instant.fromEpochMilliseconds(it).toString() },
                                                                 onCopy = {
@@ -2433,6 +2495,22 @@ fun MobileApp(
                                             initialPage = page,
                                             launchId = lyricsSettingsOpenId,
                                         ),
+                                    )
+                                },
+                                currentSection =
+                                    when (selectedTab) {
+                                        MobileRoute.Home -> NatuneSection.HOME
+                                        MobileRoute.Library -> NatuneSection.LIBRARY
+                                        MobileRoute.Search -> NatuneSection.SEARCH
+                                        else -> null
+                                    },
+                                onNavigateToSection = { section ->
+                                    selectTab(
+                                        when (section) {
+                                            NatuneSection.HOME -> MobileRoute.Home
+                                            NatuneSection.LIBRARY -> MobileRoute.Library
+                                            NatuneSection.SEARCH -> MobileRoute.Search
+                                        },
                                     )
                                 },
                                 onNavigateToListenTogether = {

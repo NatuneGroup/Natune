@@ -175,7 +175,7 @@ fun playbackOutputGain(
 fun PlaybackResource?.normalizationGain(): Float =
     playbackNormalizationGain(
         loudnessDb = this?.loudnessDb,
-        enabled = Settings.shared.audioNormalization,
+        enabled = Settings.shared.playbackNormalizationEnabled,
         level = Settings.shared.loudnessLevel,
         perceptualLoudnessDb = this?.perceptualLoudnessDb,
     )

@@ -22,7 +22,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
 import java.io.File
 import java.io.OutputStream
-import java.net.URI
 import java.util.Base64
 import java.util.Locale
 import java.util.Properties
@@ -422,6 +421,7 @@ kotlin {
                 implementation(libs.materialKolor)
 
                 api(libs.shimmer)
+                api(libs.backdrop)
 
                 implementation("io.coil-kt.coil3:coil-compose:${libs.versions.coil.get()}") {
                     exclude(group = "org.jetbrains.skiko", module = "skiko")
@@ -492,6 +492,7 @@ kotlin {
                 implementation(libs.ktor.server.cio)
                 implementation(libs.ktor.server.websockets)
                 implementation(libs.timber)
+                implementation(libs.activity)
 
                 implementation(libs.media3.exoplayer)
                 implementation(libs.media3.common)
@@ -804,44 +805,18 @@ val generateBuildConfig =
                 .environmentVariable("CONFIGURATION")
                 .orNull
                 ?.let { !it.equals("Release", ignoreCase = true) }
-        val debugValue: Boolean = metrolistDebugProp ?: xcodeDebug ?: !isReleaseTask
-        val lyprioBaseUrl =
+        fun configuredValue(name: String): String =
             providers
-                .gradleProperty("LYPRIO_BASE_URL")
-                .filter { it.isNotEmpty() }
-                .orElse(providers.environmentVariable("LYPRIO_BASE_URL").filter { it.isNotEmpty() })
-                .orElse(providers.provider { localProperties.getProperty("LYPRIO_BASE_URL").orEmpty() }.filter { it.isNotEmpty() })
-                .orElse(providers.provider { "" })
+                .gradleProperty(name)
+                .map(String::trim)
+                .filter(String::isNotEmpty)
+                .orElse(providers.environmentVariable(name).map(String::trim).filter(String::isNotEmpty))
+                .orElse(providers.provider { localProperties.getProperty(name).orEmpty().trim() })
                 .get()
-                .trim()
-        val lyprioHmacKey =
-            providers
-                .gradleProperty("LYPRIO_HMAC_KEY")
-                .filter { it.isNotEmpty() }
-                .orElse(providers.environmentVariable("LYPRIO_HMAC_KEY").filter { it.isNotEmpty() })
-                .orElse(providers.provider { localProperties.getProperty("LYPRIO_HMAC_KEY").orEmpty() }.filter { it.isNotEmpty() })
-                .orElse(providers.provider { "" })
-                .get()
-                .trim()
-        require(lyprioBaseUrl.isBlank() == lyprioHmacKey.isBlank()) {
-            "LYPRIO_BASE_URL and LYPRIO_HMAC_KEY must be configured together"
-        }
-        if (lyprioBaseUrl.isNotBlank()) {
-            val uri = URI(lyprioBaseUrl)
-            require(
-                !uri.host.isNullOrBlank() &&
-                    uri.rawUserInfo == null &&
-                    uri.rawQuery == null &&
-                    uri.rawFragment == null &&
-                    (
-                        (uri.scheme == "https" && (uri.port == -1 || uri.port == 443)) ||
-                            (debugValue && uri.scheme == "http")
-                    ),
-            ) { "LYPRIO_BASE_URL must use HTTPS on port 443; HTTP is allowed only in debug builds" }
-            require(Base64.getDecoder().decode(lyprioHmacKey).size == 32) {
-                "LYPRIO_HMAC_KEY must be a base64-encoded 32-byte key"
-            }
-        }
+
+        val sourceProviderUrl = configuredValue("SOURCE_PROVIDER_URL").ifBlank { configuredValue("ARCHIVEPOOL_BASE_URL") }
+        val sourceProviderKey = configuredValue("SOURCE_PROVIDER_KEY").ifBlank { configuredValue("ARCHIVEPOOL_READ_KEY") }
+        val monochromeBaseUrl = configuredValue("MONOCHROME_BASE_URL").ifBlank { "https://monochrome.st" }
         val sentryDsn =
             providers
                 .gradleProperty("SENTRY_DSN")
@@ -856,9 +831,10 @@ val generateBuildConfig =
         }
         inputs.property("lastFmKey", buildsFoss.map { if (it) committedLastFmKey else lastFmKey })
         inputs.property("lastFmSecret", buildsFoss.map { if (it) committedLastFmSecret else lastFmSecret })
-        inputs.property("lyprioBaseUrl", buildsFoss.map { if (it) "" else lyprioBaseUrl })
-        inputs.property("lyprioHmacKey", buildsFoss.map { if (it) "" else lyprioHmacKey })
         inputs.property("sentryDsn", buildsFoss.map { if (it) "" else sentryDsn })
+        inputs.property("sourceProviderUrl", buildsFoss.map { if (it) "" else sourceProviderUrl })
+        inputs.property("sourceProviderKey", buildsFoss.map { if (it) "" else sourceProviderKey })
+        inputs.property("monochromeBaseUrl", buildsFoss.map { if (it) "https://monochrome.st" else monochromeBaseUrl })
         inputs.property("appVersion", appVersion)
         inputs.property("bundledLanguageTags", bundledLanguageTags.joinToString(","))
 
@@ -868,6 +844,14 @@ val generateBuildConfig =
         outputs.cacheIf { false }
 
         doLast {
+            fun sourceProviderLiteral(name: String): String =
+                (inputs.properties[name] as String)
+                    .replace("\\", "\\\\")
+                    .replace("\"", "\\\"")
+                    .replace("\$", "\\\$")
+                    .replace("\n", "\\n")
+                    .replace("\r", "\\r")
+
             val configFile = outputDir.resolve("com/metrolist/shared/BuildConfig.kt")
             configFile.parentFile.mkdirs()
             configFile.writeText(
@@ -882,9 +866,10 @@ val generateBuildConfig =
                 object BuildConfig {
                     const val LASTFM_API_KEY = "${inputs.properties["lastFmKey"]}"
                     const val LASTFM_SECRET = "${inputs.properties["lastFmSecret"]}"
-                    const val LYPRIO_BASE_URL = "${inputs.properties["lyprioBaseUrl"]}"
-                    const val LYPRIO_HMAC_KEY = "${inputs.properties["lyprioHmacKey"]}"
                     const val SENTRY_DSN = "${inputs.properties["sentryDsn"]}"
+                    const val SOURCE_PROVIDER_URL = "${sourceProviderLiteral("sourceProviderUrl")}"
+                    const val SOURCE_PROVIDER_KEY = "${sourceProviderLiteral("sourceProviderKey")}"
+                    const val MONOCHROME_BASE_URL = "${sourceProviderLiteral("monochromeBaseUrl")}"
                     const val APP_VERSION = "${inputs.properties["appVersion"]}"
                     const val BUNDLED_LANGUAGE_TAGS = "${inputs.properties["bundledLanguageTags"]}"
                     const val DEBUG = ${inputs.properties["debug"]}
@@ -1195,6 +1180,8 @@ val testServerWithoutReflection =
         filter {
             reflectionFreeTestSuites.forEach(::includeTestsMatching)
         }
+        // A failure here has been intermittent, so print the assertion message and stack to show which check failed.
+        testLogging.exceptionFormat = TestExceptionFormat.FULL
     }
 tasks.named("desktopTest") { dependsOn(testServerWithoutReflection) }
 

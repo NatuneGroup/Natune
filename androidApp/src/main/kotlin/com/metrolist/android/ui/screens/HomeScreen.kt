@@ -63,6 +63,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrolist.android.LocalMiniPlayerBottomInset
 import com.metrolist.android.LocalStartupPresentation
 import com.metrolist.android.playback.LocalPlayerConnection
+import com.metrolist.android.spotifyimport.androidSpotifyHomeLogin
 import com.metrolist.android.ui.component.tabContentTopPadding
 import com.metrolist.android.ui.components.handleItemClick
 import com.metrolist.android.ui.menu.MediaMenuBottomSheet
@@ -96,6 +97,9 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.localizedYouTubeRequestError
 import com.metrolist.shared.ui.menu.MediaMenuModel
 import com.metrolist.shared.ui.menu.MediaMenuSheetContent
+import com.metrolist.shared.ui.natune.home.SpotifyHomeContent
+import com.metrolist.shared.ui.natune.home.SpotifyHomeState
+import com.metrolist.shared.ui.natune.home.showingSpotifyHome
 import com.metrolist.shared.ui.navigation.LocalRootContentActive
 import com.metrolist.shared.ui.requestErrorMessage
 import com.metrolist.shared.ui.screens.HomeContent
@@ -125,6 +129,7 @@ private val AlwaysEnabledHomeItem: (YTItem) -> Boolean = { true }
 )
 @Composable
 fun HomeScreen(
+    onSearchYouTube: (String) -> Unit,
     onNavigateToAlbum: (String) -> Unit = {},
     onNavigateToArtist: (String) -> Unit = {},
     onNavigateToPlaylist: (String, String?) -> Unit = { _, _ -> },
@@ -136,9 +141,22 @@ fun HomeScreen(
     onNavigateToHomeSection: (HomeShelf) -> Unit = {},
     onNavigateToLibrary: (LibraryFilterType?) -> Unit = {},
     floatingActionsBottomInset: State<Dp>,
+    spotifyHomeState: SpotifyHomeState,
     scrollToTopEvents: Flow<Long> = emptyFlow(),
     viewModel: HomeViewModel = koinViewModel<HomeViewModel>(),
 ) {
+    val startupPresentation = LocalStartupPresentation.current
+    if (showingSpotifyHome) {
+        SideEffect { startupPresentation?.homeCacheReady = true }
+        SpotifyHomeContent(
+            state = spotifyHomeState,
+            onSearchYouTube = onSearchYouTube,
+            login = androidSpotifyHomeLogin,
+            contentPadding = PaddingValues(top = tabContentTopPadding(), bottom = LocalMiniPlayerBottomInset.current + 16.dp),
+            modifier = Modifier.onPlaced { startupPresentation?.homeLaidOut = true },
+        )
+        return
+    }
     val playerNotReadyText = stringResource(Res.string.player_not_ready)
     val noPlayableItemsText = stringResource(Res.string.no_playable_items)
     val shuffleText = stringResource(Res.string.shuffle)
@@ -147,7 +165,6 @@ fun HomeScreen(
     val context = LocalContext.current
     val loadedState by viewModel.shared.uiState.collectAsStateWithLifecycle()
     val uiState = loadedState.forOfflineMode()
-    val startupPresentation = LocalStartupPresentation.current
     SideEffect { startupPresentation?.homeCacheReady = !loadedState.isRestoringCache }
     val playerConnection = LocalPlayerConnection.current
     val currentSong = playerConnection?.currentSong?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
@@ -325,6 +342,7 @@ fun HomeScreen(
             text = sharedText,
             onVideoItemClick = onVideoItemClick,
             onItemClick = onHomeItemClick,
+            onTogglePlayPause = { playerConnection?.togglePlayPause() },
             onSpeedDialItemClick = onSpeedDialItemClick,
             onItemLongClick = onItemLongClick,
             onShuffleSongs = onShuffleSongs,

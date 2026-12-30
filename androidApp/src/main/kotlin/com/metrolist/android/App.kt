@@ -36,7 +36,9 @@ import com.metrolist.android.backup.BackupRestoreManager
 import com.metrolist.android.carlights.CarLights
 import com.metrolist.android.deviceconnect.AndroidDeviceConnect
 import com.metrolist.android.di.appModule
+import com.metrolist.android.discord.DiscordSocialSdkRuntime
 import com.metrolist.android.locale.AppLocale
+import com.metrolist.android.monochrome.MonochromeRefreshScheduler
 import com.metrolist.android.onboarding.LegacyInstallMigration
 import com.metrolist.android.onboarding.OnboardingManager
 import com.metrolist.android.onboarding.shouldApplyTvContinuePlaybackDefault
@@ -65,11 +67,13 @@ import com.metrolist.android.widget.WidgetThemeConfig
 import com.metrolist.android.widget.receiver
 import com.metrolist.shared.api.lastfm.LastFM
 import com.metrolist.shared.api.lastfm.LastFmGalleryBrowser
+import com.metrolist.shared.archivepool.ArchivePoolRefresh
 import com.metrolist.shared.auth.AuthManager
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.checkAndroidDatabaseVersion
 import com.metrolist.shared.discord.DiscordRpcManager
 import com.metrolist.shared.discord.DiscordTokenStore
+import com.metrolist.shared.discord.configureDiscordSocialSdk
 import com.metrolist.shared.discord.observeDiscordInitialization
 import com.metrolist.shared.equalizer.EqualizerProfiles
 import com.metrolist.shared.listentogether.network.isAllowedListenTogetherServerUrl
@@ -190,6 +194,11 @@ class App :
         AndroidContextProvider.applicationContext = applicationContext
         val processName = currentProcessName()
         if (processName == packageName) {
+            DiscordSocialSdkRuntime.register(this)
+            configureDiscordSocialSdk(
+                applicationId = BuildConfig.DISCORD_APPLICATION_ID_LONG,
+                enabled = BuildConfig.DISCORD_SOCIAL_SDK_AVAILABLE,
+            )
             recovery.run { initializeMainProcess() }
             return
         }
@@ -411,6 +420,14 @@ class App :
                 DiscordTokenStore.init(this@App)
                 DiscordRpcManager.init(GlobalYouTube.client)
             }
+        }
+        get<CoroutineScope>().launch {
+            snapshotFlow { Settings.shared.monochromeEnabled }.collect { enabled ->
+                MonochromeRefreshScheduler.schedule(this@App, enabled)
+            }
+        }
+        get<CoroutineScope>().launch(Dispatchers.IO) {
+            ArchivePoolRefresh.refreshIfDue()
         }
 
         get<CoroutineScope>().launch {

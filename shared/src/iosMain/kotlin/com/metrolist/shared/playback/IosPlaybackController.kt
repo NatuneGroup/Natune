@@ -54,6 +54,8 @@ import com.metrolist.shared.playback.sponsorblock.observeSponsorBlockSkipping
 import com.metrolist.shared.scrobble.ScrobbleManager
 import com.metrolist.shared.settings.ResumeOnOpenMode
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.source.PlaybackSources
+import com.metrolist.shared.source.canUseExternalSources
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.PodcastLibrary
 import com.metrolist.shared.state.PodcastPlaybackProgress
@@ -1605,7 +1607,7 @@ internal class IosPlaybackController(
                                         // and faded into. Earlier promotion would show an unplayed recommendation in the queue,
                                         // but AirPlay buffers so far ahead that the fade needs the song as early as possible.
                                         combine(player.currentPosition, player.duration) { position, duration ->
-                                            Settings.shared.crossfadeEnabled && duration > 0L &&
+                                            Settings.shared.playbackTransitionsEnabled && duration > 0L &&
                                                 (player.airPlayRoute || duration - position <= suggestionPrepareLeadMs())
                                         }.first { it }
                                         // Waiting can outlive a signed URL; the resolver reuses only fresh cache entries.
@@ -1613,7 +1615,7 @@ internal class IosPlaybackController(
                                         currentCoroutineContext().ensureActive()
                                         if (guestLocked || pendingPlayback.value != null || inListenTogether ||
                                             sleepTimerController.isStopAfterCurrentSong ||
-                                            !Settings.shared.crossfadeEnabled ||
+                                            !Settings.shared.playbackTransitionsEnabled ||
                                             repeatMode.value != RepeatMode.OFF ||
                                             (isFiniteQueue && !canAutoLoadMore) ||
                                             player.playbackInstance.value?.first != playbackInstanceId ||
@@ -1660,12 +1662,17 @@ internal class IosPlaybackController(
         scope.launch {
             combine(
                 snapshotFlow {
-                    Triple(Settings.shared.autoLoadMore, Settings.shared.disableLoadMoreWhenRepeatAll, Settings.shared.crossfadeEnabled)
+                    Triple(
+                        Settings.shared.autoLoadMore,
+                        Settings.shared.disableLoadMoreWhenRepeatAll,
+                        Settings.shared.playbackTransitionsEnabled,
+                    )
                 },
                 repeatMode,
                 player.isCrossfadeReportingActive,
             ) { _, mode, overlapping ->
-                (!Settings.shared.crossfadeEnabled || mode != RepeatMode.OFF || (isFiniteQueue && !canAutoLoadMore)) to overlapping
+                (!Settings.shared.playbackTransitionsEnabled || mode != RepeatMode.OFF || (isFiniteQueue && !canAutoLoadMore)) to
+                    overlapping
             }.distinctUntilChanged()
                 .collect { (disallowed, overlapping) ->
                     if (disallowed) {
@@ -1894,6 +1901,21 @@ internal class IosPlaybackController(
                 val pending = pendingPlayback.value
                 if (pending?.isLoading == true) return@collect
                 val song = pending?.song ?: player.currentSong.value
+                val resource = player.currentPlaybackResource.value
+                val failedSource = resource?.sourceStream
+                if (song != null && song.id == resource?.videoId && failedSource != null &&
+                    PlaybackNetworkStateStore.current.connected && !wrappedSharedPlayback.value
+                ) {
+                    PlaybackSources.reject(song.id, failedSource.source)
+                    requestPlayback(
+                        song,
+                        activeQueue,
+                        activeIndex,
+                        pending?.startPositionMs ?: player.currentPositionMs(),
+                        startPlaying = pending?.startPlaying ?: player.failedPlaybackWanted,
+                    )
+                    return@collect
+                }
                 if (failure != null && song != null && song.id == failure.resource.videoId &&
                     player.currentPlaybackResource.value === failure.resource && audioRecovery.also { it.select(song.id) }.retry(failure)
                 ) {
@@ -2234,6 +2256,19 @@ internal class IosPlaybackController(
         listenTogether?.sendSeek(currentPositionMs())
     }
 
+    override fun reloadCurrentSource() {
+        val song = activeQueue.getOrNull(activeIndex) ?: return
+        if (guestLocked || wrappedSharedPlayback.value || !song.canUseExternalSources) return
+        val pending = pendingPlayback.value
+        requestPlayback(
+            song,
+            activeQueue,
+            activeIndex,
+            pending?.startPositionMs ?: player.currentPositionMs(),
+            startPlaying = pending?.startPlaying ?: player.wantsPlayback,
+        )
+    }
+
     internal fun seekToAutomatic(positionMs: Long) {
         if (guestLocked) return
         seekFromListenTogether(positionMs, publishCommand = false)
@@ -2559,7 +2594,7 @@ internal class IosPlaybackController(
         savePlaybackState()
     }
 
-    private fun suggestionPrepareLeadMs(): Long = (Settings.shared.crossfadeDuration * 1000f).toLong() + SUGGESTION_PREPARE_LEAD_MS
+    private fun suggestionPrepareLeadMs(): Long = Settings.shared.playbackTransitionDurationMs + SUGGESTION_PREPARE_LEAD_MS
 
     private fun revokePromotedSuggestion(restoreToSuggestions: Boolean = true) {
         val promoted = promotedSuggestion ?: return
@@ -3225,6 +3260,7 @@ internal class IosPlaybackController(
                         }
                     } else {
                         failedResource
+                            ?.takeIf { it.sourceStream == null }
                             ?.takeUnless {
                                 it === failedCaptureResource && player.audioCaptureFailure?.shouldExcludeProfile != true
                             }?.let { failed ->
@@ -3274,17 +3310,26 @@ internal class IosPlaybackController(
                         }
                         player.play(song, resource, startPlaying = pending.startPlaying, startPositionMs = pending.startPositionMs)
                         if (player.loadError.value == null) break
-                        val failure = player.audioCaptureFailure?.takeIf { it.resource === resource } ?: break
-                        if (!audioRecovery.retry(failure)) break
-                        if (failure.shouldExcludeProfile) reportAudioCaptureFailure(failure)
-                        resource =
-                            resolveAudioResource(
-                                song,
-                                skipCachedAudio = true,
-                                refresh = PlaybackRecoveryPolicy.requiresFreshUrl(failure.category),
-                            )
-                        currentCoroutineContext().ensureActive()
-                        if (generation != requestGeneration || !shouldCommit() || !deviceAudioOutputEnabled) return@launch
+                        val failedSource = resource.sourceStream
+                        if (failedSource != null) {
+                            // Another source's stream would not start: skip that source for this song and try the next.
+                            PlaybackSources.reject(song.id, failedSource.source)
+                            resource = resolveAudioResource(song)
+                            currentCoroutineContext().ensureActive()
+                            if (generation != requestGeneration || !shouldCommit() || !deviceAudioOutputEnabled) return@launch
+                        } else {
+                            val failure = player.audioCaptureFailure?.takeIf { it.resource === resource } ?: break
+                            if (!audioRecovery.retry(failure)) break
+                            if (failure.shouldExcludeProfile) reportAudioCaptureFailure(failure)
+                            resource =
+                                resolveAudioResource(
+                                    song,
+                                    skipCachedAudio = true,
+                                    refresh = PlaybackRecoveryPolicy.requiresFreshUrl(failure.category),
+                                )
+                            currentCoroutineContext().ensureActive()
+                            if (generation != requestGeneration || !shouldCommit() || !deviceAudioOutputEnabled) return@launch
+                        }
                     }
                     check(player.loadError.value == null) { "iOS player rejected playback resource" }
                     player.editQueue { restore(pending.queueSnapshot) }
@@ -3323,7 +3368,7 @@ internal class IosPlaybackController(
         song: SongItem,
         resource: PlaybackResource,
     ) {
-        if (!resource.url.startsWith("https://", ignoreCase = true)) return
+        if (resource.sourceStream != null || !resource.url.startsWith("https://", ignoreCase = true)) return
         try {
             val storage = audioStorage ?: return
             storage.cacheSong(song, resource)
@@ -3524,7 +3569,13 @@ internal class IosPlaybackController(
         refresh: Boolean = false,
     ): PlaybackResource {
         val excludedProfiles = audioRecovery.excludedProfiles(song.id)
-        if (!skipCachedAudio && !refresh && excludedProfiles.isEmpty()) {
+        val useSources =
+            song.canUseExternalSources && !wrappedSharedPlayback.value &&
+                Settings.shared.devtoolsPlaybackClient.equals("AUTO", ignoreCase = true)
+        val useCachedAudio = !skipCachedAudio && !refresh && excludedProfiles.isEmpty()
+        val preferPin = useSources && useCachedAudio && PlaybackSources.hasActiveExternalPin(song)
+        if (preferPin) PlaybackSources.resolve(song, supportsDash = false)?.let { return it }
+        if (useCachedAudio) {
             try {
                 audioStorage?.getCachedPlaybackResource(song, allowOpusRemux = iosOpusRemuxSupported)?.let { return it }
             } catch (error: CancellationException) {
@@ -3533,6 +3584,10 @@ internal class IosPlaybackController(
                 logIosPlaybackError("Cached audio lookup failed for ${song.id}", error)
                 Logger.w("IosPlaybackController", "Cached audio lookup failed id=${song.id} type=${error::class.simpleName}")
             }
+        }
+        if (useSources) {
+            if (useCachedAudio && !preferPin) PlaybackSources.resolve(song, supportsDash = false)?.let { return it }
+            PlaybackSources.youTubeFallbackFailure(song.id)?.let { throw it }
         }
         val quality = playbackAudioQuality()
         return resolveIosAudioResource(

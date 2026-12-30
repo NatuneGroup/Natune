@@ -96,6 +96,11 @@ object DiscordRpcManager {
     private val destroyMutex = Mutex()
     private val accountLock = SynchronizedObject()
     private val accountGeneration = DiscordConnectionGeneration()
+    private val socialSdkMutex = Mutex()
+    private val socialSdkGeneration = DiscordConnectionGeneration()
+    private var socialSdkSession: Long? = null
+    private var socialSdkConnectionJob: Job? = null
+    private var socialSdkAuthorizationJob: Job? = null
     private var profileJob: Job? = null
     private var activeRefresh: Job? = null
     private var unsavedRotation: TokenRotation? = null
@@ -177,16 +182,44 @@ object DiscordRpcManager {
         scope = CoroutineScope(SupervisorJob() + dispatcher)
 
         this.httpClient = httpClient
-        this.gateway =
-            DiscordGateway(
-                { "Bearer ${accessToken ?: ""}" },
-                scope,
-                httpClient,
-                connectionAllowed = ::connectionAllowed,
-                rejection = gatewayRejection,
-            )
-
-        presenceSender = DiscordPresenceSender(scope, send = { frame, source -> gateway?.sendPresenceAndAwait(frame, source) == true })
+        if (discordSocialSdkAvailable) {
+            gateway = null
+        } else {
+            gateway =
+                DiscordGateway(
+                    { "Bearer ${accessToken ?: ""}" },
+                    scope,
+                    httpClient,
+                    connectionAllowed = ::connectionAllowed,
+                    rejection = gatewayRejection,
+                )
+        }
+        presenceSender =
+            DiscordPresenceSender(scope, send = { frame, source ->
+                if (discordSocialSdkAvailable) {
+                    val generation = socialSdkGeneration.current()
+                    val attempt = pendingPresence
+                    try {
+                        socialSdkMutex.withLock {
+                            if (!socialSdkGeneration.isCurrent(generation) || !ready || shuttingDown ||
+                                attempt == null || pendingPresence != attempt || attempt.activity != source
+                            ) {
+                                false
+                            } else {
+                                updateDiscordSocialSdkPresence(source)
+                                true
+                            }
+                        }
+                    } catch (error: CancellationException) {
+                        currentCoroutineContext().ensureActive()
+                        false
+                    } catch (_: Exception) {
+                        false
+                    }
+                } else {
+                    gateway?.sendPresenceAndAwait(frame, source) == true
+                }
+            })
         refreshBackoff.reset()
         shuttingDown = false
         initialized = true
@@ -238,8 +271,10 @@ object DiscordRpcManager {
         if (ready) PlaybackEventLog.info(PlaybackEventKind.SYNC, "Discord gateway suspended.")
         refreshRetryJob?.cancel()
         refreshRetryJob = null
+        val shouldClear = ready
+        val socialSdk = discordSocialSdkAvailable
         val finalFrame =
-            if (ready) DiscordPresence.buildPresenceUpdate(PresenceStatus.Online, activities = emptyList()) else null
+            if (ready && !socialSdk) DiscordPresence.buildPresenceUpdate(PresenceStatus.Online, activities = emptyList()) else null
         presenceSender?.reset()
         imageResolutionJob?.cancel()
         imageResolutionJob = null
@@ -248,17 +283,95 @@ object DiscordRpcManager {
         lastActivity = null
         needsPresenceResend = pendingActivity != null
         ready = false
-        flushDiscordPresenceBeforeClose(finalFrame != null) { clearPresence ->
-            gateway?.suspendConnection(finalFrameJson = finalFrame.takeIf { clearPresence })
+        if (socialSdk) {
+            synchronized(accountLock) { invalidateSocialSdkSession() }
+            socialSdkMutex.withLock { closeSocialSdkSession(shouldClear) }
+        } else {
+            flushDiscordPresenceBeforeClose(shouldClear) { clearPresence ->
+                gateway?.suspendConnection(finalFrameJson = finalFrame.takeIf { clearPresence })
+            }
         }
         _connectionStatus.value = Status.Disconnected
     }
 
-    private fun startEventCollection() {
-        val activeGateway = gateway ?: return
-        scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            activeGateway.events.collect { event -> handleGatewayEvent(activeGateway, event) }
+    private suspend fun closeSocialSdkSession(clear: Boolean) {
+        try {
+            if (clear) flushDiscordPresenceBeforeClose(true) { updateDiscordSocialSdkPresence(null) }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            Logger.w(TAG, "Could not clear SDK presence before disconnect")
+        } finally {
+            withContext(NonCancellable) { closeDiscordSocialSdk() }
         }
+    }
+
+    private fun invalidateSocialSdkSession() {
+        socialSdkGeneration.next()
+        socialSdkSession = null
+        socialSdkConnectionJob?.cancel()
+        socialSdkConnectionJob = null
+        socialSdkAuthorizationJob?.cancel()
+        socialSdkAuthorizationJob = null
+    }
+
+    private fun requestSocialSdkClose() {
+        invalidateSocialSdkSession()
+        // Queue the close before a replacement connection can acquire the SDK.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            socialSdkMutex.withLock { closeDiscordSocialSdk() }
+        }
+    }
+
+    private fun startEventCollection() {
+        if (discordSocialSdkAvailable) {
+            scope.launch {
+                discordSocialSdkReady.collect { sdkReady ->
+                    synchronized(accountLock) {
+                        val session = socialSdkSession ?: return@collect
+                        if (!initialized || shuttingDown || !socialSdkGeneration.isCurrent(session)) return@collect
+                        if (sdkReady && connectionAllowed()) {
+                            markSocialSdkConnected()
+                        } else if (!sdkReady && ready) {
+                            presenceSender?.setReady(false)
+                            ready = false
+                            needsPresenceResend = pendingActivity != null
+                            _connectionStatus.value = Status.Disconnected
+                        }
+                    }
+                }
+            }
+        } else {
+            val activeGateway = gateway ?: return
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                activeGateway.events.collect { event -> handleGatewayEvent(activeGateway, event) }
+            }
+        }
+    }
+
+    private fun markSocialSdkConnected() {
+        if (ready) return
+        gatewayAuth = GatewayAuth.NORMAL
+        ready = true
+        presenceSender?.setReady(true)
+        _connectionStatus.value = Status.Connected
+        clearLastError()
+        needsPresenceResend = true
+        activityRevision.update { it + 1L }
+        loadCurrentUser()
+    }
+
+    private fun loadCurrentUser() {
+        val token = accessToken ?: return
+        val generation = accountGeneration.current()
+        profileJob?.cancel()
+        profileJob =
+            scope.launch {
+                val user = fetchCurrentUser(token)
+                synchronized(accountLock) {
+                    if (accountGeneration.isCurrent(generation) && accessToken == token) _currentUser.value = user
+                }
+            }
     }
 
     fun setError(
@@ -273,7 +386,11 @@ object DiscordRpcManager {
     }
 
     private fun closeAccountGateway() {
-        gateway?.close()
+        if (discordSocialSdkAvailable) {
+            requestSocialSdkClose()
+        } else {
+            gateway?.close()
+        }
         gatewayRejection.update { it?.takeUnless { error -> error.code == 4002 } }
     }
 
@@ -322,10 +439,56 @@ object DiscordRpcManager {
         clearLastError()
     }
 
+    internal suspend fun authorizeWithSocialSdk() {
+        if (!initialized || shuttingDown || !Settings.shared.enableDiscordIntegration || !discordSocialSdkAvailable ||
+            !_connectionStatus.compareAndSet(Status.Disconnected, Status.Authorizing)
+        ) return
+        val generation = accountGeneration.current()
+        val operation = currentCoroutineContext().job
+        try {
+            val result =
+                socialSdkMutex.withLock {
+                    synchronized(accountLock) {
+                        if (!accountGeneration.isCurrent(generation) || shuttingDown || !Settings.shared.enableDiscordIntegration) return
+                        invalidateSocialSdkSession()
+                        socialSdkAuthorizationJob = operation
+                    }
+                    try {
+                        authorizeDiscordSocialSdk()
+                    } finally {
+                        try {
+                            withContext(NonCancellable) { closeDiscordSocialSdk() }
+                        } finally {
+                            synchronized(accountLock) {
+                                if (socialSdkAuthorizationJob === operation) socialSdkAuthorizationJob = null
+                            }
+                        }
+                    }
+                }
+            synchronized(accountLock) {
+                if (accountGeneration.isCurrent(generation) && !shuttingDown && Settings.shared.enableDiscordIntegration) {
+                    storeAndConnect(result.accessToken, result.refreshToken, result.expiresInSec)
+                }
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            if (accountGeneration.isCurrent(generation)) setError("discord_error_token_exchange_failed")
+        } finally {
+            if (accountGeneration.isCurrent(generation)) {
+                _connectionStatus.compareAndSet(Status.Authorizing, Status.Disconnected)
+            }
+        }
+    }
+
     private suspend fun performConnection(
         token: String,
         generation: Long,
     ) {
+        if (discordSocialSdkAvailable) {
+            performSocialSdkConnection(token, generation)
+            return
+        }
         fun current() =
             accountGeneration.isCurrent(generation) && accessToken == token &&
                 connectionAllowed()
@@ -351,6 +514,49 @@ object DiscordRpcManager {
                 _connectionStatus.value = Status.Disconnected
                 ready = false
                 setError("discord_error_connection_failed", e.message)
+            }
+        }
+    }
+
+    private suspend fun performSocialSdkConnection(
+        token: String,
+        generation: Long,
+    ) {
+        fun current() = accountGeneration.isCurrent(generation) && accessToken == token && connectionAllowed()
+        val operation = currentCoroutineContext().job
+        val session =
+            synchronized(accountLock) {
+                if (!current()) return
+                socialSdkConnectionJob = operation
+                _connectionStatus.value = Status.Authorizing
+                presenceSender?.setReady(false)
+                ready = false
+                socialSdkSession = null
+                socialSdkGeneration.next()
+            }
+        try {
+            socialSdkMutex.withLock {
+                if (!current() || !socialSdkGeneration.isCurrent(session)) return
+                connectDiscordSocialSdk(token)
+                synchronized(accountLock) {
+                    if (!current() || !socialSdkGeneration.isCurrent(session)) return
+                    socialSdkSession = session
+                    lastActivity = null
+                    markSocialSdkConnected()
+                }
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            synchronized(accountLock) {
+                if (!current() || !socialSdkGeneration.isCurrent(session)) return
+                _connectionStatus.value = Status.Disconnected
+                ready = false
+                setError("discord_error_connection_failed")
+            }
+        } finally {
+            synchronized(accountLock) {
+                if (socialSdkConnectionJob === operation) socialSdkConnectionJob = null
             }
         }
     }
@@ -504,6 +710,9 @@ object DiscordRpcManager {
 
         val largeImageUrl = activity.largeImage.discordArtworkUrl()
         val smallImageUrl = activity.smallImage.discordArtworkUrl()
+        if (discordSocialSdkAvailable) {
+            return sendPresence(pending, largeImageUrl, smallImageUrl, force, expiresAt)
+        }
         val largeCached = largeImageUrl?.let { DiscordExternalAssets.peekCache(it) }
         val smallCached = smallImageUrl?.let { DiscordExternalAssets.peekCache(it) }
         val allCached = (largeImageUrl == null || largeCached != null) && (smallImageUrl == null || smallCached != null)
@@ -520,7 +729,7 @@ object DiscordRpcManager {
                 while (true) {
                     val client = httpClient ?: return@launch
                     val token = accessToken ?: return@launch
-                    val resolved = DiscordExternalAssets.resolveAll(imageUrls, DISCORD_APP_ID, "Bearer $token", client)
+                    val resolved = DiscordExternalAssets.resolveAll(imageUrls, DiscordAuth.BROWSER_APPLICATION_ID, "Bearer $token", client)
 
                     val newLarge = largeImageUrl?.let { resolved[it] } ?: sentLarge
                     val newSmall = smallImageUrl?.let { resolved[it] } ?: sentSmall
@@ -557,7 +766,8 @@ object DiscordRpcManager {
         return DiscordPresence.buildActivity(
             name = activity.name ?: "",
             type = activityTypeFromInt(activity.activityType),
-            applicationId = DISCORD_APP_ID,
+            // The SDK binds activities to its configured application; Gateway uses the browser client.
+            applicationId = DISCORD_APP_ID.takeUnless { discordSocialSdkAvailable },
             url = activity.streamingUrl,
             detailsUrl = activity.detailsUrl,
             details = activity.details,
@@ -772,7 +982,22 @@ object DiscordRpcManager {
         generation: Long,
     ): Boolean {
         try {
-            val res = DiscordAuth(httpClient ?: return false).refresh(refreshToken)
+            val res =
+                if (discordSocialSdkAvailable) {
+                    socialSdkMutex.withLock {
+                        try {
+                            refreshDiscordSocialSdk(refreshToken)
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (error: DiscordAuthException) {
+                            throw error
+                        } catch (_: Exception) {
+                            throw DiscordAuthException.NetworkFailure()
+                        }
+                    }
+                } else {
+                    DiscordAuth(httpClient ?: return false).refresh(refreshToken)
+                }
             synchronized(accountLock) {
                 if (!accountGeneration.isCurrent(generation) || currentRefreshToken() != refreshToken) return false
                 val rotation =
@@ -792,7 +1017,7 @@ object DiscordRpcManager {
                     }
                 }
                 // Invalidate queued 4004 events before they can reject the successor credential.
-                gateway?.close()
+                if (discordSocialSdkAvailable) requestSocialSdkClose() else gateway?.close()
                 ready = false
                 presenceSender?.setReady(false)
                 accessToken = res.accessToken
@@ -972,7 +1197,11 @@ object DiscordRpcManager {
         needsPresenceResend = pendingActivity != null
         _connectionStatus.value = Status.Disconnected
         presenceSender?.setReady(false)
-        gateway?.close()
+        if (discordSocialSdkAvailable) {
+            synchronized(accountLock) { requestSocialSdkClose() }
+        } else {
+            gateway?.close()
+        }
     }
 
     suspend fun destroy() =
@@ -984,6 +1213,7 @@ object DiscordRpcManager {
                     synchronized(accountLock) {
                         shuttingDown = true
                         gatewayRequested = false
+                        if (discordSocialSdkAvailable) invalidateSocialSdkSession()
                         activeRefresh
                     }
                 activityJob?.cancelAndJoin()
@@ -1006,14 +1236,18 @@ object DiscordRpcManager {
                 imageResolutionJob?.cancel()
                 imageResolutionJob = null
                 try {
-                    flushDiscordPresenceBeforeClose(shouldClear) { clearPresence ->
-                        val finalFrame =
-                            if (clearPresence) {
-                                DiscordPresence.buildPresenceUpdate(PresenceStatus.Online, activities = emptyList())
-                            } else {
-                                null
-                            }
-                        activeGateway?.closeAndAwait(finalFrameJson = finalFrame)
+                    if (discordSocialSdkAvailable) {
+                        socialSdkMutex.withLock { closeSocialSdkSession(shouldClear) }
+                    } else {
+                        flushDiscordPresenceBeforeClose(shouldClear) { clearPresence ->
+                            val finalFrame =
+                                if (clearPresence) {
+                                    DiscordPresence.buildPresenceUpdate(PresenceStatus.Online, activities = emptyList())
+                                } else {
+                                    null
+                                }
+                            activeGateway?.closeAndAwait(finalFrameJson = finalFrame)
+                        }
                     }
                 } finally {
                     initialized = false

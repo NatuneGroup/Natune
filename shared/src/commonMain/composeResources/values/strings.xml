@@ -8,21 +8,21 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Bottom navigation -->
     <!-- Translators: Label for app name in the multiple app screens. -->
-    <string name="app_name" translatable="false">Metrolist</string>
-    <string name="app_name_debug" translatable="false">Metrolist Debug</string>
-    <string name="account_menu_license" translatable="false">GPL-3.0 MetrolistGroup</string>
+    <string name="app_name" translatable="false">Natune</string>
+    <string name="app_name_debug" translatable="false">Natune Debug</string>
+    <string name="account_menu_license" translatable="false">GPL-3.0 NatuneGroup</string>
     <!-- Translators: Apple mobile platform name displayed in application information. -->
     <!-- Translators: Navigation label for home in the multiple app screens. -->
     <string name="home">Home</string>
     <!-- Translators: Label for offline mode in content settings, dialogs and the Home top bar. -->
     <string name="offline_mode">Offline mode</string>
     <!-- Translators: Description of the offline mode setting while it is off. -->
-    <string name="offline_mode_desc">Keep Metrolist off mobile data or the internet.</string>
+    <string name="offline_mode_desc">Keep Natune off mobile data or the internet.</string>
     <!-- Translators: Offline mode choice that uses the internet normally. -->
     <string name="offline_mode_off">Off</string>
     <!-- Translators: Offline mode choice that keeps the app off mobile data. -->
     <string name="offline_mode_wifi_only">Wi-Fi only</string>
-    <string name="offline_mode_wifi_only_desc">Metrolist goes offline while your device uses mobile data.</string>
+    <string name="offline_mode_wifi_only_desc">Natune goes offline while your device uses mobile data.</string>
     <!-- Translators: Offline mode choice that keeps the app off the internet. -->
     <string name="offline_mode_no_internet">No internet</string>
     <string name="offline_mode_no_internet_desc">Play downloaded and cached songs only. Devices on your local network stay available.</string>
@@ -161,6 +161,7 @@
     <!-- Translators: Song menu action that saves the song to the library. -->
     <string name="add_to_library">Add to library</string>
     <string name="remove_from_library">Remove from library</string>
+    <string name="remove_from_library_confirm">Remove \u0022%1$s\u0022 from your library?</string>
     <!-- Translators: Imperative action that downloads media for offline playback. -->
     <string name="action_download">Download</string>
     <!-- Translators: Heading for notification in the downloads. -->
@@ -253,6 +254,11 @@
     <string name="bitrate">Bitrate</string>
     <!-- Translators: Label for sample rate in the song details. -->
     <string name="sample_rate">Sample rate</string>
+    <string name="stream_details">Audio stream details</string>
+    <string name="stream_details_loading">Resolving the audio stream…</string>
+    <string name="stream_details_unavailable">No audio stream is available. Start playback to see its format.</string>
+    <string name="stream_bit_depth">Bit depth</string>
+    <string name="stream_bit_depth_value">%1$d bit</string>
     <!-- Translators: Label for loudness in the song details. -->
     <string name="loudness">Loudness</string>
     <!-- Translators: Label for loudness value in the song details. %1$s is the loudness value. -->
@@ -761,7 +767,7 @@
     <string name="backup_create_failed">Couldn\u0027t create backup</string>
     <!-- Translators: Error message about restore in the Backup & Restore. -->
     <string name="restore_failed">Failed to restore backup</string>
-    <string name="restore_credentials_recovering">Wait for Metrolist to recover your saved logins before restoring another backup.</string>
+    <string name="restore_credentials_recovering">Wait for Natune to recover your saved logins before restoring another backup.</string>
 
     <!-- Translators: Imperative action label for dismiss in the playlist import and integration settings. -->
     <string name="dismiss">Dismiss</string>
@@ -804,7 +810,7 @@
     <!-- Translators: Label for sponsor developer in the About screen. -->
     <string name="sponsor_developer">Sponsor developer</string>
     <string name="support_prompt_title">Enjoying the app?</string>
-    <string name="support_prompt_message">Support Metrolist's development by supporting the developers behind it. Tap someone to open their support page.</string>
+    <string name="support_prompt_message">Support Natune's development by supporting the developers behind it. Tap someone to open their support page.</string>
     <string name="support_prompt_never_show">Never show this again</string>
     <!-- Translators: Label for credits collaborator; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for discord in the multiple app screens. -->
@@ -817,7 +823,8 @@
     <!-- Translators: Label for credits license name in the About screen. -->
     <string name="credits_license_name">License</string>
     <!-- Translators: Supporting text beneath the credits license option in the About screen. -->
-    <string name="credits_license_desc">Metrolist is licensed under GPL-3.0</string>
+    <string name="credits_license_desc">Natune is licensed under GPL-3.0</string>
+    <string name="mochy_source_credit">Settings and modules based on Mochy Music by realidkroo</string>
     <!-- Translators: Confirmation prompt for wanna play favorite song; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Message explaining yeah; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for credits collaborators section in the About screen. -->
@@ -837,7 +844,7 @@
     <!-- Translators: Imperative action label for enable rich presence in the Discord integration. -->
     <string name="discord_enable_rich_presence">Discord Rich Presence</string>
     <!-- Translators: Label for listen to metrolist in the Discord integration. -->
-    <string name="discord_listen_to_metrolist">Listen to Metrolist</string>
+    <string name="discord_listen_to_metrolist">Listen to Natune</string>
     <!-- Translators: Supporting text beneath the login option in the Discord integration. -->
     <string name="discord_login_description">Connect your Discord account</string>
     <!-- Translators: Label for rich presence in the Discord integration. -->
@@ -847,7 +854,7 @@
     <!-- Translators: Label for button1 text default; retained for translation compatibility but not currently referenced by app code. -->
     <string name="discord_button1_text_default">Listen on YouTube Music</string>
     <!-- Translators: Label for button2 text default; retained for translation compatibility but not currently referenced by app code. -->
-    <string name="discord_button2_text_default">Visit Metrolist</string>
+    <string name="discord_button2_text_default">Visit Natune</string>
     <!-- Translators: Progress or status message for authorizing in the Discord integration. -->
     <string name="discord_status_authorizing">Authorizing…</string>
     <!-- Translators: Label for not initialized in the Discord integration. -->
@@ -858,7 +865,7 @@
     <!-- Translators: Error message about denied in the Discord integration. -->
     <string name="discord_error_denied">Authorization denied by Discord.</string>
     <!-- Translators: Error message about connection in the Discord integration. -->
-    <string name="discord_error_connection_failed">Could not connect to Discord. Metrolist will retry automatically.</string>
+    <string name="discord_error_connection_failed">Could not connect to Discord. Natune will retry automatically.</string>
     <!-- Translators: Error message about no browser in the Discord integration. -->
     <string name="discord_error_no_browser">No app available to open Discord authorization.</string>
     <string name="discord_browsing">Browsing</string>
@@ -945,9 +952,9 @@
     <!-- Translators: Heading for updates in the settings. -->
     <string name="settings_updates_title">Updates</string>
     <!-- Translators: Supporting text beneath the available option in the settings. -->
-    <string name="settings_updates_available_description">A new Metrolist update is available</string>
+    <string name="settings_updates_available_description">A new Natune update is available</string>
     <!-- Translators: Heading for about in the settings. -->
-    <string name="settings_about_title">About Metrolist</string>
+    <string name="settings_about_title">About Natune</string>
     <!-- Translators: Heading for devtools in the settings and app-wide dialogs. -->
     <string name="devtools_title" translatable="false">Devtools</string>
     <!-- Translators: Label for devtools enabled in the About screen. -->
@@ -1005,6 +1012,9 @@
     <string name="devtools_playback_client_legend_access" translatable="false">Account access</string>
     <!-- Translators: Heading for the application failure log in the developer tools. -->
     <string name="devtools_playback_log_title">Application event log</string>
+    <string name="devtools_stream_diagnostics_description">Show details of the audio stream currently in use</string>
+    <string name="devtools_discord_diagnostics">Discord diagnostics</string>
+    <string name="devtools_discord_diagnostics_description">Show Rich Presence connection status and errors</string>
     <!-- Translators: Supporting text beneath the application failure log. -->
     <!-- Translators: Empty-state message for the application failure log. -->
     <!-- Translators: Label for the application failure log count. %1$d is the captured event count. -->
@@ -1130,7 +1140,7 @@
     <!-- Translators: Imperative action label for choose in the font settings. -->
     <string name="app_font_choose">Choose font file</string>
     <!-- Translators: Supporting text beneath the picker option; retained for translation compatibility but not currently referenced by app code. -->
-    <string name="app_font_picker_desc">Select a TTF or OTF file. Metrolist copies it to private app storage.</string>
+    <string name="app_font_picker_desc">Select a TTF or OTF file. Natune copies it to private app storage.</string>
     <!-- Translators: Font option that uses the Android system font. -->
     <string name="app_font_system">System default</string>
 
@@ -1289,8 +1299,9 @@
     <string name="lyrics_provider_kugou_description">Line-synced LRC with duration matching, especially useful for Chinese and Asian music</string>
     <!-- Translators: Supporting text beneath the provider Paxsenix option in the lyrics. -->
     <string name="lyrics_provider_paxsenix_description">Paxsenix searches Apple Music and retrieves word-synced lyrics, background vocals and transliterations</string>
-    <!-- Translators: Supporting text beneath the provider Lyprio option in the lyrics. -->
-    <string name="lyrics_provider_lyrics_plus_description">Multi-backend source with word or line timing, singer roles, background vocals, and transliterations</string>
+    <!-- Translators: Supporting text beneath the provider unknown option in the lyrics. -->
+    <!-- Translators: Supporting text beneath the provider YouLyPlus option in the lyrics. -->
+    <string name="lyrics_provider_youlyplus_description">YouLyPlus returns word-synced lyrics with the sung words timed to the syllable</string>
     <!-- Translators: Supporting text beneath the YouTube Captions option in the lyrics sources. -->
     <string name="lyrics_provider_youtube_captions_description">Captions of the exact YouTube video, with word timing when available</string>
     <!-- Translators: Supporting text beneath the YouTube Music option in the lyrics sources. -->
@@ -1482,7 +1493,7 @@
     <!-- Translators: Imperative action label for sign in again in the Spotify playlist import. -->
     <string name="spotify_sign_in_again">Sign in again</string>
     <!-- Translators: Imperative action label for choose playlists supporting in the Spotify playlist import. -->
-    <string name="spotify_choose_playlists_supporting">Select the playlists you want to import into Metrolist.</string>
+    <string name="spotify_choose_playlists_supporting">Select the playlists you want to import into Natune.</string>
     <!-- Translators: Pluralized count or status for selected playlist count in the Spotify playlist import. %1$d is the playlist count. -->
     <plurals name="spotify_selected_playlist_count">
         <item quantity="one">%1$d playlist selected</item>
@@ -1543,7 +1554,7 @@
     <!-- Translators: Supporting text beneath the share backup option in the Backup & Restore. -->
     <string name="backup_share_desc">Create a backup and send it straight to another app</string>
     <!-- Translators: Supporting text beneath the restore import option in the Backup & Restore. -->
-    <string name="backup_restore_import_desc">Restore a Metrolist backup. The app will restart after a successful restore.</string>
+    <string name="backup_restore_import_desc">Restore a Natune backup. The app will restart after a successful restore.</string>
     <!-- Translators: Progress or status message for restore busy in the Backup & Restore. -->
     <string name="backup_restore_busy">Working…</string>
     <string name="automatic_backup">Automatic backup</string>
@@ -1552,7 +1563,7 @@
     <string name="automatic_backup_daily">Daily</string>
     <string name="automatic_backup_weekly">Weekly</string>
     <string name="automatic_backup_monthly">Monthly</string>
-    <string name="automatic_backup_location">Backups stay on this device. Mobile operating systems may defer them. Desktop backups run while Metrolist is open.</string>
+    <string name="automatic_backup_location">Backups stay on this device. Mobile operating systems may defer them. Desktop backups run while Natune is open.</string>
     <string name="automatic_backup_restore">Restore an automatic backup</string>
     <string name="automatic_backup_restore_empty">No automatic backups are available.</string>
     <string name="automatic_backup_restore_desc">Choose a saved automatic backup to restore.</string>
@@ -1589,7 +1600,7 @@
     <!-- Translators: Dialog or notice body text for sensitive in the Backup & Restore. -->
     <string name="backup_sensitive_message">Backups contain your API keys, account credentials, authentication cookies, session tokens, and other sensitive information. Anyone with this file can access your accounts. Store it securely. Never share it.</string>
     <!-- Translators: Progress or status message for in progress in the Backup & Restore. -->
-    <string name="restore_in_progress">Restoring your backup…\nMetrolist will restart automatically.</string>
+    <string name="restore_in_progress">Restoring your backup…\nNatune will restart automatically.</string>
     <!-- Translators: Section heading for scrobbling account and behavior settings. -->
     <!-- Translators: Option or section label for not connected; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Option or section label for signed in as; retained for translation compatibility but not currently referenced by app code. %1$s is the account name. -->
@@ -1719,7 +1730,7 @@
     <!-- Translators: Error in the teal.fm connect dialog. -->
     <string name="teal_invalid_credentials">Check your handle and app password</string>
     <!-- Translators: Message explaining database incompatible in the Backup & Restore. %1$d is the backup database version; %2$d is the newest supported database version. -->
-    <string name="restore_database_incompatible">This backup uses database version %1$d, but this app supports up to version %2$d. Update Metrolist and try again.</string>
+    <string name="restore_database_incompatible">This backup uses database version %1$d, but this app supports up to version %2$d. Update Natune and try again.</string>
     <!-- Translators: Error message about failed detail in the Backup & Restore. %1$s is the restore stage; %2$s is the failure reason. -->
     <string name="restore_failed_detail">Could not restore the backup while %1$s.\n\nReason: %2$s</string>
     <!-- Translators: Error message about unknown in the Backup & Restore. -->
@@ -1782,7 +1793,7 @@
     <!-- Translators: Supporting text beneath the minimum song duration option in the settings. %1$d is the minimum duration in seconds. -->
     <string name="minimum_song_duration_desc">Hide songs shorter than %1$d seconds</string>
     <string name="skip_soundproof_artists">Skip AI music with SoundProof</string>
-    <string name="skip_soundproof_artists_desc">Download the SoundProof list from GitHub daily. Metrolist checks artist names on this device and may skip artists who share a name. Data by NuclearBlox (ODbL 1.0) and Soul0verAI by xoundbyte (CC BY 4.0).</string>
+    <string name="skip_soundproof_artists_desc">Download the SoundProof list from GitHub daily. Natune checks artist names on this device and may skip artists who share a name. Data by NuclearBlox (ODbL 1.0) and Soul0verAI by xoundbyte (CC BY 4.0).</string>
     <!-- Translators: Imperative action label for block AI slop artists in the settings. -->
     <string name="block_ai_slop_artists">Hide AI-generated music</string>
     <!-- Translators: Supporting text beneath the block AI slop artists option in the settings. -->
@@ -1855,6 +1866,7 @@
     <string name="player_type_modern">Modern</string>
     <!-- Translators: Option or section label for player type vintage in the settings. -->
     <string name="player_type_vintage">Vintage</string>
+    <string name="player_type_natune">Natune</string>
     <string name="player_type_expressive">Expressive</string>
     <!-- Translators: Option or section label for player type classic in the settings. -->
     <string name="player_type_classic">Classic</string>
@@ -1948,11 +1960,11 @@
     <!-- Translators: Progress or status message for checking in the update settings. -->
     <string name="updates_checking">Checking for updates…</string>
     <!-- Translators: Option or section label for no updates in the update settings. -->
-    <string name="updates_no_updates">Metrolist is up to date</string>
+    <string name="updates_no_updates">Natune is up to date</string>
     <!-- Translators: Error message about updates in the update settings. -->
     <string name="updates_error">Couldn\u0027t check for updates</string>
     <!-- Translators: Option or section label for current in the update settings. %1$s is the installed app version. -->
-    <string name="updates_status_current">Updated to Metrolist %1$s</string>
+    <string name="updates_status_current">Updated to Natune %1$s</string>
     <!-- Translators: Option or section label for auto check in the update settings. -->
     <string name="updates_auto_check">Automatically check for updates</string>
     <!-- Translators: Imperative action label for notifications in the update settings. -->
@@ -1989,7 +2001,7 @@
     <string name="updates_install_status_storage">Not enough storage space to install the update.</string>
     <!-- Translators: Progress or status message for download progress in the update settings. %1$d is the percentage; %2$s is the percent symbol. -->
     <!-- Translators: Option or section label for version in the update settings. -->
-    <string name="updates_version">Metrolist version</string>
+    <string name="updates_version">Natune version</string>
     <!-- Translators: Imperative action label for size in the update settings. -->
     <string name="updates_size">Update size</string>
     <!-- Translators: Option or section label for date in the update settings. -->
@@ -2005,7 +2017,7 @@
     <!-- Translators: Button that installs a downloaded update without checking its checksum or signature first. -->
     <string name="updates_force_install">Install anyway</string>
     <!-- Translators: Heading for available in the update settings. %1$s is the available app version. -->
-    <string name="updates_available_title">Metrolist %1$s is available</string>
+    <string name="updates_available_title">Natune %1$s is available</string>
     <!-- Translators: Dialog or notice body text for available in the update settings. -->
     <string name="updates_available_message">Tap Update to download the update and continue to Android\u0027s installer.</string>
     <!-- Translators: Option or section label for changelog preview in the update settings. -->
@@ -2017,13 +2029,13 @@
     <!-- Translators: Imperative action label for updates in the update settings. -->
     <string name="updates_action">Update</string>
     <!-- Translators: Heading for notification in the update settings. %1$s is the downloaded app version. -->
-    <string name="updates_notification_title">Metrolist %1$s is ready</string>
+    <string name="updates_notification_title">Natune %1$s is ready</string>
     <!-- Translators: Option or section label for notification text in the update settings. -->
     <string name="updates_notification_text">Tap to download and install the update</string>
     <!-- Translators: Option or section label for channel name in the update settings. -->
     <string name="updates_channel_name">App updates</string>
     <!-- Translators: Supporting text beneath the channel option in the update settings. -->
-    <string name="updates_channel_description">Notifications about new Metrolist versions</string>
+    <string name="updates_channel_description">Notifications about new Natune versions</string>
     <!-- Translators: Error message about download in the update settings. -->
     <string name="updates_download_failed">The update could not be downloaded.</string>
     <!-- Translators: Error message about digest in the update settings. -->
@@ -2033,7 +2045,7 @@
     <!-- Translators: Error message about release unavailable in the update settings. -->
     <string name="updates_release_unavailable">This release does not include a compatible APK.</string>
     <!-- Translators: Heading for release notes in the update settings. %1$s is the app version. -->
-    <string name="updates_release_notes_title">What\u0027s new in Metrolist %1$s</string>
+    <string name="updates_release_notes_title">What\u0027s new in Natune %1$s</string>
 
     <!-- Device Connect (LAN P2P, Spotify Connect-like) -->
     <!-- Translators: Heading for device connect in the Device Connect. -->
@@ -2083,7 +2095,7 @@
     <string name="device_connect_pair_code_accessibility">Pairing code: %1$s</string>
     <string name="device_connect_waiting_peer">Waiting for the other device…</string>
     <string name="device_connect_forget">Forget</string>
-    <string name="device_connect_forget_failed">Could not save that the device was forgotten. Reopen Metrolist and check that it is no longer paired.</string>
+    <string name="device_connect_forget_failed">Could not save that the device was forgotten. Reopen Natune and check that it is no longer paired.</string>
     <string name="device_connect_forget_message">This device must be paired again before it can reconnect.</string>
     <string name="device_connect_offline">Offline</string>
     <string name="device_connect_device_type_android_phone">Android phone</string>
@@ -2112,7 +2124,7 @@
 
     <!-- Side Menu -->
     <!-- Translators: Label for welcome; retained for translation compatibility but not currently referenced by app code. -->
-    <string name="side_menu_welcome">Welcome to Metrolist</string>
+    <string name="side_menu_welcome">Welcome to Natune</string>
     <!-- Translators: Imperative action label for sign in prompt; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Imperative action label for view token; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Confirmation prompt for view token; retained for translation compatibility but not currently referenced by app code. -->
@@ -2209,8 +2221,6 @@
     <string name="brand_deepl" translatable="false">DeepL</string>
     <!-- Translators: Option or section label for google translate in the settings. -->
     <string name="brand_google_translate" translatable="false">Google Translate</string>
-    <!-- Translators: Option or section label for Lyprio in the settings. -->
-    <string name="brand_lyprio" translatable="false">Lyprio</string>
     <string name="brand_simpmusic" translatable="false">SimpMusic</string>
     <!-- Translators: Option or section label for better lyrics in the settings. -->
     <string name="brand_better_lyrics" translatable="false">BetterLyrics</string>
@@ -2225,6 +2235,8 @@
     <string name="brand_kugou" translatable="false">KuGou</string>
     <!-- Translators: Option or section label for Paxsenix in the settings. -->
     <string name="brand_paxsenix" translatable="false">Paxsenix</string>
+    <!-- Translators: Option or section label for YouLyPlus in the settings. -->
+    <string name="brand_youlyplus" translatable="false">YouLyPlus</string>
     <!-- Translators: Option or section label for runtime in the AI lyrics translation settings. -->
     <string name="ai_runtime">Runtime</string>
     <!-- Translators: Option or section label for same provider default in the AI lyrics translation settings. -->
@@ -2237,7 +2249,7 @@
     <!-- Translators: Imperative action label for translation enable in the AI lyrics translation settings. -->
     <string name="ai_translation_enable">Translate lyrics</string>
     <!-- Translators: Supporting text beneath the translation enable option in the AI lyrics translation settings. -->
-    <string name="ai_translation_enable_online_description">Show lyrics in your language below the original words. Metrolist sends the words of the song to an online AI service.</string>
+    <string name="ai_translation_enable_online_description">Show lyrics in your language below the original words. Natune sends the words of the song to an online AI service.</string>
     <!-- Translators: Option or section label for translation mode literal in the AI lyrics translation settings. -->
     <string name="ai_translation_mode_literal">Translation</string>
     <!-- Translators: Option or section label for translation mode transcribed in the AI lyrics translation settings. -->
@@ -2850,6 +2862,102 @@
     <!-- Translators: Label for sort value; retained for translation compatibility but not currently referenced by app code. %1$s is the active sort option. -->
     <!-- Translators: Label for source in the song details. -->
     <string name="source">Source</string>
+    <string name="play_from">Play from</string>
+    <string name="play_from_automatic">Automatic (preferred order)</string>
+    <string name="source_search_no_results">Enter at least two characters to search for a song.</string>
+    <string name="source_search_no_matches">No tracks found. Try a different title or artist.</string>
+    <string name="source_search_offline">Connect to the internet to search playback sources.</string>
+    <string name="source_search_no_backend">Search is not yet available for this provider</string>
+    <string name="source_search_filter_all">All</string>
+    <string name="source_tidal">Tidal</string>
+    <string name="source_qobuz">Qobuz</string>
+    <string name="source_qobuz_backup">Qobuz backup</string>
+    <string name="source_deezer">Deezer</string>
+    <string name="source_apple_music">Apple Music</string>
+    <string name="source_amazon_music">Amazon Music</string>
+    <string name="source_qq_music">QQ Music</string>
+    <string name="source_spotify_stream">Spotify streaming</string>
+    <string name="source_jiosaavn">JioSaavn</string>
+    <string name="source_monochrome">Monochrome</string>
+    <string name="source_modules">Modules</string>
+    <string name="source_youtube">YouTube</string>
+    <string name="source_youtube_enable_description">Allow YouTube for song playback. Sources above it in the order are tried first.</string>
+    <string name="download_source_search">Search songs</string>
+    <string name="download_source_search_hint">Search by title, artist, or album</string>
+    <string name="quality_badge_aac">AAC 256 kbps</string>
+    <string name="quality_badge_lossless">Lossless</string>
+    <string name="quality_badge_saavn">AAC 320 kbps</string>
+    <string name="source_settings">Sources</string>
+    <string name="source_settings_subtitle">Streaming sources, priority and quality</string>
+    <string name="source_none_ready">No playback source is ready</string>
+    <string name="source_quality_mp3">MP3</string>
+    <string name="source_quality_flac">FLAC</string>
+    <string name="source_quality_hi_res">Hi-Res</string>
+    <string name="source_quality_maximum">Maximum</string>
+    <string name="source_quality_hd">HD</string>
+    <string name="source_quality_ultra_hd">Ultra HD</string>
+    <string name="monochrome_settings">Monochrome</string>
+    <string name="monochrome_enable">Stream from Monochrome</string>
+    <string name="monochrome_enable_description">Stream lossless FLAC from Monochrome. Its server list is refreshed from the Monochrome site once a day</string>
+    <string name="monochrome_refresh_now">Refresh servers now</string>
+    <string name="monochrome_relay_servers">Relay servers</string>
+    <string name="monochrome_relay_servers_description">One HTTPS relay URL per line. Natune tries these before the built-in servers.</string>
+    <string name="source_refresh_complete">Refresh complete</string>
+    <string name="source_refresh_failed">Could not refresh. Try again.</string>
+    <string name="source_search_in_progress">Searching…</string>
+    <string name="archivepool_settings">ArchivePool</string>
+    <string name="archivepool_enable">Use ArchivePool accounts</string>
+    <string name="archivepool_enable_description">Fetch source accounts and servers from ArchivePool once a day. When the pool is unavailable, sources use their own server addresses</string>
+    <string name="archivepool_public_servers_description">Use public servers from ArchivePool. This build has no key for pool accounts.</string>
+    <string name="source_tidal_enable">Stream from Tidal</string>
+    <string name="source_tidal_enable_description">Use your account, Playback Pool accounts or public Tidal instances</string>
+    <string name="source_qobuz_enable">Stream from Qobuz</string>
+    <string name="source_qobuz_enable_description">Use your Qobuz account, ArchivePool accounts, or Qobuz proxy instances</string>
+    <string name="source_qobuz_backup_enable">Stream from Qobuz backup</string>
+    <string name="source_qobuz_backup_enable_description">Use the configured backup mirror and verify its audio responses</string>
+    <string name="source_deezer_enable">Stream from Deezer</string>
+    <string name="source_deezer_enable_description">Find tracks in the Deezer catalog and play audio from a configured server. The server chooses the audio format.</string>
+    <string name="source_amazon_enable">Stream from Amazon Music</string>
+    <string name="source_amazon_enable_description">Use an authorized Amazon Music instance without encrypted media</string>
+    <string name="source_qq_enable">Stream from QQ Music</string>
+    <string name="source_qq_enable_description">Use your QQ Music credentials for plain audio or non-DRM HLS</string>
+    <string name="source_apple_unavailable">Apple Music playback unavailable</string>
+    <string name="source_apple_unavailable_description">Apple Music serves FairPlay-encrypted HLS, which this playback pipeline does not support</string>
+    <string name="source_custom_instances">Custom instances</string>
+    <string name="source_custom_instances_description">One HTTPS instance URL per line</string>
+    <string name="source_backup_base_url">Backup mirror URL</string>
+    <string name="source_tidal_access_token">Tidal access token</string>
+    <string name="source_tidal_country_code">Tidal country code</string>
+    <string name="source_tidal_country_code_description">Two-letter catalog country; blank uses the system country</string>
+    <string name="source_qobuz_add_account">Add Qobuz account</string>
+    <string name="source_qobuz_app_id">Application ID</string>
+    <string name="source_qobuz_app_secret">Application secret</string>
+    <string name="source_qobuz_auth_token">User auth token</string>
+    <string name="source_qobuz_manual_account">Qobuz account %1$d</string>
+    <string name="source_qobuz_remove_account">Remove %1$s from this device?</string>
+    <string name="source_amazon_operator_token">Amazon operator token</string>
+    <string name="source_qq_uin">QQ Music UIN</string>
+    <string name="source_qq_key">QQ Music key</string>
+    <string name="source_qq_login_type">QQ Music login type</string>
+    <string name="source_qq_login_qq">QQ</string>
+    <string name="source_qq_login_wechat">WeChat</string>
+    <string name="source_credential_configured">Saved. Tap to replace or clear it.</string>
+    <string name="source_credential_empty">Not configured</string>
+    <string name="archivepool_refresh_now">Refresh pool now</string>
+    <string name="playback_sources">Sources</string>
+    <string name="preferred_sources">Preferred sources</string>
+    <string name="preferred_source_disabled">%1$s (disabled)</string>
+    <string name="set_source_priority">Source priority</string>
+    <string name="audio_source_disabled">Disabled</string>
+    <string name="jiosaavn_specific">JioSaavn</string>
+    <string name="jiosaavn_enable">Enable JioSaavn source</string>
+    <string name="jiosaavn_enable_description">Use JioSaavn for playback (up to 320 kbps)</string>
+    <string name="jiosaavn_audio_quality">Audio quality</string>
+    <string name="jiosaavn_credit">JioSaavn (via vivimusic)</string>
+    <string name="jiosaavn_credit_description">Streaming powered by Vivi Music. Ported under GPL-3.0 from github.com/vivizzz007/vivi-music.</string>
+    <string name="saavn_quality_320">320 kbps</string>
+    <string name="saavn_quality_160">160 kbps</string>
+    <string name="saavn_quality_96">96 kbps</string>
     <!-- Translators: Empty-state prompt for searching the YouTube Music catalog, not the local library. -->
     <string name="start_typing_to_search_music">Start typing to search YouTube Music</string>
     <!-- Translators: Label for activity in the listening statistics. -->
@@ -3196,7 +3304,7 @@
     <!-- Translators: Warning beneath the sensitive-data message in advanced YouTube sign-in. -->
     <string name="token_login_sensitive_warning_generic">DO NOT share the token.</string>
     <!-- Translators: The labels are the signed-in token menu item, Show token, Save changes and Sign in. -->
-    <string name="token_login_guide">1. On a device where you are signed in, open the Metrolist account menu and select "%1$s". Turn on "%2$s" and copy the entire token.\n2. On this device, turn on "%2$s", replace all the text with your token and select "%3$s".\n\nIf verification fails, check your connection and make sure you copied the whole token. If you are still signed out, choose "%4$s" in the account menu.\n\nAnyone with your token can access your account.</string>
+    <string name="token_login_guide">1. On a device where you are signed in, open the Natune account menu and select "%1$s". Turn on "%2$s" and copy the entire token.\n2. On this device, turn on "%2$s", replace all the text with your token and select "%3$s".\n\nIf verification fails, check your connection and make sure you copied the whole token. If you are still signed out, choose "%4$s" in the account menu.\n\nAnyone with your token can access your account.</string>
     <!-- Translators: Error message about missing auth cookie in the advanced YouTube sign-in. -->
     <string name="token_login_error_missing_auth_cookie">Include a nonempty SAPISID, __Secure-1PAPISID or __Secure-3PAPISID cookie.</string>
     <!-- Translators: Heading for picker in the account menu. -->
@@ -3302,6 +3410,15 @@
     <!-- Translators: Imperative action label for disable load more when repeat all in the settings. -->
     <!-- Translators: Supporting text beneath the disable load more when repeat all option in the settings. -->
     <!-- Translators: Imperative action label for pause music when media is muted. -->
+    <string name="disable_animations">Disable animations</string>
+    <string name="disable_animations_desc">Disable most app animations. Recommended for low-end devices</string>
+    <string name="natune_launch_animation">Splash screen animation</string>
+    <string name="force_high_refresh_rate">Force high refresh rate</string>
+    <string name="settings_section_player_content">Player &amp; Content</string>
+    <string name="integration">Integration</string>
+    <string name="display_codec_on_player">Display Codec on Player</string>
+    <string name="swipe_up_to_open_queue">Swipe up to open queue</string>
+    <string name="swipe_up_to_open_queue_desc">When off, only the queue button opens it, so seeking or tapping never opens it by accident</string>
     <string name="pause_music_when_media_is_muted">Pause when media is muted</string>
     <!-- Translators: Supporting text beneath the pause when media is muted option in the settings. -->
     <string name="pause_music_when_media_is_muted_desc">Pause playback when the device media volume is muted. The app resumes playback when the volume is restored.</string>
@@ -3487,6 +3604,18 @@
     <string name="mixing_move_back_bar">Move back one bar</string>
     <!-- Translators: Screen reader action that moves a transition's start in a song one bar (four beats) later. -->
     <string name="mixing_move_forward_bar">Move forward one bar</string>
+    <!-- Translators: Option or section label for automix in the settings. -->
+    <string name="automix">Automix</string>
+    <!-- Translators: Supporting text beneath the automix option. -->
+    <string name="automix_description">Use beat and energy analysis to time track transitions</string>
+    <!-- Translators: Label for the automix analysis budget option in the settings. -->
+    <string name="automix_analysis_budget">Analysis mode</string>
+    <!-- Translators: Automix analysis budget option that spends the least effort per track. -->
+    <string name="automix_efficient">Efficient</string>
+    <!-- Translators: Automix analysis budget option with a balanced effort per track. -->
+    <string name="automix_balanced">Balanced</string>
+    <!-- Translators: Automix analysis budget option that spends the most effort per track. -->
+    <string name="automix_performance">Performance</string>
     <!-- Translators: Supporting text beneath the crossfade option; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Option or section label for crossfade duration in the settings. -->
     <string name="crossfade_duration">Crossfade duration</string>
@@ -3539,8 +3668,8 @@
     <!-- Translators: Label for disconnect cast in the Cast device dialog. -->
     <string name="disconnect_cast">Disconnect</string>
     <string name="cast_add_device_url">Add device by URL</string>
-    <string name="cast_keep_app_open">Keep Metrolist open for uninterrupted casting.</string>
-    <string name="cast_background_expired">Background casting ended. Reconnect and keep Metrolist open.</string>
+    <string name="cast_keep_app_open">Keep Natune open for uninterrupted casting.</string>
+    <string name="cast_background_expired">Background casting ended. Reconnect and keep Natune open.</string>
     <string name="cast_listen_together_active">Leave Listen Together before casting.</string>
     <string name="cast_device_description_url">Device description URL</string>
     <string name="cast_device_description_url_hint">Use the renderer's HTTP device description URL with its private IPv4 address. Hostnames are not supported.</string>
@@ -3557,7 +3686,7 @@
     <string name="cast_stream_port_unavailable">Could not open a local streaming port for casting. Check that this network is available.</string>
     <string name="cast_stream_unreachable">The speaker has not requested the audio stream. Check that your firewall allows incoming streaming connections from the speaker and that both devices are on the same network.</string>
     <!-- Translators: Error when a Sonos speaker refuses control. The path names menus in the Sonos app. -->
-    <string name="cast_sonos_upnp_disabled">Sonos is blocking Metrolist. In the Sonos app, open Account &gt; Privacy &amp; Security &gt; Connection Security and turn on UPnP.</string>
+    <string name="cast_sonos_upnp_disabled">Sonos is blocking Natune. In the Sonos app, open Account &gt; Privacy &amp; Security &gt; Connection Security and turn on UPnP.</string>
     <!-- Translators: Shown when another app or a TV starts playing on the speaker Metrolist was casting to. -->
     <string name="cast_receiver_taken_over">Casting ended because something else started playing on this speaker.</string>
     <!-- Translators: Label for FCast in the Cast device dialog. -->
@@ -3589,7 +3718,7 @@
     <!-- Translators: %1$s is the name of a server such as Music Assistant. -->
     <string name="sendspin_choose_input_title">Connected to %1$s</string>
     <!-- Translators: %1$s is the name of a server such as Music Assistant. Live inputs are devices that send audio to the server. -->
-    <string name="sendspin_choose_input">To hear your music, play Metrolist from the live inputs in %1$s.</string>
+    <string name="sendspin_choose_input">To hear your music, play Natune from the live inputs in %1$s.</string>
     <!-- Translators: Supporting text beneath the google cast option; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Imperative action label for romanize as main in the lyrics. -->
     <!-- Translators: Heading for syllable in the lyrics romanization settings. -->
@@ -3653,7 +3782,7 @@
     <!-- Translators: Label for not playing in the multiple app screens. -->
     <string name="not_playing">No song playing</string>
     <!-- Translators: Label for tap to play in the Android home-screen widget. -->
-    <string name="tap_to_play">Tap to open Metrolist</string>
+    <string name="tap_to_play">Tap to open Natune</string>
     <!-- Translators: Supporting text beneath the widget option in the Android home-screen widget. -->
     <string name="widget_description">Music player widget with playback controls</string>
     <!-- Translators: Supporting text beneath the turntable widget option in the Android home-screen widget. -->
@@ -3760,6 +3889,36 @@
     <string name="listen_together_server_name">Server name</string>
     <string name="listen_together_server_maintainer">Maintainer</string>
     <string name="listen_together_location_poland">Poland</string>
+    <string name="listen_together_location_global">Global</string>
+    <string name="listen_together_chat">Chat</string>
+    <string name="listen_together_chat_unread">Chat (%1$d)</string>
+    <string name="listen_together_chat_notifications">Chat notifications</string>
+    <string name="listen_together_chat_notifications_description">Notify you when a message arrives while the room chat is closed.</string>
+    <string name="listen_together_chat_notification_title">Listen Together chat</string>
+    <plurals name="listen_together_chat_notification_count">
+        <item quantity="one">%1$d unread message</item>
+        <item quantity="other">%1$d unread messages</item>
+    </plurals>
+    <string name="listen_together_chat_unavailable">This server does not support chat. Choose Hugging Face Sync in Listen Together settings to start a room with chat.</string>
+    <string name="listen_together_chat_empty">No messages yet</string>
+    <string name="listen_together_chat_message">Message</string>
+    <string name="listen_together_chat_send">Send</string>
+    <string name="listen_together_chat_send_failed">Message could not be sent. Try again when connected.</string>
+    <string name="listen_together_chat_typing">Typing: %1$s</string>
+    <string name="listen_together_chat_reply">Reply</string>
+    <string name="listen_together_chat_reply_to">Replying to %1$s</string>
+    <string name="listen_together_chat_pin">Pin message</string>
+    <string name="listen_together_chat_unpin">Unpin message</string>
+    <string name="listen_together_chat_pinned">Pinned: %1$s</string>
+    <string name="listen_together_chat_react">Toggle reaction %1$s</string>
+    <string name="listen_together_chat_delete_room">Delete for everyone</string>
+    <string name="listen_together_chat_delete_local">Delete for me</string>
+    <string name="listen_together_chat_deleted">Message deleted</string>
+    <string name="listen_together_chat_edited">Edited</string>
+    <string name="listen_together_chat_share_song">Share song</string>
+    <string name="listen_together_chat_add_song">Add to room queue</string>
+    <string name="listen_together_chat_suggest_song">Suggest to host</string>
+    <string name="listen_together_chat_search_failed">Could not search for songs</string>
     <string name="listen_together_location_custom">Custom</string>
     <string name="listen_together_custom_server_name">Custom server</string>
     <string name="listen_together_custom_server_maintainer">User</string>
@@ -3855,7 +4014,7 @@
 
     <!-- Crash Handler -->
     <!-- Translators: Heading for crash in the crash reporting. -->
-    <string name="crash_title" translatable="false">Metrolist crashed</string>
+    <string name="crash_title" translatable="false">Natune crashed</string>
     <!-- Translators: Supporting text beneath the crash option in the crash reporting. -->
     <string name="crash_description" translatable="false">Restart to keep listening. To help us fix this, share the log or its link, not a screenshot.</string>
     <!-- Translators: Imperative action label for share logs in the crash reporting. -->
@@ -3863,7 +4022,7 @@
     <!-- Translators: Heading for share in the crash reporting. -->
     <string name="crash_share_title" translatable="false">Share crash report</string>
     <!-- Translators: Label for report subject in the crash reporting. -->
-    <string name="crash_report_subject" translatable="false">Metrolist crash report</string>
+    <string name="crash_report_subject" translatable="false">Natune crash report</string>
     <!-- Translators: Label for no log in the crash reporting. -->
     <string name="crash_no_log" translatable="false">No crash log available</string>
 
@@ -3943,13 +4102,13 @@
     <!-- Translators: Heading for migration in the onboarding. -->
     <string name="onboarding_migration_title">Your v13 library is here</string>
     <!-- Translators: Supporting text beneath the migration option in the onboarding. -->
-    <string name="onboarding_migration_description">We found a standalone Metrolist database. Migrate playlists, history, likes, and library data in place. You can recover the original database if migration fails.</string>
+    <string name="onboarding_migration_description">We found a library from an earlier version of Natune. Migrate playlists, history, likes, and library data in place. You can recover the original database if migration fails.</string>
     <!-- Translators: Heading for migration complete in the onboarding. -->
     <string name="onboarding_migration_complete_title">Your account was migrated</string>
     <!-- Translators: Supporting text beneath the migration complete option in the onboarding. -->
-    <string name="onboarding_migration_complete_description">Your account, playlists, history, likes, and library data are ready in this version of Metrolist.</string>
+    <string name="onboarding_migration_complete_description">Your account, playlists, history, likes, and library data are ready in this version of Natune.</string>
     <!-- Translators: Heading for crash reports in the onboarding. -->
-    <string name="onboarding_crash_reports_title">Help improve Metrolist</string>
+    <string name="onboarding_crash_reports_title">Help improve Natune</string>
     <!-- Translators: Supporting text beneath the crash reports option in the onboarding. -->
     <string name="onboarding_crash_reports_description">Share optional diagnostics through Sentry to help us find and fix problems. You can change this anytime in Settings.</string>
     <!-- Translators: Heading for notifications in the onboarding. -->
@@ -3986,7 +4145,7 @@
     <!-- Translators: Imperative action label for restore backup in the onboarding. -->
     <string name="onboarding_restore_backup">Restore from backup</string>
     <!-- Translators: Input hint for onboarding settings in the onboarding. -->
-    <string name="onboarding_settings_hint">Open Settings from the menu in the top right to customize Metrolist.</string>
+    <string name="onboarding_settings_hint">Open Settings from the menu in the top right to customize Natune.</string>
     <!-- Translators: Confirmation message about no saved accounts in the onboarding. -->
     <string name="onboarding_no_saved_accounts">No linked accounts were found.</string>
     <!-- Translators: Label for google in the onboarding. -->
@@ -4060,7 +4219,7 @@
     <!-- Translators: Label for user icon in the account menu. -->
     <string name="account_user_icon">User</string>
     <!-- Translators: Heading for menu in the account menu. %1$s is the app version. -->
-    <string name="account_menu_title" translatable="false">Metrolist (%1$s)</string>
+    <string name="account_menu_title" translatable="false">Natune (%1$s)</string>
     <!-- Translators: Label for not signed in in the account menu. -->
     <!-- Translators: Progress or status message for logging out; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Confirmation prompt for logging out in the account menu and integration settings (Discord, Last.fm, and ListenBrainz). -->
@@ -4069,7 +4228,7 @@
     <string name="account_logout_message">You will be signed out of your YouTube Music account on this device. Downloaded and local content will remain available.</string>
     <!-- Translators: Imperative action label for sign in in the account menu. -->
     <string name="account_sign_in">Sign in</string>
-    <string name="account_windows_restore_pending">Metrolist is retrying your saved logins. If Windows still cannot decrypt them when you sign in again, Metrolist will back them up and start a new file.</string>
+    <string name="account_windows_restore_pending">Natune is retrying your saved logins. If Windows still cannot decrypt them when you sign in again, Natune will back them up and start a new file.</string>
     <string name="account_keyring_required">Unlock your system keyring to restore your account.</string>
     <string name="account_linux_keyring_required">To restore your account, install secret-tool (libsecret) and unlock your keyring.</string>
     <!-- Translators: Account menu message after the user closed the prompt to unlock or create the system keyring. -->
@@ -4108,7 +4267,7 @@
     <!-- Translators: Error message about login unavailable in the Spotify playlist import. -->
     <string name="spotify_login_unavailable">Spotify sign-in unavailable</string>
     <!-- Translators: Error message shown when the Windows embedded browser (Microsoft Edge WebView2) cannot start. Keep the product name "Microsoft Edge WebView2 Runtime" untranslated. -->
-    <string name="webview_runtime_unavailable">The embedded browser could not start. Install or repair Microsoft Edge WebView2 Runtime, then restart Metrolist.</string>
+    <string name="webview_runtime_unavailable">The embedded browser could not start. Install or repair Microsoft Edge WebView2 Runtime, then restart Natune.</string>
     <!-- Translators: Error message about session read in the Spotify playlist import. -->
     <string name="spotify_session_read_failed">Could not read the Spotify session.</string>
     <!-- Translators: Imperative action label for session sign in in the Spotify playlist import. -->
@@ -4370,7 +4529,7 @@
     <!-- Translators: Progress or status message for report issue in the desktop application menu. -->
     <string name="menu_report_issue">Report an issue…</string>
     <!-- Translators: Label for about metrolist in the desktop application menu. -->
-    <string name="menu_about_metrolist">About Metrolist</string>
+    <string name="menu_about_metrolist">About Natune</string>
     <!-- Translators: Label for song in the desktop application menu. -->
     <string name="menu_song">Song</string>
     <!-- Translators: Imperative action label for stop in the desktop application menu. -->
@@ -4557,7 +4716,7 @@
     <!-- Translators: Imperative action label for backup in the Backup & Restore. -->
     <string name="restore_backup">Restore backup</string>
     <!-- Translators: Supporting text beneath the backup option in the Backup & Restore. -->
-    <string name="restore_backup_desc">Import an Android or desktop Metrolist backup and restart</string>
+    <string name="restore_backup_desc">Import an Android or desktop Natune backup and restart</string>
     <!-- Translators: Imperative action label for from spotify; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Supporting text beneath the from spotify option; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for sensitive backup in the Backup & Restore. -->
@@ -4567,7 +4726,7 @@
     <!-- Translators: Imperative action label for restore in the Library and Backup & Restore. -->
     <string name="restore">Restore</string>
     <!-- Translators: Message explaining restoring backup in the Backup & Restore. -->
-    <string name="restoring_backup">Restoring your backup…\nMetrolist will restart automatically.</string>
+    <string name="restoring_backup">Restoring your backup…\nNatune will restart automatically.</string>
 
     <!-- Desktop: history -->
     <!-- Translators: Imperative action label for cannot undone; retained for translation compatibility but not currently referenced by app code. -->
@@ -4612,7 +4771,7 @@
     <!-- Translators: Imperative action label for from backup in the Backup & Restore. -->
     <string name="restore_from_backup">Restore from backup</string>
     <!-- Translators: Heading for backup picker in the onboarding. -->
-    <string name="onboarding_backup_picker_title">Restore Metrolist backup</string>
+    <string name="onboarding_backup_picker_title">Restore Natune backup</string>
     <!-- Translators: Error message about backup picker in the onboarding. %1$s is the error details. -->
     <string name="onboarding_backup_picker_error">Could not open the backup picker: %1$s</string>
     <!-- Translators: Error message about backup restart in the onboarding. %1$s is the error details. -->
@@ -4869,9 +5028,9 @@
     <!-- Translators: Label for app data in the Backup & Restore. -->
     <string name="app_data">App data</string>
     <!-- Translators: Heading for picker in the Backup & Restore. -->
-    <string name="backup_picker_title">Restore Metrolist backup</string>
+    <string name="backup_picker_title">Restore Natune backup</string>
     <!-- Translators: Heading for create backup dialog in the Backup & Restore. -->
-    <string name="create_backup_dialog_title">Create Metrolist backup</string>
+    <string name="create_backup_dialog_title">Create Natune backup</string>
     <!-- Translators: Label for created in the Backup & Restore. -->
     <string name="backup_created">Backup created</string>
     <!-- Translators: Error message about backup in the Backup & Restore. %1$s is the error details. -->
@@ -4879,7 +5038,7 @@
     <!-- Translators: Error message about could not open file picker in the Backup & Restore. %1$s is the error details. -->
     <string name="could_not_open_file_picker">Could not open file picker: %1$s</string>
     <!-- Translators: Message explaining replaces data in the Backup & Restore. -->
-    <string name="restore_replaces_data">This replaces your current settings, credentials, accounts, and library data. Metrolist will restart automatically.</string>
+    <string name="restore_replaces_data">This replaces your current settings, credentials, accounts, and library data. Natune will restart automatically.</string>
     <!-- Translators: Imperative action label for sign in before spotify import; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Error message about unknown; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for filename in the Backup & Restore. -->
@@ -5122,7 +5281,7 @@
     <!-- Translators: Imperative action label for show window in the desktop system tray. -->
     <string name="tray_show_window">Show window</string>
     <string name="desktop_minimize_to_tray">Minimize to tray</string>
-    <string name="desktop_minimize_to_tray_desc">Closing the window will minimize Metrolist to the tray instead</string>
+    <string name="desktop_minimize_to_tray_desc">Closing the window will minimize Natune to the tray instead</string>
     <string name="desktop_tray_toggle_on_click">Hide or show on tray click</string>
     <string name="desktop_tray_toggle_on_click_desc">Left-clicking the tray icon will open or close the Metrolist window</string>
     <string name="desktop_tray_toggle_on_click_desc_mac">Right-clicking the tray icon will open or close the Metrolist window</string>
@@ -5135,12 +5294,12 @@
     <!-- Translators: Label for tray settings in the desktop system tray. -->
     <string name="tray_settings">Settings</string>
     <!-- Translators: Label for quit metrolist in the desktop system tray. -->
-    <string name="tray_quit_metrolist">Quit Metrolist</string>
+    <string name="tray_quit_metrolist">Quit Natune</string>
 
     <!-- Desktop: Discord login -->
     <!-- Translators: Imperative action label for sign in discord in the sign-in flow. -->
     <string name="sign_in_discord">Sign in to Discord</string>
-    <string name="discord_continue_in_browser">Continue signing in to Discord in your browser. Return to Metrolist when you are done.</string>
+    <string name="discord_continue_in_browser">Continue signing in to Discord in your browser. Return to Natune when you are done.</string>
     <string name="discord_open_browser_again">Open again</string>
     <string name="discord_browser_open_failed">The browser could not be opened. Try opening it again.</string>
     <!-- Translators: Error message about sign in unavailable in the Discord integration. -->
@@ -5402,8 +5561,8 @@
     <string name="import_status_matching_tracks_short">Matching %1$d of %2$d…</string>
     <string name="import_status_search_paused">YouTube Music is limiting searches. Checked %1$d of %2$d, waiting to continue…</string>
     <!-- Translators: Shown before importing a playlist. -->
-    <string name="import_keep_running">You can leave this screen. Please keep Metrolist running until the import finishes. Closing the app stops the import.</string>
-    <string name="import_keep_running_ios">Please keep Metrolist open until the import finishes. iOS may pause the import in the background. Closing the app stops it.</string>
+    <string name="import_keep_running">You can leave this screen. Please keep Natune running until the import finishes. Closing the app stops the import.</string>
+    <string name="import_keep_running_ios">Please keep Natune open until the import finishes. iOS may pause the import in the background. Closing the app stops it.</string>
     <!-- Translators: %1$d is the number of source tracks checked, %2$d the total, and %3$d the number of songs saved. -->
     <string name="import_queue_progress">Checked %1$d of %2$d songs. Saved %3$d.</string>
     <string name="import_queue_waiting">Waiting to retry. Checked %1$d of %2$d songs. Saved %3$d.</string>
@@ -5488,6 +5647,7 @@
     <!-- Translators: Label for source YouTube music; retained for translation compatibility but not currently referenced by app code. -->
     <string name="import_source_youtube_music">YouTube Music</string>
     <!-- Translators: Heading for startup error; retained for translation compatibility but not currently referenced by app code. -->
+    <string name="startup_error_title">Natune startup error</string>
     <!-- Translators: Error message about startup error; retained for translation compatibility but not currently referenced by app code. %1$s is the temporary-storage location; %2$s is the initialization error details. -->
 
     <!-- Player control button labels -->
@@ -5648,7 +5808,7 @@
     <string name="no_device_connected">No device connected</string>
     <string name="no_other_devices_nearby">No other devices nearby</string>
     <string name="no_device_found">No device found</string>
-    <string name="no_compatible_devices">No compatible Google Cast, FCast, DLNA, Sendspin, or Metrolist device found.</string>
+    <string name="no_compatible_devices">No compatible Google Cast, FCast, DLNA, Sendspin, or Natune device found.</string>
     <string name="playlist_order_original">Playlist order</string>
     <string name="album_order_original">Album order</string>
     <string name="show_player_collapse_button">Show player collapse button</string>
@@ -5689,7 +5849,7 @@
     <!-- Translators: Imperative action label for try again in the music recognition. -->
     <string name="try_again">Try again</string>
     <!-- Translators: Imperative action label for play on app in the music recognition. -->
-    <string name="play_on_app">Play in Metrolist</string>
+    <string name="play_on_app">Play in Natune</string>
     <!-- Translators: Imperative action label for re-listen in the music recognition. -->
     <string name="re_listen">Re-listen</string>
 
@@ -5723,7 +5883,7 @@
     <string name="recognition_match_found">Match found</string>
     <string name="recognition_resolving_youtube">Finding on YouTube Music…</string>
     <string name="recognition_not_on_youtube">No match found on YouTube Music</string>
-    <string name="search_in_app">Search in Metrolist</string>
+    <string name="search_in_app">Search in Natune</string>
     <string name="recognition_listening_hint">Hold your phone near the music</string>
     <string name="recognition_listening_internal_hint">Listening to device audio</string>
     <string name="no_recognized_songs_hint">Songs you identify will show up here.</string>
@@ -5783,7 +5943,7 @@
     <string name="import_error_playlist_tracks_unavailable">Could not load the playlist's tracks from %1$s. Export the playlist and paste the track list.</string>
     <string name="import_error_album_tracks_unavailable">Could not load the album's tracks from %1$s. Export the album and paste the track list.</string>
 <string name="audio_boost">Preamp</string>
-<string name="equalizer_usage_warning">The Metrolist team assumes no responsibility for your use of MetroEQ.</string>
+<string name="equalizer_usage_warning">The Natune team assumes no responsibility for your use of MetroEQ.</string>
 <string name="playlist_cover_updated">Playlist cover updated</string>
 <string name="login">Login</string>
 <string name="app_version">App version</string>
@@ -5808,6 +5968,7 @@
 <string name="charts">Charts</string>
 <string name="album_charts">Top Albums</string>
 <string name="recap_playlists">Recap playlists</string>
+<string name="settings_default">Default</string>
 <string name="apply">Apply</string>
 <string name="max_delay">Maximum Delay: %1$ds</string>
 <string name="blocked_users">Blocked users</string>
@@ -5850,7 +6011,7 @@
     <string name="onboarding_continue_without_migration">Continue with an empty library</string>
     <string name="onboarding_migration_recovery_description">You can try again or continue with an empty library. A recovery copy of your original database will stay on this device. You can restore a backup after setup.</string>
     <string name="onboarding_migration_failed">Could not prepare your library. Your original data has been preserved.</string>
-    <string name="onboarding_library_migrated_description">Your playlists, history, likes, and library data are ready in this version of Metrolist.</string>
+    <string name="onboarding_library_migrated_description">Your playlists, history, likes, and library data are ready in this version of Natune.</string>
     <string name="onboarding_notifications_denied">Notifications are disabled. You can enable them later in Android app settings, or choose No to continue.</string>
     <string name="mini_player_video_prerequisite">Enable Play music videos in Playback settings first</string>
     <string name="download_folder_access_failed">Access to this folder could not be saved. Choose a folder with read and write access.</string>
@@ -5878,14 +6039,14 @@
     <string name="updates_notification_settings">Android notification settings</string>
     <string name="widget_recognizer_open_result">Open identified song</string>
     <string name="statistics_load_failed">Could not refresh statistics. Try again.</string>
-    <string name="desktop_platform_unsupported">This operating system is not supported by Metrolist. Use Windows 10 or later, macOS, or a Linux distribution other than Omarchy.</string>
-    <string name="desktop_omarchy_unsupported">Metrolist does not run on Omarchy. Use another Linux distribution, Windows 10 or later, or macOS.</string>
+    <string name="desktop_platform_unsupported">This operating system is not supported by Natune. Use Windows 10 or later, macOS, or a Linux distribution other than Omarchy.</string>
+    <string name="desktop_omarchy_unsupported">Natune does not run on Omarchy. Use another Linux distribution, Windows 10 or later, or macOS.</string>
     <string name="learn_more">Learn more</string>
     <string name="shortcut_toggle_expanded">Toggle expanded player</string>
-    <string name="desktop_display_unavailable">Metrolist could not connect to this session’s X display. Launch it from your desktop session with DISPLAY set.</string>
-    <string name="desktop_wayland_unavailable">Metrolist could not open its window on Wayland, and X11 is not available as a fallback. Update your graphics drivers, or sign in to an X11 session.</string>
+    <string name="desktop_display_unavailable">Natune could not connect to this session’s X display. Launch it from your desktop session with DISPLAY set.</string>
+    <string name="desktop_wayland_unavailable">Natune could not open its window on Wayland, and X11 is not available as a fallback. Update your graphics drivers, or sign in to an X11 session.</string>
     <!-- Translators: %1$s is a terminal command. -->
-    <string name="desktop_wayland_unavailable_flatpak">Metrolist could not open its window on Wayland, and this Flatpak cannot use X11 as a fallback. To allow X11, run this command in a terminal and start Metrolist again:\n\n%1$s</string>
+    <string name="desktop_wayland_unavailable_flatpak">Natune could not open its window on Wayland, and this Flatpak cannot use X11 as a fallback. To allow X11, run this command in a terminal and start Natune again:\n\n%1$s</string>
     <string name="webkit_install_hint">Embedded sign-in requires WebKitGTK 4.1 (%1$s). Install it using your system package manager.</string>
     <string name="webkit_install_command">Install it with:\n%1$s</string>
     <string name="webkit_appimage_hint">AppImage builds also use the system WebKitGTK libraries for sign-in.</string>
@@ -5898,7 +6059,7 @@
     <string name="video_stats_latency_value">%1$s ms</string>
     <string name="video_stats_media_stream_value">%1$s / %2$s MB (%3$s%)</string>
     <string name="video_stats_position_volume_value">%1$s | Vol: %2$s</string>
-    <string name="download_folder_unavailable">Could not use this folder. Choose a writable folder that your system or sandbox allows Metrolist to access.</string>
+    <string name="download_folder_unavailable">Could not use this folder. Choose a writable folder that your system or sandbox allows Natune to access.</string>
     <string name="window_maximize">Maximize</string>
     <string name="window_restore">Restore window</string>
     <string name="equalizer_stream_unavailable">Equalizer and preamp are unavailable for this stream. Changes apply when a supported track plays.</string>
@@ -5918,7 +6079,7 @@
     <string name="youtube_request_refused_http">YouTube Music refused the request (HTTP %1$d). It may be limiting your network for a while. Wait a few minutes, then try again.</string>
     <string name="search_load_more_failed">Could not load more results.</string>
     <string name="discord_error_activity_rejected">Discord could not read this activity. Change your Rich Presence settings, then refresh.</string>
-    <string name="discord_error_gateway_configuration">Discord rejected the connection configuration. Update Metrolist before trying again.</string>
+    <string name="discord_error_gateway_configuration">Discord rejected the connection configuration. Update Natune before trying again.</string>
     <string name="discord_preview_buttons_adjusted">Discord shortens long button labels and omits buttons whose links are too long. This preview shows the buttons that will be sent.</string>
     <string name="discord_presence_status_warning">When enabled, rich presence sends Online status to Discord. It may override Invisible or Do Not Disturb, including when playback stops.</string>
     <string name="discord_refresh_queued">Presence refresh queued.</string>
@@ -5960,8 +6121,8 @@
     <string name="theme_color_rose">Rose</string>
     <string name="theme_color_red">Red</string>
     <string name="theme_color_gold">Gold</string>
-    <string name="backup_unsupported_format">This backup format is not supported by this version of Metrolist.</string>
-    <string name="backup_unsupported_database">The database version in this backup is not supported by this version of Metrolist.</string>
+    <string name="backup_unsupported_format">This backup format is not supported by this version of Natune.</string>
+    <string name="backup_unsupported_database">The database version in this backup is not supported by this version of Natune.</string>
     <string name="backup_too_large">The backup exceeds a supported size or entry limit.</string>
     <string name="backup_invalid_data">The backup could not be read or validated. It may be damaged or contain unsupported data.</string>
     <string name="search_history_removal_failed">Could not clear account search history. Please try again when connected.</string>
@@ -5976,8 +6137,8 @@
     <string name="lastfm_service_error">Last.fm sign-in is unavailable. Please try again later.</string>
     <string name="crash_logs" translatable="false">Crash logs</string>
     <string name="crash_restart" translatable="false">Restart</string>
-    <string name="database_downgrade" translatable="false">Database downgrades are never supported because they would cause data loss. Install the newer version of Metrolist again.</string>
-    <string name="crash_imminent_title" translatable="false">Metrolist is about to crash</string>
+    <string name="database_downgrade" translatable="false">Database downgrades are never supported because they would cause data loss. Install the newer version of Natune again.</string>
+    <string name="crash_imminent_title" translatable="false">Natune is about to crash</string>
     <string name="crash_imminent_message" translatable="false">The crash log is saved. Reload now, or let it crash to read the log.</string>
     <string name="crash_let_it_crash" translatable="false">Let it crash</string>
     <string name="chip_content_description">%1$s, chip</string>
@@ -6056,7 +6217,7 @@
     <string name="keep_paused_on_song_change">Keep paused when changing songs</string>
     <string name="keep_paused_on_song_change_description">Stay paused when skipping or selecting another song on this device</string>
     <string name="play_alongside_other_apps">Play alongside other apps</string>
-    <string name="play_alongside_other_apps_description">Keep music playing when other apps play audio or use the microphone. Metrolist won't request audio focus except in cars, which need it to play sound.</string>
+    <string name="play_alongside_other_apps_description">Keep music playing when other apps play audio or use the microphone. Natune won't request audio focus except in cars, which need it to play sound.</string>
     <string name="crash_action_download" translatable="false">Download</string>
     <string name="crash_back" translatable="false">Back</string>
     <string name="crash_cancel" translatable="false">Cancel</string>
@@ -6074,6 +6235,9 @@
     <string name="crash_menu_reload" translatable="false">Reload</string>
     <string name="crash_retry" translatable="false">Retry</string>
     <string name="crash_updates_action" translatable="false">Update</string>
+    <string name="crash_updates_prompt_title" translatable="false">A newer build is available</string>
+    <string name="crash_updates_prompt_text" translatable="false">Natune %1$s may already fix this crash. Install it now?</string>
+    <string name="crash_updates_prompt_later" translatable="false">Not now</string>
     <string name="crash_updates_changelog" translatable="false">Changelog</string>
     <string name="crash_updates_check" translatable="false">Check for updates</string>
     <string name="crash_updates_checking" translatable="false">Checking for updates…</string>
@@ -6098,14 +6262,14 @@
     <string name="crash_updates_installing_prompt_description" translatable="false">Confirm the system update prompt if shown. Metrolist will close briefly while Android applies the update.</string>
     <string name="crash_updates_installing_title" translatable="false">Installing the update</string>
     <string name="crash_updates_last_check" translatable="false">Last successful update check</string>
-    <string name="crash_updates_no_updates" translatable="false">Metrolist is up to date</string>
+    <string name="crash_updates_no_updates" translatable="false">Natune is up to date</string>
     <string name="crash_updates_pending_title" translatable="false">Pending update</string>
     <string name="crash_updates_release_unavailable" translatable="false">This release does not include a compatible APK.</string>
     <string name="crash_updates_retry" translatable="false">Try again</string>
     <string name="crash_updates_force_install" translatable="false">Install anyway</string>
     <string name="crash_updates_size" translatable="false">Update size</string>
-    <string name="crash_updates_version" translatable="false">Metrolist version</string>
-    <string name="crash_app_version" translatable="false">Metrolist %1$s</string>
+    <string name="crash_updates_version" translatable="false">Natune version</string>
+    <string name="crash_app_version" translatable="false">Natune %1$s</string>
     <string name="crash_clear_description" translatable="false">This deletes every saved crash log on this device.</string>
     <string name="crash_clear_title" translatable="false">Delete crash logs?</string>
     <string name="crash_continue" translatable="false">Continue</string>
@@ -6115,13 +6279,13 @@
     <string name="crash_description_save" translatable="false">Restart to keep listening. To help us fix this, save the log and share it, not a screenshot.</string>
     <string name="crash_log" translatable="false">Crash log</string>
     <string name="crash_logs_empty" translatable="false">No crash logs</string>
-    <string name="crash_logs_empty_description" translatable="false">If Metrolist crashes, its log is saved here.</string>
+    <string name="crash_logs_empty_description" translatable="false">If Natune crashes, its log is saved here.</string>
     <string name="crash_save_log" translatable="false">Save log</string>
     <string name="crash_share_link" translatable="false">Share link</string>
     <string name="crash_today" translatable="false">Today, %1$s</string>
     <string name="crash_updates_available" translatable="false">Update available</string>
     <string name="crash_updates_nightly_hint" translatable="false">The nightly may fix this crash</string>
-    <string name="crash_updates_release_hint" translatable="false">Metrolist %1$s may fix this crash</string>
+    <string name="crash_updates_release_hint" translatable="false">Natune %1$s may fix this crash</string>
     <string name="crash_upload_failed_hint" translatable="false">Tap to try again, or share the log instead.</string>
     <string name="crash_uploaded" translatable="false">Log uploaded</string>
     <string name="crash_yesterday" translatable="false">Yesterday, %1$s</string>
@@ -6183,8 +6347,25 @@
     <string name="settings_appearance_overview">Theme, fonts and player appearance</string>
     <string name="settings_android_auto_overview">Driving playlists and quick-add destination</string>
     <string name="settings_about_overview">Contributors, community links and licenses</string>
-    <string name="settings_supported_links_overview">Choose which YouTube links open in Metrolist</string>
+    <string name="settings_supported_links_overview">Choose which YouTube links open in Natune</string>
     <string name="settings_equalizer_overview">Sound presets, frequency bands and profiles</string>
+    <string name="dsp_audio_processing">Audio processing</string>
+    <string name="dsp_audio_processing_summary">Apply normalization, MetroEQ and audio effects to local playback</string>
+    <string name="dsp_effects">Audio effects</string>
+    <string name="dsp_clarity">Studio Master Clarity</string>
+    <string name="dsp_clarity_off">Off</string>
+    <string name="dsp_clarity_reference">Reference</string>
+    <string name="dsp_clarity_speaker">Speaker</string>
+    <string name="dsp_clarity_headphone">Headphone</string>
+    <string name="dsp_clarity_dac">DAC</string>
+    <string name="dsp_dc_blocker">DC blocker</string>
+    <string name="dsp_dc_blocker_summary">Remove DC offset from the audio signal</string>
+    <string name="dsp_limiter">Soft-knee limiter</string>
+    <string name="dsp_limiter_summary">Reduce peaks gradually as they approach the ceiling</string>
+    <string name="dsp_limiter_ceiling">Limiter ceiling</string>
+    <string name="dsp_ceiling_dbfs">%1$s dBFS</string>
+    <string name="dsp_dither">Dither</string>
+    <string name="dsp_dither_summary">Add low-level noise to reduce rounding distortion</string>
     <string name="settings_fonts_overview">Font selection and font imports</string>
     <string name="settings_artwork_overview">Animated covers, artwork sources and video quality</string>
     <string name="settings_mini_player_overview">Layout, artwork and playback buttons</string>
@@ -6198,7 +6379,7 @@
     <string name="settings_listen_together_overview">Server, join requests and song suggestions</string>
     <string name="settings_device_connect_overview">Nearby devices, pairing and remote playback</string>
     <string name="settings_release_overview">Release notes and installation options</string>
-    <string name="settings_notification_access_summary">Choose which notifications Android allows for Metrolist</string>
+    <string name="settings_notification_access_summary">Choose which notifications Android allows for Natune</string>
     <string name="settings_crash_reports_summary">Read and share saved crash reports</string>
     <string name="settings_content_language_summary">Language used for YouTube Music search and recommendations</string>
     <string name="settings_content_country_summary">Region used for YouTube Music charts and recommendations</string>
@@ -6245,7 +6426,7 @@
     <string name="settings_mini_player_progress_summary">Show playback progress around the mini player's artwork</string>
     <string name="settings_normalization_summary">Balance volume between songs to avoid large changes</string>
     <string name="settings_loudness_target_summary">Set the target loudness when audio normalization is on</string>
-    <string name="settings_stop_on_close_summary">Stop playback when Metrolist is swiped out of recent apps. On Android TV, playback also pauses when you leave the app.</string>
+    <string name="settings_stop_on_close_summary">Stop playback when Natune is swiped out of recent apps. On Android TV, playback also pauses when you leave the app.</string>
     <string name="settings_screen_awake_summary">Choose whether the player or lyrics keep the display awake</string>
     <string name="settings_translation_mode_summary">Translate words or transcribe pronunciation into the target script</string>
     <string name="settings_translation_provider_summary">Choose the service that translates lyrics</string>
@@ -6263,7 +6444,7 @@
     <string name="settings_reset_download_folder_summary">Use the default folder for downloaded songs</string>
     <string name="settings_diagnostic_logs_summary">Read and copy the app's diagnostic log</string>
     <string name="settings_log_directory_summary">Browse saved log files in your file manager</string>
-    <string name="settings_check_releases_summary">Check GitHub for a newer Metrolist release</string>
+    <string name="settings_check_releases_summary">Check GitHub for a newer Natune release</string>
     <string name="settings_share_apk_summary">Share the installed app package as a file</string>
     <string name="settings_system_font_summary">Use the font supplied by your operating system</string>
     <string name="settings_thumbnail_shape_summary">Choose the shape of artwork in the expanded player</string>
@@ -6289,19 +6470,19 @@
     <string name="ai_translation_failed_invalid">AI translation failed: invalid response</string>
     <string name="ai_translation_failed_incomplete">AI translation failed: incomplete response</string>
     <string name="ai_setup_summary">Read lyrics in your language. Free, no account needed.</string>
-    <string name="ai_setup_intro">Metrolist can show a translation below each line of a song. AI writes it while you listen.</string>
+    <string name="ai_setup_intro">Natune can show a translation below each line of a song. AI writes it while you listen.</string>
     <string name="ai_setup_language">Translate into</string>
     <!-- Translators: %1$s is the name of the online AI service. -->
-    <string name="ai_setup_free_facts">It is free, and you do not need an account. Metrolist sends the words of the song to %1$s, an online AI service, which may keep them.</string>
+    <string name="ai_setup_free_facts">It is free, and you do not need an account. Natune sends the words of the song to %1$s, an online AI service, which may keep them.</string>
     <!-- Translators: %1$d is the number of free requests per day. -->
-    <string name="ai_setup_openrouter_facts">You are signed in to OpenRouter. A free account can make about %1$d requests a day, and a long song can use more than one. Metrolist sends the words of the song to OpenRouter, which passes them to an AI company that may keep them.</string>
+    <string name="ai_setup_openrouter_facts">You are signed in to OpenRouter. A free account can make about %1$d requests a day, and a long song can use more than one. Natune sends the words of the song to OpenRouter, which passes them to an AI company that may keep them.</string>
     <string name="ai_setup_turn_on">Turn on translation</string>
     <string name="ai_setup_checking">Checking that it works…</string>
     <string name="ai_setup_use_openrouter">Use an OpenRouter account instead</string>
     <string name="ai_setup_use_free">Use the free service without an account</string>
-    <string name="ai_setup_openrouter_intro">OpenRouter is a website that gives apps access to AI. To connect it with Metrolist:</string>
+    <string name="ai_setup_openrouter_intro">OpenRouter is a website that gives apps access to AI. To connect it with Natune:</string>
     <string name="ai_setup_openrouter_step_open">1. Open OpenRouter in your browser and sign in, or create a free account.</string>
-    <string name="ai_setup_openrouter_step_copy">2. Allow access for Metrolist. OpenRouter then shows you a code. Copy it.</string>
+    <string name="ai_setup_openrouter_step_copy">2. Allow access for Natune. OpenRouter then shows you a code. Copy it.</string>
     <string name="ai_setup_openrouter_step_paste">3. Come back here and paste the code.</string>
     <string name="ai_setup_openrouter_open">Open OpenRouter</string>
     <string name="ai_setup_openrouter_open_again">Open OpenRouter again</string>
@@ -6319,6 +6500,13 @@
     <string name="ai_setup_error_credit">Your OpenRouter account or key has reached its spending limit. Check the limit, then try again.</string>
     <string name="ai_setup_error_other">The translation test did not work. Wait a few minutes, then try again.</string>
     <string name="ai_setup_title">Set up AI lyrics translation</string>
+    <string name="ai_setup_description">Create an OpenRouter account, sign in and choose a free model.</string>
+    <string name="ai_setup_step">Step %1$d of %2$d</string>
+    <string name="ai_setup_account">Create an OpenRouter account</string>
+    <string name="ai_setup_account_description">OpenRouter connects Natune to AI models that translate lyrics.</string>
+    <string name="ai_setup_limits">Free models allow up to %1$d requests per minute and %2$d per day, or %4$d per day after purchasing at least %3$d credits.</string>
+    <string name="ai_setup_create_account">Create account</string>
+    <string name="ai_setup_view_limits">Check current limits</string>
     <string name="ai_setup_browser_failed">Could not open the browser. Try again.</string>
     <string name="ai_setup_privacy_settings">Open privacy settings</string>
     <string name="ai_setup_sign_in_again">Sign in again</string>
@@ -6439,7 +6627,7 @@
     <string name="settings_remote_api_overview">Let scripts and AI assistants manage playlists and playback</string>
     <string name="remote_api_enable">Enable remote API</string>
     <string name="remote_api_summary">Lets scripts and AI assistants search songs, create and edit playlists and control playback over HTTP. Every client needs its own access token.</string>
-    <string name="remote_api_footer">The API runs while Metrolist is open. By default, only apps on this device can connect.</string>
+    <string name="remote_api_footer">The API runs while Natune is open. By default, only apps on this device can connect.</string>
     <string name="remote_api_failed">The remote API could not start</string>
     <!-- Translators: MCP is the Model Context Protocol; keep the abbreviation untranslated. -->
     <string name="remote_api_mcp">MCP adapter</string>
@@ -6464,8 +6652,575 @@
     <!-- Translators: %1$s is the date and time a client last used the API. -->
     <string name="remote_api_client_last_used">Last used %1$s</string>
     <string name="remote_api_client_never_used">Never used</string>
-    <string name="remote_api_local_network_denied">Other devices cannot reach Metrolist without the local network permission. Allow it in the system settings to turn this on.</string>
+    <string name="remote_api_local_network_denied">Other devices cannot reach Natune without the local network permission. Allow it in the system settings to turn this on.</string>
     <string name="remote_api_revoke">Revoke</string>
     <!-- Translators: %1$s is the name of a client. -->
     <string name="remote_api_revoke_message">%1$s is disconnected and can no longer connect. This cannot be undone.</string>
+    <string name="mochy_module_configuration">Configuration</string>
+    <string name="mochy_module_diagnostics">Diagnostics</string>
+    <string name="mochy_module_feature_audio">Audio</string>
+    <string name="mochy_module_feature_look">Look</string>
+    <string name="mochy_module_feature_lyrics">Lyrics</string>
+    <string name="mochy_module_feature_metadata">Metadata</string>
+    <string name="mochy_module_not_configured">Not configured</string>
+    <string name="mochy_module_origin_builtin">Built-in</string>
+    <string name="mochy_module_origin_web">Web module</string>
+    <string name="mochy_modules_add_dialog_title">Add web module</string>
+    <string name="mochy_modules_add_url">Add from URL</string>
+    <string name="mochy_modules_catalog_empty">No catalog modules available right now.</string>
+    <string name="mochy_modules_install">Install</string>
+    <string name="mochy_modules_installed_badge">Installed</string>
+    <string name="mochy_modules_overview">Audio providers, ArchivePool, web modules, and look packs</string>
+    <string name="mochy_modules_refresh">Refresh</string>
+    <string name="mochy_modules_remove">Remove</string>
+    <string name="mochy_modules_tab_installed">Installed</string>
+    <string name="mochy_modules_tab_store">Catalog</string>
+    <string name="mochy_modules_test">Test module</string>
+    <string name="mochy_modules_testing">Testing…</string>
+    <string name="mochy_modules_title">Modules</string>
+    <string name="mochy_modules_url_label">Module or manifest URL</string>
+    <string name="mochy_modules_url_placeholder">https://example.com/manifest.json</string>
+    <string name="mochy_pane_hint">Pick a setting on the left to open it here.</string>
+    <string name="mochy_settings_crumb">Settings › %1$s</string>
+    <string name="mochy_settings_rec_bluetooth">Start playing when your headphones connect</string>
+    <string name="mochy_settings_rec_canvas">Turn moving covers back on</string>
+    <string name="mochy_settings_rec_crossfade">Blend each song into the next</string>
+    <string name="mochy_settings_rec_devices">Play on your TV or another phone</string>
+    <string name="mochy_settings_rec_discord">Show what you're playing on Discord</string>
+    <string name="mochy_settings_rec_equalizer">Shape your sound with the equalizer</string>
+    <string name="mochy_settings_rec_lastfm">Scrobble what you play to Last.fm</string>
+    <string name="mochy_settings_rec_pause_muted">Pause when the volume goes all the way down</string>
+    <string name="mochy_settings_recommended_item">Recommended for you</string>
+    <string name="mochy_hide_settings_descriptions">Hide setting descriptions</string>
+    <string name="mochy_hide_settings_descriptions_description">Keep rows compact; press and hold a row to read its description</string>
+    <string name="mochy_modules_catalog_url">Custom catalog URL</string>
+    <string name="mochy_modules_catalog_url_description">Optional open catalog JSON URL (GitHub raw or web URL)</string>
+    <string name="natune_player_design_title">Player design</string>
+    <string name="natune_player_design_overview">Player styles, backdrops, sliders, artwork, and menus</string>
+    <string name="natune_lyrics_title">Lyrics design</string>
+    <string name="natune_lyrics_overview">Choose the lyrics style, engine, and background.</string>
+    <string name="natune_liquid_glass_title">Liquid glass</string>
+    <string name="natune_liquid_glass_overview">Refraction, blur, tint, and depth for glass surfaces</string>
+    <string name="natune_home_design_title">Home design</string>
+    <string name="natune_home_design_overview">Home feeds, navigation bar, search bar, and palette</string>
+    <string name="natune_interface_style">Interface style</string>
+    <string name="natune_interface_style_description">Apply one Apple Music experience or mix surfaces independently</string>
+    <string name="natune_player_design_style">Player style</string>
+    <string name="natune_player_design_style_description">Visual design used by the full player</string>
+    <string name="natune_player_background_style">Player background</string>
+    <string name="natune_player_background_style_description">Backdrop drawn behind the player</string>
+    <string name="natune_player_slider_style">Seek bar</string>
+    <string name="natune_player_slider_style_description">Progress slider used by Natune players</string>
+    <string name="natune_slider_capsule">Capsule</string>
+    <string name="natune_player_menu_style">Player menu</string>
+    <string name="natune_player_menu_style_description">Style of the song and lyrics menus</string>
+    <string name="natune_artwork_corner_radius">Artwork corner radius</string>
+    <string name="natune_player_show_lyrics_button">Show lyrics button</string>
+    <string name="natune_player_show_next_up_hint">Show up-next hint</string>
+    <string name="natune_player_vinyl_spin">Spin vinyl artwork</string>
+    <string name="natune_player_audio_quality_badge">Show audio quality badge</string>
+    <string name="natune_mini_player_background">Mini player background</string>
+    <string name="natune_mini_player_background_description">Surface drawn behind the mini player</string>
+    <string name="natune_lyrics_style">Lyrics style</string>
+    <string name="natune_lyrics_engine">Lyrics engine</string>
+    <string name="natune_lyrics_enhanced">Enhanced</string>
+    <string name="natune_lyrics_metrolist_settings">Metrolist lyrics settings</string>
+    <string name="natune_lyrics_word_by_word">Word-by-word highlight</string>
+    <string name="natune_lyrics_blur_inactive">Blur inactive lines</string>
+    <string name="natune_lyrics_glow_active">Glow the active line</string>
+    <string name="natune_lyrics_center">Center lyrics</string>
+    <string name="natune_lyrics_font_size">Lyrics font size</string>
+    <string name="natune_lyrics_line_spacing">Line spacing</string>
+    <string name="natune_lyrics_romanization">Show romanization</string>
+    <string name="natune_lyrics_translation">Show translation</string>
+    <string name="natune_lyrics_share_dark">Dark lyrics share cards</string>
+    <string name="natune_liquid_glass_enabled">Liquid glass surfaces</string>
+    <string name="natune_liquid_glass_intensity">Glass intensity</string>
+    <string name="natune_liquid_glass_refraction_height">Refraction height</string>
+    <string name="natune_liquid_glass_refraction_amount">Refraction amount</string>
+    <string name="natune_liquid_glass_blur">Glass blur</string>
+    <string name="natune_liquid_glass_tint">Glass tint</string>
+    <string name="natune_liquid_glass_shadow">Glass shadow</string>
+    <string name="natune_liquid_glass_depth">Three-dimensional lens</string>
+    <string name="natune_liquid_glass_chromatic">Chromatic aberration</string>
+    <string name="natune_liquid_glass_vibrancy">Backdrop vibrancy</string>
+    <string name="natune_liquid_glass_adaptive">Adaptive luminance</string>
+    <string name="natune_liquid_glass_reset">Reset glass tuning</string>
+    <string name="natune_home_style">Home feed</string>
+    <string name="home_switch_source">Switch to %1$s Home</string>
+    <string name="spotify_home_enable">Include Spotify Home</string>
+    <string name="spotify_home_search_hint">Discover music on Spotify. Select an artist, album or track to find it on YouTube Music.</string>
+    <string name="spotify_home_more_tracks">Show more tracks</string>
+    <string name="spotify_home_empty">No music to show.</string>
+    <string name="natune_nav_bar_style">Navigation bar style</string>
+    <string name="natune_nav_title">Navigation bar</string>
+    <string name="natune_nav_overview">Style, effects and dimensions</string>
+    <string name="natune_nav_style_default">Default</string>
+    <string name="natune_nav_style_floating">Floating</string>
+    <string name="natune_nav_style_yuma">YumaPlayer</string>
+    <string name="natune_nav_style_apple_music">Apple Music</string>
+    <string name="natune_nav_style_sukisu">SukiSU liquid glass</string>
+    <string name="natune_nav_layout">Bottom pills layout</string>
+    <string name="natune_nav_layout_desc">Choose the standard or compact layout for navigation, search, and the mini-player</string>
+    <string name="natune_nav_compact_behavior">Mini player and bar behavior</string>
+    <string name="natune_nav_compact_behavior_desc">Fold the navigation bar into round Library and Search buttons with the mini player between them. Adaptive does it while you scroll down</string>
+    <string name="natune_nav_compact_adaptive">Adaptive</string>
+    <string name="natune_nav_compact_always_expanded">Always expanded</string>
+    <string name="natune_nav_compact_always_compact">Always compact</string>
+    <string name="natune_nav_hide_labels">Hide labels in navigation bar</string>
+    <string name="natune_nav_hide_labels_desc">Show only icons in the bottom navigation bar</string>
+    <string name="natune_nav_hide_on_scroll">Hide while scrolling</string>
+    <string name="natune_nav_hide_on_scroll_desc">Slides the navigation bar away when scrolling down a tab and lowers the mini player into its place; scrolling up brings it back</string>
+    <string name="natune_nav_effects">Frosted blur</string>
+    <string name="natune_nav_frosted">Frosted navigation bar</string>
+    <string name="natune_nav_frosted_desc">Apply a frosted blur behind the navigation bar</string>
+    <string name="natune_nav_frosted_unsupported">Frosted navigation bar is not supported on Android versions below 12</string>
+    <string name="natune_nav_tint_frosted">Tint frosted navigation bar</string>
+    <string name="natune_nav_tint_frosted_desc">Frosted blur tinted with the accent color (turns off the neutral frosted option)</string>
+    <string name="natune_nav_liquid">Liquid Glass navigation bar</string>
+    <string name="natune_nav_liquid_desc">Use the Liquid Glass effect for the bottom navigation bar</string>
+    <string name="natune_nav_liquid_disabled">Turn on Liquid Glass effects in Appearance first</string>
+    <string name="natune_nav_liquid_unsupported">Liquid Glass is not supported on this device</string>
+    <string name="natune_nav_stock_color">Stock colours instead of Liquid Glass</string>
+    <string name="natune_nav_stock_color_desc">Draw the navigation bar, round buttons and mini player in plain theme colours with no glass effect</string>
+    <string name="natune_nav_glow">Glass glow</string>
+    <string name="natune_nav_glow_desc">Rim light and soft sheen on the navigation bar and the round bottom buttons</string>
+    <string name="natune_nav_glow_intensity">Glass glow intensity</string>
+    <string name="natune_nav_glow_intensity_desc">Scales the rim light and sheen. 100% is the default look</string>
+    <string name="natune_nav_dimensions">Dimensions</string>
+    <string name="natune_nav_width">Width</string>
+    <string name="natune_nav_width_desc">Fraction of screen width used by the floating bar</string>
+    <string name="natune_nav_height">Height</string>
+    <string name="natune_nav_height_desc">Multiplier applied to the default bar height</string>
+    <string name="natune_nav_opacity">Opacity</string>
+    <string name="natune_nav_opacity_desc">0–100% opacity of the bar surface</string>
+    <string name="natune_nav_transparency">Transparency</string>
+    <string name="natune_nav_transparency_desc">See-through amount when frosted blur is off</string>
+    <string name="natune_nav_label_spacing">Label spacing</string>
+    <string name="natune_nav_label_spacing_desc">Gap between icon and label (dp)</string>
+    <string name="natune_nav_corner_radius">Corner radius</string>
+    <string name="natune_nav_corner_radius_desc">Roundedness of the floating bar corners (dp)</string>
+    <string name="natune_nav_reset_dimensions">Reset dimensions to default</string>
+    <string name="natune_nav_value_percent">%1$d%</string>
+    <string name="natune_nav_value_dp">%1$d dp</string>
+    <string name="natune_search_bar_position">Search bar position</string>
+    <string name="natune_library_style">Library style</string>
+    <string name="natune_app_font">App font</string>
+    <string name="natune_app_font_platform">Appearance font (Poppins if unset)</string>
+    <string name="natune_app_font_poppins" translatable="false">Poppins</string>
+    <string name="natune_quick_picks_layout">Quick picks layout</string>
+    <string name="natune_quick_picks_cards">Hero cards</string>
+    <string name="natune_quick_picks_list">List</string>
+    <string name="natune_palette_style">Color palette</string>
+    <string name="natune_dark_theme_brightness">Dark theme brightness</string>
+    <string name="natune_aod_enabled">Always-on display</string>
+    <string name="natune_aod_brightness">Always-on display brightness</string>
+    <string name="natune_aod_mode">Always-on display</string>
+    <string name="natune_up_next">Up next</string>
+    <string name="natune_next_up_format">Next: %1$s</string>
+    <string name="natune_cassette_stereo">STEREO</string>
+    <string name="natune_cassette_loop_artist">%1$s · LOOP</string>
+    <string name="natune_style_apple_music">Apple Music</string>
+    <string name="natune_style_bitchord">BitChord</string>
+    <string name="natune_style_tiktok">TikTok</string>
+    <string name="natune_style_simpmusic">SimpMusic</string>
+    <string name="natune_style_spatialflow">SpatialFlow</string>
+    <string name="natune_style_looper">Looper</string>
+    <string name="natune_style_flamingo">Flamingo</string>
+    <string name="natune_style_metrolist">Metrolist</string>
+    <string name="natune_style_expressive">Material Expressive</string>
+    <string name="natune_style_custom">Custom</string>
+    <string name="acoustic_quality_menu">More options</string>
+    <string name="action_remove_like">Remove like</string>
+    <string name="added_to_n_playlists">Added to %1$d playlists</string>
+    <string name="added_to_playlist">Added to %1$s</string>
+    <string name="android_auto_action_repeat">Repeat</string>
+    <string name="aod_lyrics_loading">Loading lyrics…</string>
+    <string name="aod_mode_exit">Exit AOD</string>
+    <string name="automix_analysis_status">Automix · this song: %1$s · next: %2$s</string>
+    <string name="automix_state_analysed">analysed</string>
+    <string name="automix_state_analysing">analysing…</string>
+    <string name="automix_state_failed">failed</string>
+    <string name="automix_state_refining">analysed, refining…</string>
+    <string name="automix_state_waiting">waiting</string>
+    <string name="close_dialog">Close</string>
+    <string name="flamingo_quality_hires_lossless">Hi-Res Lossless</string>
+    <string name="flamingo_quality_lossless">Lossless</string>
+    <string name="flamingo_quality_unverified">%1$s · declared, not verified</string>
+    <string name="flamingo_queue_added_toast">Added to queue</string>
+    <string name="flamingo_queue_empty_desc">No items to play.</string>
+    <string name="flamingo_queue_empty_title">Unable to Display Playlist</string>
+    <string name="flamingo_queue_header_count">%1$d Songs</string>
+    <string name="flamingo_queue_header_title">Playlists</string>
+    <string name="flamingo_queue_up_next">Continue Playing</string>
+    <string name="hide_romanization">Hide Romanization</string>
+    <string name="hide_translation">Hide Translation</string>
+    <string name="like_and_dislike">%1$s like(s), %2$s dislike(s)</string>
+    <string name="line_synced">Line Synced</string>
+    <string name="looper_collapse_player">Collapse player</string>
+    <string name="looper_favourite">Favourite</string>
+    <string name="looper_next_up">Next Up</string>
+    <string name="lyrics_not_available">No lyrics for this track</string>
+    <string name="maximum_volume">Maximum Volume</string>
+    <string name="minimum_volume">Minimum Volume</string>
+    <string name="more_label">More</string>
+    <string name="music_player">Music Player</string>
+    <string name="muted">Muted</string>
+    <string name="playing_from">Playing from %1$s</string>
+    <string name="published_on">Published on %1$s</string>
+    <string name="queue_infinite">Infinite queue</string>
+    <string name="queue_lock_edits">Lock queue editing</string>
+    <string name="queue_locked_toast">Queue is locked</string>
+    <string name="queue_unlock_edits">Unlock queue editing</string>
+    <string name="remaining_time">-%1$s</string>
+    <string name="rich_synced">Rich Synced</string>
+    <string name="show">Show</string>
+    <string name="show_romanization">Show Romanization</string>
+    <string name="show_translation">Show Translation</string>
+    <string name="simpmusic_move_down">Move down</string>
+    <string name="simpmusic_move_up">Move up</string>
+    <string name="tiktok_feed_exit_fullscreen">Exit full screen</string>
+    <string name="tiktok_seek_step_back">−%1$d</string>
+    <string name="tiktok_seek_step_forward">+%1$d</string>
+    <string name="editorial_play">PLAY</string>
+    <string name="editorial_pause">PAUSE</string>
+    <string name="little_player_by_artists">by - %1$s</string>
+    <string name="lyrics_from_source">Lyrics from %1$s</string>
+    <string name="lyrics_auto_created">Created automatically</string>
+    <string name="natune_home_style_natune">Natune</string>
+    <string name="share_selected">Share selected</string>
+    <string name="lyrics_now_singing">Now singing: %1$s</string>
+    <string name="natune_custom_font_pick">Choose font file</string>
+    <string name="appearance_animations">Animations</string>
+    <string name="follow_system_animations">Follow system animations</string>
+    <string name="follow_system_animations_description">Use the animation speed set in Android developer options instead of 1x</string>
+    <string name="natune_lyrics_background">Lyrics background</string>
+    <string name="natune_lyrics_background_description">How the lyrics page is painted behind the text.</string>
+    <string name="natune_lyrics_background_moving_blur">Moving blur</string>
+    <string name="natune_lyrics_background_coloring">Album colors</string>
+    <string name="tiktok_feed_fullscreen">Full screen</string>
+    <string name="unsynced">Unsynced</string>
+    <string name="view_count_value">%1$s views</string>
+    <string name="widget_pause">Pause</string>
+    <string name="widget_previous">Previous</string>
+    <string name="queue_jump_current">Jump to current song</string>
+    <string name="queue_time_remaining">%1$s remaining</string>
+    <string name="queue_actions">Queue actions</string>
+    <string name="queue_autoplay_off">Autoplay is off</string>
+    <string name="queue_autoplaying_similar">Autoplaying similar music</string>
+    <string name="queue_continue_playing">Continue Playing</string>
+    <string name="queue_save_playlist">Save queue as playlist</string>
+    <string name="queue_source_title">Playing from %1$s</string>
+    <string name="bitchord_intro_line_1">Beat's landing</string>
+    <string name="bitchord_intro_line_2">Song's starting</string>
+    <string name="bitchord_intro_line_3">Intro's cooking</string>
+    <string name="bitchord_intro_line_4">Warming up</string>
+    <string name="bitchord_intro_line_5">Here we go</string>
+    <string name="bitchord_intro_line_6">Setting the mood</string>
+    <string name="bitchord_intro_line_7">Drums are in</string>
+    <string name="bitchord_intro_line_8">Bass first, words later</string>
+    <string name="bitchord_intro_line_9">Turn it up</string>
+    <string name="bitchord_intro_line_10">Vibe check</string>
+    <string name="bitchord_intro_line_11">Wait for it</string>
+    <string name="bitchord_intro_line_12">Feel that build</string>
+    <string name="bitchord_intro_line_13">Let it ride</string>
+    <string name="bitchord_intro_line_14">Just the groove for now</string>
+    <string name="bitchord_intro_line_15">Speakers breathing</string>
+    <string name="bitchord_intro_line_16">Rolling in</string>
+    <string name="bitchord_intro_line_17">Hold tight</string>
+    <string name="bitchord_intro_line_18">Riff o'clock</string>
+    <string name="bitchord_intro_line_19">Strings first</string>
+    <string name="bitchord_intro_line_20">Hook's on the way</string>
+    <string name="bitchord_intro_line_21">Eyes closed</string>
+    <string name="bitchord_intro_line_22">Loading the vibe</string>
+    <string name="bitchord_intro_line_23">Almost words</string>
+    <string name="bitchord_intro_line_24">Pure heat, no words</string>
+    <string name="bitchord_intro_line_25">Tuning in</string>
+    <string name="bitchord_intro_line_26">Buckle up</string>
+    <string name="bitchord_intro_line_27">Let it breathe</string>
+    <string name="bitchord_intro_line_28">That opening though</string>
+    <string name="bitchord_intro_line_29">Bass is talking</string>
+    <string name="bitchord_intro_line_30">Lyrics loading</string>
+    <string name="bitchord_intro_line_31">Give it a sec</string>
+    <string name="bitchord_intro_line_32">Building something</string>
+    <string name="bitchord_intro_line_33">Cue the vocals</string>
+    <string name="bitchord_intro_line_34">Slow burn</string>
+    <string name="bitchord_intro_line_35">First notes in</string>
+    <string name="bitchord_intro_line_36">Nod along</string>
+    <string name="bitchord_intro_line_37">Groove's on deck</string>
+    <string name="bitchord_intro_line_38">Melody first</string>
+    <string name="bitchord_intro_line_39">Ease into it</string>
+    <string name="bitchord_intro_line_40">Big things coming</string>
+    <string name="bitchord_intro_line_41">Stage is set</string>
+    <string name="bitchord_intro_line_42">The calm before</string>
+    <string name="bitchord_intro_line_43">Sit with it</string>
+    <string name="bitchord_intro_line_44">Any second now</string>
+    <string name="bitchord_intro_line_45">Volume up, phone down</string>
+    <string name="bitchord_intro_line_46">Drums doing the talking</string>
+    <string name="bitchord_intro_line_47">Locked in</string>
+    <string name="bitchord_intro_line_48">Something's brewing</string>
+    <string name="bitchord_intro_line_49">Finding its feet</string>
+    <string name="bitchord_intro_line_50">Deep breath</string>
+    <string name="bitchord_lyrics_loading_line_1">Getting lyrics</string>
+    <string name="bitchord_lyrics_loading_line_2">Chasing the words</string>
+    <string name="bitchord_lyrics_loading_line_3">Digging up the lyrics</string>
+    <string name="bitchord_lyrics_loading_line_4">Words incoming</string>
+    <string name="bitchord_lyrics_loading_line_5">On the hunt for lyrics</string>
+    <string name="bitchord_lyrics_loading_line_6">Fetching the verses</string>
+    <string name="bitchord_lyrics_loading_line_7">Tracking down the words</string>
+    <string name="bitchord_lyrics_loading_line_8">Lyrics loading</string>
+    <string name="bitchord_lyrics_loading_line_9">Reading between the lines</string>
+    <string name="bitchord_lyrics_loading_line_10">Scanning for lyrics</string>
+    <string name="bitchord_lyrics_loading_line_11">Words on the way</string>
+    <string name="bitchord_lyrics_loading_line_12">Looking this one up</string>
+    <string name="bitchord_lyrics_loading_line_13">Checking the lyric sheet</string>
+    <string name="bitchord_lyrics_loading_line_14">Pulling up the words</string>
+    <string name="bitchord_lyrics_loading_line_15">Searching the songbook</string>
+    <string name="bitchord_lyrics_loading_line_16">Lining up the lyrics</string>
+    <string name="bitchord_lyrics_loading_line_17">One sec, finding the words</string>
+    <string name="bitchord_lyrics_loading_line_18">Combing through for lyrics</string>
+    <string name="bitchord_lyrics_loading_line_19">Lyrics inbound</string>
+    <string name="bitchord_lyrics_loading_line_20">Sourcing the verses</string>
+    <string name="bitchord_lyrics_loading_line_21">Cross-checking the words</string>
+    <string name="bitchord_lyrics_loading_line_22">Rounding up the lyrics</string>
+    <string name="bitchord_lyrics_loading_line_23">Text hunt in progress</string>
+    <string name="bitchord_lyrics_loading_line_24">Syncing up the words</string>
+    <string name="bitchord_lyrics_loading_line_25">Peeking at the lyric sheet</string>
+    <string name="bitchord_lyrics_loading_line_26">Almost got the words</string>
+    <string name="bitchord_lyrics_loading_line_27">Fishing for lyrics</string>
+    <string name="bitchord_lyrics_loading_line_28">Grabbing the transcript</string>
+    <string name="bitchord_lyrics_loading_line_29">Lyrics, one moment</string>
+    <string name="bitchord_lyrics_loading_line_30">Tuning in the words</string>
+    <string name="bitchord_lyrics_loading_line_31">Locating the verses</string>
+    <string name="bitchord_lyrics_loading_line_32">Words are en route</string>
+    <string name="bitchord_lyrics_loading_line_33">Checking the archives</string>
+    <string name="bitchord_lyrics_loading_line_34">Piecing the lyrics together</string>
+    <string name="bitchord_lyrics_loading_line_35">Loading up the words</string>
+    <string name="bitchord_lyrics_loading_line_36">Lyric search underway</string>
+    <string name="bitchord_lyrics_loading_line_37">Finding the right words</string>
+    <string name="bitchord_lyrics_loading_line_38">Tracking the lyric sheet</string>
+    <string name="bitchord_lyrics_loading_line_39">Verses incoming</string>
+    <string name="bitchord_lyrics_loading_line_40">Getting the words lined up</string>
+    <string name="bitchord_lyrics_loading_line_41">Hang tight, fetching lyrics</string>
+    <string name="bitchord_lyrics_loading_line_42">Looking for the hook</string>
+    <string name="bitchord_lyrics_loading_line_43">Words are loading</string>
+    <string name="bitchord_lyrics_loading_line_44">Lyrics on their way</string>
+    <string name="bitchord_lyrics_loading_line_45">Checking what's sung here</string>
+    <string name="bitchord_lyrics_loading_line_46">Reading the room for lyrics</string>
+    <string name="bitchord_lyrics_loading_line_47">Lyric lookup in progress</string>
+    <string name="bitchord_lyrics_loading_line_48">Bringing up the words</string>
+    <string name="bitchord_lyrics_loading_line_49">Just a sec, finding words</string>
+    <string name="bitchord_lyrics_loading_line_50">Lyrics coming together</string>
+    <string name="bitchord_instrumental">Instrumental</string>
+    <string name="bitchord_lyrics_not_available">Lyrics not available</string>
+    <string name="bitchord_lyrics_by">Lyrics by %1$s</string>
+    <string name="bitchord_repeat_one">Repeat one</string>
+    <string name="bitchord_repeat_all">Repeat all</string>
+    <string name="bitchord_repeat_off">Repeat off</string>
+    <string name="bitchord_shuffle_on">Shuffle on</string>
+    <string name="bitchord_shuffle_off">Shuffle off</string>
+    <string name="bitchord_close_lyrics">Close lyrics</string>
+    <string name="spatialflow_dislike">Dislike</string>
+    <string name="spatialflow_lyrics_header">LYRICS</string>
+    <string name="spatialflow_synced_lyrics">Synced Lyrics</string>
+    <string name="spatialflow_playing_from">Playing From</string>
+    <string name="spatialflow_now_playing">NOW PLAYING</string>
+    <string name="spatialflow_open_queue">Open Queue</string>
+    <string name="spatialflow_download">Download</string>
+    <string name="spatialflow_downloading_progress">Downloading %1$d%</string>
+    <string name="spatialflow_lyrics_unavailable_desc">Lyrics for this song are not available yet.</string>
+    <string name="spatialflow_collapse_queue">Collapse Queue</string>
+    <string name="spatialflow_queue_label">QUEUE</string>
+    <string name="spatialflow_tracks_count">%1$d tracks</string>
+    <string name="spatialflow_repeat_mode">Repeat Mode</string>
+    <string name="spatialflow_sleep_active_end_of_song">Active: Stop at end of current song</string>
+    <string name="spatialflow_sleep_countdown">Countdown: %1$s remaining</string>
+    <string name="spatialflow_set_hours">Set Hours (%1$dh)</string>
+    <string name="spatialflow_hours_short">%1$dh</string>
+    <string name="spatialflow_stop_end_of_track">Stop at end of track</string>
+    <string name="spatialflow_custom">Custom</string>
+    <string name="spatialflow_set">Set</string>
+    <string name="spatialflow_select_duration">Select Duration</string>
+    <string name="spatialflow_cancel_timer">Cancel Timer</string>
+    <string name="spatialflow_custom_timer">Custom Timer</string>
+    <string name="spatialflow_synced_lyrics_suffix"> • Synced Lyrics</string>
+    <string name="backup_options_title">What to back up?</string>
+    <string name="restore_options_title">What to restore?</string>
+    <string name="backup_category_library">Library Data</string>
+    <string name="backup_category_library_desc">Playlists, songs, history &amp; artists</string>
+    <string name="backup_category_account">Account Details</string>
+    <string name="backup_category_account_desc">YouTube, Last.fm, ListenBrainz &amp; Discord sign-ins, and lyrics API keys</string>
+    <string name="backup_category_settings">App Settings</string>
+    <string name="backup_category_settings_desc">Appearance, playback &amp; preferences</string>
+    <string name="backup_account_password">Password for sign-ins</string>
+    <string name="backup_account_password_confirm">Repeat the password</string>
+    <string name="backup_account_password_mismatch">The passwords do not match</string>
+    <string name="backup_account_password_create_desc">Sign-ins are encrypted with this password. You need it to restore them, and it cannot be recovered.</string>
+    <string name="backup_account_password_enter_desc">If this backup's sign-ins are protected with a password, enter it here.</string>
+    <string name="backup_account_password_wrong">Incorrect password for encrypted account details</string>
+    <string name="backup_restore_failed">Failed to restore backup</string>
+    <string name="backup_no_restorable_data">The backup archive does not contain any restorable data.</string>
+    <string name="backup_corrupted">The backup file appears to be corrupted and could not be read.</string>
+    <string name="scheduled_backup_title">Scheduled auto backup</string>
+    <string name="scheduled_backup_enabled">Enable scheduled backup</string>
+    <string name="scheduled_backup_enabled_on">Backups run automatically using the schedule below.</string>
+    <string name="scheduled_backup_enabled_off">Automatic backups are paused.</string>
+    <string name="scheduled_backup_frequency">Backup schedule</string>
+    <string name="scheduled_backup_daily">Daily</string>
+    <string name="scheduled_backup_weekly">Weekly</string>
+    <string name="scheduled_backup_monthly">Monthly</string>
+    <string name="scheduled_backup_custom">Custom</string>
+    <string name="scheduled_backup_custom_title">Choose backup date</string>
+    <string name="scheduled_backup_next">Next backup</string>
+    <string name="scheduled_backup_custom_date">Next backup: %1$s</string>
+    <string name="scheduled_backup_directory">Backup directory</string>
+    <string name="scheduled_backup_directory_description">Choose a folder to enable scheduled backups.</string>
+    <string name="scheduled_backup_overwrite">Overwrite existing backup</string>
+    <string name="scheduled_backup_overwrite_description">Keep one current backup instead of creating a dated history.</string>
+    <string name="scheduled_backup_directory_saved">Backup directory saved</string>
+    <string name="backup_folder_failed">Could not use the selected folder</string>
+    <string name="backup_date_failed">Could not set the backup date</string>
+    <string name="google_drive_sync_title">Cloud storage sync</string>
+    <string name="google_drive_sync_cloud_label">Where backups go</string>
+    <string name="google_drive_sync_cloud_disclaimer">A cloud storage app (Google Drive, Dropbox, Nextcloud, or OneDrive) must be installed on this phone for backups to reach the cloud. Without one, the system folder picker only shows local storage and backups stay on this device.</string>
+    <string name="google_drive_sync_folder">Drive folder</string>
+    <string name="google_drive_sync_folder_not_set">Not set — tap to pick a Drive folder</string>
+    <string name="google_drive_sync_folder_with_provider">%1$s · %2$s</string>
+    <string name="google_drive_sync_provider_drive">Google Drive</string>
+    <string name="google_drive_sync_provider_dropbox">Dropbox</string>
+    <string name="google_drive_sync_provider_nextcloud">Nextcloud</string>
+    <string name="google_drive_sync_provider_onedrive">OneDrive</string>
+    <string name="google_drive_sync_provider_local">Local storage</string>
+    <string name="google_drive_sync_provider_suffix_local">(local — not cloud)</string>
+    <string name="google_drive_sync_provider_unknown">Cloud folder</string>
+    <string name="google_drive_sync_clear_folder">Clear folder</string>
+    <string name="google_drive_sync_clear_folder_description">Forget the picked folder and disable auto-sync. You can pick a different folder afterwards.</string>
+    <string name="google_drive_sync_enabled">Enable cloud sync</string>
+    <string name="google_drive_sync_enabled_on">Auto-sync to Google Drive is active.</string>
+    <string name="google_drive_sync_enabled_off">Auto-sync to Google Drive is paused.</string>
+    <string name="google_drive_sync_next">Next sync</string>
+    <string name="google_drive_sync_overwrite">Overwrite existing Drive backup</string>
+    <string name="google_drive_sync_overwrite_description">Keep one current backup instead of creating a dated history.</string>
+    <string name="google_drive_sync_run_now">Sync now</string>
+    <string name="google_drive_sync_running">Syncing to Google Drive…</string>
+    <string name="google_drive_sync_last_synced">Last synced: %1$s</string>
+    <string name="google_drive_sync_last_sync_failed">Last sync failed — will retry automatically</string>
+    <string name="google_drive_sync_never_synced">Never synced</string>
+    <string name="google_drive_sync_succeeded">Backup uploaded to Google Drive.</string>
+    <string name="google_drive_sync_failed_transient">Sync failed — will retry automatically.</string>
+    <string name="google_drive_sync_failed_permanent">Sync failed. The folder may have been removed or access revoked — try re-picking the folder.</string>
+    <string name="google_drive_sync_pick_help_title">Pick a backup folder</string>
+    <string name="google_drive_sync_pick_help_message">The system folder picker will open. To back up to Google Drive, install the Google Drive app first, then tap the menu (three lines) in the top-left corner and select &quot;Drive&quot;. You can also pick any other cloud folder (Dropbox, Nextcloud, OneDrive) or a folder on your device.</string>
+    <string name="google_drive_sync_pick_help_open">Open picker</string>
+    <string name="google_drive_sync_local_title">That folder is on your device</string>
+    <string name="google_drive_sync_local_message">You picked a folder on local storage, so backups will be saved to this device — not to the cloud. To back up to Google Drive, install the Google Drive app and pick a Drive folder instead.</string>
+    <string name="google_drive_sync_local_use">Use this folder</string>
+    <string name="google_drive_sync_local_try_again">Pick another folder</string>
+    <string name="export_playlist_csv_title">Export playlist as CSV</string>
+    <string name="export_playlist_csv_description">Choose a playlist and save its songs as a CSV file</string>
+    <string name="export_playlist_picker_title">Choose a playlist</string>
+    <string name="export_playlist_loading">Loading playlists</string>
+    <string name="export_playlist_empty">No non-empty playlists are available</string>
+    <string name="export_playlist_load_failed">Unable to load playlists. Tap to retry</string>
+    <string name="export_playlist_success">Playlist exported as CSV</string>
+    <string name="export_playlist_failed">Unable to export playlist</string>
+    <string name="export_playlist_track_count">%1$d songs</string>
+    <string name="drive_app_data_title">Google Drive cloud backup</string>
+    <string name="drive_app_data_account">Google account</string>
+    <string name="drive_app_data_choose_account">Choose account</string>
+    <string name="drive_app_data_last_backup">Latest Drive backup</string>
+    <string name="drive_app_data_details">%1$s · %2$s</string>
+    <string name="drive_app_data_no_backup">No backup on Google Drive yet</string>
+    <string name="drive_app_data_contents">Backs up library data and settings.</string>
+    <string name="drive_app_data_now">Back up to Google Drive</string>
+    <string name="drive_app_data_restore">Restore from Google Drive</string>
+    <string name="drive_app_data_restore_description">Download the latest backup stored in Google Drive</string>
+    <string name="drive_app_data_frequency_manual">Manual only</string>
+    <string name="drive_app_data_wifi_only">Back up over Wi-Fi only</string>
+    <string name="drive_app_data_wifi_description">Wait for an unmetered network before automatic uploads</string>
+    <string name="drive_app_data_disconnect">Disconnect account</string>
+    <string name="drive_app_data_disconnect_description">Stop automatic Drive backups on this device</string>
+    <string name="drive_app_data_loading">Checking Google Drive…</string>
+    <string name="drive_app_data_preparing">Preparing backup…</string>
+    <string name="drive_app_data_uploading">Uploading backup…</string>
+    <string name="drive_app_data_downloading">Downloading backup…</string>
+    <string name="drive_app_data_waiting">Waiting for connection…</string>
+    <string name="drive_app_data_failed">Google Drive backup failed</string>
+    <string name="drive_app_data_authorization_failed">Google Drive authorization failed. Reconnect your account.</string>
+    <string name="drive_app_data_configuration_error">Google Drive backup is not configured for this build.</string>
+    <string name="drive_app_data_network_error">Network error while contacting Google Drive.</string>
+    <string name="drive_app_data_quota_error">Google Drive storage quota exceeded.</string>
+    <string name="drive_app_data_not_found">No backup found in Google Drive.</string>
+    <string name="drive_app_data_storage_error">Insufficient storage or backup exceeds limit.</string>
+    <string name="allow">Allow</string>
+    <string name="music_recognition_permission_desc">Allow microphone access to recognize nearby music.</string>
+    <string name="music_recognition_permission_title">Microphone permission</string>
+    <string name="onboarding_community_discord_title">Join Discord</string>
+    <string name="onboarding_community_github_desc">Star the repository and follow releases.</string>
+    <string name="onboarding_community_subtitle">Follow development, report issues, or support Natune.</string>
+    <string name="onboarding_community_telegram_desc">Chat with the community and get updates.</string>
+    <string name="onboarding_community_telegram_title">Join Telegram</string>
+    <string name="onboarding_community_title">Stay connected</string>
+    <string name="onboarding_finish">Start listening</string>
+    <string name="onboarding_lets_go">Let\u2019s go</string>
+    <string name="onboarding_login_benefits_title">Your account helps Natune</string>
+    <string name="onboarding_login_history_desc">Continue your listening journey across devices with synced history.</string>
+    <string name="onboarding_login_history_title">Keep your history</string>
+    <string name="onboarding_login_library_desc">Keep your saved music and playlists available wherever you listen.</string>
+    <string name="onboarding_login_library_title">Sync your library</string>
+    <string name="onboarding_login_optional">Optional. You can log in later from Settings.</string>
+    <string name="onboarding_login_playback_desc">Use your account context for a more dependable playback experience.</string>
+    <string name="onboarding_login_playback_title">Better playback</string>
+    <string name="onboarding_login_skip">Skip for now</string>
+    <string name="onboarding_login_subtitle">Log in to sync your library and history across devices and get more reliable playback.</string>
+    <string name="onboarding_login_title">Sync your listening</string>
+    <string name="onboarding_permission_allowed_by_install">Allowed by install</string>
+    <string name="onboarding_permission_app_installation_desc">Install downloaded APK updates from Natune.</string>
+    <string name="onboarding_permission_app_installation_title">App installation</string>
+    <string name="onboarding_permission_audio_settings_desc">Adjust playback audio behavior and provide light touch feedback.</string>
+    <string name="onboarding_permission_audio_settings_title">Audio settings and vibration</string>
+    <string name="onboarding_permission_bluetooth_connect_desc">Connect to nearby Bluetooth audio devices for playback.</string>
+    <string name="onboarding_permission_bluetooth_connect_title">Bluetooth audio connection</string>
+    <string name="onboarding_permission_bluetooth_scan_desc">Discover Cast and nearby playback devices.</string>
+    <string name="onboarding_permission_bluetooth_scan_title">Bluetooth scan</string>
+    <string name="onboarding_permission_network_desc">Stream music, load artwork, and check online app content.</string>
+    <string name="onboarding_permission_network_title">Network access</string>
+    <string name="onboarding_permission_notifications_desc">Show playback controls and music activity in the notification shade.</string>
+    <string name="onboarding_permission_notifications_title">Notifications</string>
+    <string name="onboarding_permission_playback_service_desc">Keep music playing reliably when Natune is in the background.</string>
+    <string name="onboarding_permission_playback_service_title">Background playback</string>
+    <string name="onboarding_permission_unavailable">Unavailable</string>
+    <string name="onboarding_permission_open_failed">Could not open the permission prompt. You can continue and change permissions in Android settings.</string>
+    <string name="onboarding_permissions_subtitle">Grant only what you want now. You can continue and allow permissions later.</string>
+    <string name="onboarding_permissions_title">Review permissions</string>
+    <string name="onboarding_version_label">Version %1$s</string>
+    <string name="onboarding_welcome_subtitle">Set up playback, local music, and update permissions before you start listening.</string>
+    <string name="onboarding_welcome_title">Welcome to Natune</string>
+    <string name="permission_status_allowed">Allowed</string>
+    <string name="permission_storage_desc">Required to read your downloaded and local audio files for playback.</string>
+    <string name="permission_storage_title">Storage access</string>
+    <string name="support_development_star">Star on GitHub</string>
+    <string name="scheduled_backup">Scheduled auto backup</string>
+    <string name="scheduled_backup_enabled_description">Backups run automatically using the schedule below.</string>
+    <string name="scheduled_backup_disabled_description">Automatic backups are paused.</string>
+    <string name="scheduled_backup_frequency_description">Choose how often Natune creates a backup.</string>
+    <string name="scheduled_backup_update_failed">Scheduled backup settings could not be saved</string>
+    <string name="export_playlist_picker_description">Choose a playlist and save its songs as a CSV or M3U file</string>
+    <string name="google_drive_sync">Cloud storage sync</string>
+    <string name="google_drive_sync_enabled_description_on">Auto-sync to Google Drive is active.</string>
+    <string name="google_drive_sync_enabled_description_off">Auto-sync to Google Drive is paused.</string>
+    <string name="google_drive_sync_remote_folder">Drive folder</string>
+    <string name="google_drive_sync_remote_folder_description">Choose a Drive folder, or use My Drive root.</string>
+    <string name="google_drive_sync_remote_folder_not_set">Not set — tap to pick a Drive folder</string>
+    <string name="google_drive_sync_remote_folder_default_name">Drive folder</string>
+    <string name="google_drive_sync_update_failed">Google Drive sync settings could not be saved</string>
+    <string name="google_drive_sync_pick_folder_help_title">Pick a backup folder</string>
+    <string name="google_drive_sync_pick_folder_help_message">The system folder picker will open. To back up to Google Drive, install the Google Drive app first, then tap the menu (three lines) in the top-left corner and select \u0022Drive\u0022. You can also pick any other cloud folder (Dropbox, Nextcloud, OneDrive) or a folder on your device.</string>
+    <string name="google_drive_sync_pick_folder_help_open">Open picker</string>
+    <string name="google_drive_sync_local_folder_title">That folder is on your device</string>
+    <string name="google_drive_sync_local_folder_message">You picked a folder on local storage, so backups will be saved to this device — not to the cloud. To back up to Google Drive, install the Google Drive app and pick a Drive folder instead.</string>
+    <string name="google_drive_sync_local_folder_use_anyway">Use this folder</string>
+    <string name="google_drive_sync_local_folder_try_again">Pick another folder</string>
+    <string name="google_drive_sync_cloud_app_disclaimer">A cloud storage app (Google Drive, Dropbox, Nextcloud, or OneDrive) must be installed on this phone for backups to reach the cloud. Without one, the system folder picker only shows local storage and backups stay on this device.</string>
+    <string name="google_drive_sync_provider_local_not_cloud">Local storage (local — not cloud)</string>
 </resources>

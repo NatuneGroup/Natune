@@ -2,7 +2,6 @@ package com.metrolist.shared.model
 
 import androidx.compose.runtime.Immutable
 import com.metrolist.shared.api.PlaylistPage
-import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.utils.containsNormalized
 import com.metrolist.shared.utils.normalizeForSearch
@@ -580,7 +579,6 @@ fun List<YTItem>.filterPodcasts(hidePodcasts: Boolean): List<YTItem> = if (hideP
 enum class LyricsProvider {
     AUTO,
     USER,
-    LYPRIO,
     BETTERLYRICS,
     LRCRED,
     UNISON,
@@ -589,6 +587,7 @@ enum class LyricsProvider {
     KUGOU,
     PAXSENIX,
     LIMUSIC,
+    YOULYPLUS,
     YOUTUBESUBTITLE,
     YOUTUBE,
     ;
@@ -596,7 +595,6 @@ enum class LyricsProvider {
     companion object {
         val userConfigurable: List<LyricsProvider> =
             listOf(
-                LYPRIO,
                 LRCRED,
                 LRCLIB,
                 BETTERLYRICS,
@@ -607,6 +605,7 @@ enum class LyricsProvider {
                 YOUTUBESUBTITLE,
                 YOUTUBE,
                 SIMPMUSIC,
+                YOULYPLUS,
             )
 
         // Stored provider lists predate these sources, so each has its own switch instead of reading as disabled.
@@ -623,7 +622,6 @@ enum class LyricsProvider {
             listOf(
                 listOf(RETIRED_LYRICSPLUS, "BETTERLYRICS", "LRCLIB", "KUGOU"),
                 listOf("BETTERLYRICS", "UNISON", "LRCLIB", "KUGOU", "PAXSENIX") + retiredProviderNames,
-                listOf("LYPRIO", "BETTERLYRICS", "UNISON", "LRCLIB", "KUGOU", "PAXSENIX") + retiredProviderNames,
             )
 
         // Automatic lookup skips retries and broadened queries for these sources.
@@ -635,7 +633,6 @@ enum class LyricsProvider {
             entries.find { it.name == t }?.let { return it }
             return when (t) {
                 "User" -> USER
-                "Lyprio" -> LYPRIO
                 "BetterLyrics" -> BETTERLYRICS
                 "lrc.red" -> LRCRED
                 "Unison" -> UNISON
@@ -643,6 +640,7 @@ enum class LyricsProvider {
                 "LrcLib" -> LRCLIB
                 "KuGou" -> KUGOU
                 "Paxsenix" -> PAXSENIX
+                "YouLyPlus" -> YOULYPLUS
                 "SimpMusic" -> SIMPMUSIC
                 "YouTubeSubtitle", "YouTube Subtitle" -> YOUTUBESUBTITLE
                 "YouTube Music", "YouTube" -> YOUTUBE

@@ -101,9 +101,12 @@ class InvalidEqualizerProfileException : IllegalArgumentException()
 data class EqualizerConfiguration(
     val profile: EqualizerProfile?,
     val preampDb: Double,
+    val effects: DspEffects = DspEffects(),
 ) {
     val isIdentity: Boolean
-        get() = preampDb == 0.0 && (profile == null || (profile.preamp == 0.0 && profile.bands.all { it.isIdentity() }))
+        get() =
+            effects.isIdentity && preampDb == 0.0 &&
+                (profile == null || (profile.preamp == 0.0 && profile.bands.all { it.isIdentity() }))
 }
 
 enum class EqualizerPreset(
@@ -156,7 +159,23 @@ object EqualizerProfiles {
 
     // The audio thread reads this for every PCM chunk, so skip profile lookup while the equalizer is off.
     val configuration: EqualizerConfiguration
-        get() = if (Settings.shared.equalizerEnabled) selectedConfiguration else disabledConfiguration
+        get() {
+            val settings = Settings.shared
+            if (!settings.audioProcessingEnabled) return EqualizerConfiguration(null, 0.0)
+            val equalizer = if (settings.equalizerEnabled) selectedConfiguration else EqualizerConfiguration(null, 0.0)
+            return equalizer.copy(
+                effects =
+                    DspEffects(
+                        clarity = settings.dspClarityPreset,
+                        dcBlocker = settings.dspDcBlocker,
+                        limiter = settings.dspLimiter,
+                        limiterCeilingDb = settings.dspLimiterCeilingDb,
+                        dither = settings.dspDither,
+                        ditherBits = settings.dspDitherBits,
+                        ditherSeed = settings.dspDitherSeed,
+                    ),
+            )
+        }
 
     val isEnabled: Boolean
         get() = Settings.shared.equalizerEnabled && (activeProfile != null || selectedConfiguration.preampDb != 0.0)

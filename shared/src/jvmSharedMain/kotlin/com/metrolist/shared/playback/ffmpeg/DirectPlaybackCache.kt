@@ -1,7 +1,10 @@
 package com.metrolist.shared.playback.ffmpeg
 
 import com.metrolist.innertubex.extraction.AudioQuality
+import com.metrolist.shared.playback.downloadSabrAudio
+import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.storage.AUDIO_RANGE_BYTES
+import com.metrolist.shared.storage.downloadAudioWithRanges
 import com.metrolist.shared.youtube.playback.PlaybackResource
 import com.metrolist.shared.youtube.playback.withFreshClientPlaybackNonce
 import kotlinx.coroutines.CancellationException
@@ -373,10 +376,39 @@ object DirectPlaybackCache {
             findComplete(resource)?.copyTo(destination) == true
         }
 
+    suspend fun materializeForAnalysis(
+        resource: PlaybackResource,
+        destination: File,
+        maxBytes: Long,
+    ): Boolean =
+        withContext(Dispatchers.IO) {
+            if (copyComplete(resource, destination)) return@withContext true
+            when {
+                resource.isSabr -> {
+                    downloadSabrAudio(resource, destination, maxBytes = maxBytes)
+                }
+
+                resource.isDirectFile -> {
+                    RandomAccessFile(destination, "rw").use { output ->
+                        output.setLength(0L)
+                        downloadAudioWithRanges(GlobalYouTube.client, resource, maxBytes) { offset, bytes, length ->
+                            output.seek(offset)
+                            output.write(bytes, 0, length)
+                        }
+                    }
+                }
+
+                else -> {
+                    return@withContext false
+                }
+            }
+            true
+        }
+
     // Fetches only the ranges playback has not read yet, without waiting for the track to end.
     suspend fun complete(
         resource: PlaybackResource,
-        httpClient: OkHttpClient = directMediaHttpClient,
+        httpClient: OkHttpClient = resource.rangeHttpClient(),
         awaitReady: suspend () -> Unit = {},
     ): Boolean = resource.isDirectFile && find(resource)?.complete(resource, httpClient, awaitReady) == true
 
@@ -603,7 +635,7 @@ object DirectPlaybackCache {
 
         internal suspend fun awaitCompletion(
             resource: PlaybackResource? = null,
-            httpClient: OkHttpClient = directMediaHttpClient,
+            httpClient: OkHttpClient = resource?.rangeHttpClient() ?: directMediaHttpClient,
         ): Boolean {
             changes.first {
                 synchronized(this) { discarded || complete || playbackEnded }

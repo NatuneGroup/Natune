@@ -165,6 +165,8 @@ import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.MetrolistHaptics
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.natune.player.NatuneMiniPlayerContent
+import com.metrolist.shared.ui.natune.player.rememberNatuneMiniPlayerColors
 import com.metrolist.shared.ui.player.shouldShowMusicVideoSurface
 import com.metrolist.shared.ui.settings.ShrinkToFitWidth
 import com.metrolist.shared.ui.settings.rememberMiniPlayerPreviewState
@@ -219,7 +221,7 @@ fun MiniPlayer(
     }
     val miniPlayerActive = !isSheetExpanded && lifecycleState == Lifecycle.State.RESUMED
     val isExpressiveMiniPlayer = Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE && !useDesktopLayout
-    val isModern = Settings.shared.miniPlayerType == MiniPlayerType.MODERN && !useDesktopLayout
+    val isModern = Settings.shared.miniPlayerType.let { it == MiniPlayerType.MODERN || it == MiniPlayerType.NATUNE } && !useDesktopLayout
     val expressiveProgressEnabled = isExpressiveMiniPlayer && Settings.shared.showExpressiveMiniPlayerProgress
     val progressActive = miniPlayerActive && (!isExpressiveMiniPlayer || expressiveProgressEnabled) && !useDesktopLayout && !isLive
     var progressWidthPx by remember { mutableIntStateOf(0) }
@@ -548,7 +550,7 @@ internal fun MiniPlayerPreview(wide: Boolean) {
         )
         return
     }
-    val isModern = Settings.shared.miniPlayerType == MiniPlayerType.MODERN
+    val isModern = Settings.shared.miniPlayerType.let { it == MiniPlayerType.MODERN || it == MiniPlayerType.NATUNE }
     ShrinkToFitWidth(minWidth = if (wide) WideMiniPlayerPreviewWidth else 0.dp) {
         MiniPlayerCard(
             useDesktopLayout = wide,
@@ -706,7 +708,7 @@ internal fun MiniPlayerCard(
     val isPressed by interactionSource.collectIsPressedAsState()
 
     val miniPlayerType = settings.miniPlayerType
-    val isModern = miniPlayerType == MiniPlayerType.MODERN && !useDesktopLayout
+    val isModern = (miniPlayerType == MiniPlayerType.MODERN || miniPlayerType == MiniPlayerType.NATUNE) && !useDesktopLayout
 
     val animatedScale =
         animateFloatAsState(
@@ -944,6 +946,22 @@ private fun MiniPlayerContent(
                     borderColor = buttonBorderColor,
                 )
             },
+        )
+    } else if (miniPlayerType == MiniPlayerType.NATUNE) {
+        NatuneMiniPlayerContent(
+            title = currentSong.title,
+            artists = currentSong.artists.joinToString { it.displayName },
+            artworkUrl = artworkUrl,
+            isPlaying = controls.isPlaying,
+            isLoading = controls.isLoading && active,
+            progress = progress,
+            canSkipPrevious = controls.canSkipPrevious && !isListenTogetherGuest,
+            canSkipNext = controls.canSkipNext && !isListenTogetherGuest,
+            onPrevious = controls.onSkipPrevious,
+            onPlayPause = controls.onTogglePlay,
+            onNext = controls.onSkipNext,
+            colors = rememberNatuneMiniPlayerColors(onArtwork = contentColor == Color.White),
+            modifier = modifier,
         )
     } else if (miniPlayerType == MiniPlayerType.MODERN) {
         ModernMiniPlayerContent(

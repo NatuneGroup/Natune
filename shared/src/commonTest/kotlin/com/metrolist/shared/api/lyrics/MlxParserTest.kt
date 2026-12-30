@@ -83,7 +83,7 @@ class MlxParserTest {
             val mlx =
                 """
                 {
-                  "version":2,"provider":"LYPRIO","subprovider":"KUGOU","sourceFormat":"krc",
+                  "version":2,"provider":"KUGOU","sourceFormat":"krc",
                   "song":{"title":"Song"},"agents":{"v1":{"type":"person"}},
                   "lines":[{
                     "startMs":1000,"endMs":2000,"text":"Hello","agent":"v1",
@@ -107,7 +107,7 @@ class MlxParserTest {
         for (romanizedText in listOf("null", "\"Hello\"")) {
             val mlx =
                 """
-                {"version":2,"provider":"lyprio","subprovider":"kugou","lines":[{
+                {"version":2,"provider":"kugou","lines":[{
                   "text":"Hello","romanizedText":$romanizedText,
                   "romanizedWords":[{"text":"你好","startMs":1000,"endMs":2000}]
                 }]}
@@ -122,7 +122,7 @@ class MlxParserTest {
     fun preservesCorrectedKugouRomanizationAndOtherProviders() {
         val corrected =
             """
-            {"version":2,"provider":"LYPRIO","subprovider":"KUGOU","lines":[
+            {"version":2,"provider":"KUGOU","lines":[
               {"text":"你好","romanizedText":"nǐ hǎo","translatedText":"Hello",
                "romanizedWords":[{"text":"nǐ hǎo","startMs":1000,"endMs":2000}]},
               {"text":"こんにちは","romanizedText":"konnichiwa","translatedText":"你好"},
@@ -130,7 +130,7 @@ class MlxParserTest {
             ]}
             """.trimIndent()
         assertEquals(MlxJsonParser.parse(corrected), MlxParser.parse(corrected))
-        for (metadata in listOf("\"provider\":\"OTHER\",\"subprovider\":\"KUGOU\",", "\"provider\":\"LYPRIO\",", "")) {
+        for (metadata in listOf("\"provider\":\"OTHER\",", "\"provider\":\"OTHER\",\"subprovider\":\"OTHER\",", "")) {
             val mlx = """{"version":2,$metadata"lines":[{"text":"Hello","romanizedText":"你好"}]}"""
             assertEquals(MlxJsonParser.parse(mlx), MlxParser.parse(mlx))
         }
@@ -141,8 +141,7 @@ class MlxParserTest {
         val mlx =
             """
             [meta]
-            provider=LYPRIO
-            subprovider=KUGOU
+            provider=KUGOU
             source_format=krc
             [lyrics]
             [00:01.000~00:02.000]<00:01.000>Hello<00:02.000>
@@ -155,7 +154,7 @@ class MlxParserTest {
             [00:02.000]你好
             """.trimIndent()
         val document = MlxParser.parse(mlx)
-        val original = MlxParser.parse(mlx.replace("provider=LYPRIO", "provider=OTHER"))
+        val original = MlxParser.parse(mlx.replace("provider=KUGOU", "provider=OTHER"))
         assertEquals(original.lines[0].copy(romanizedText = null, romanizedWords = null), document.lines[0])
         assertEquals(original.lines[1], document.lines[1])
     }

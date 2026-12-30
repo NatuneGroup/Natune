@@ -46,6 +46,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -195,6 +196,7 @@ import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.generated.resources.now_playing
 import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.play
+import com.metrolist.shared.generated.resources.play_from
 import com.metrolist.shared.generated.resources.playback_reconnecting
 import com.metrolist.shared.generated.resources.previous
 import com.metrolist.shared.generated.resources.queue
@@ -214,10 +216,12 @@ import com.metrolist.shared.generated.resources.unlike
 import com.metrolist.shared.generated.resources.video
 import com.metrolist.shared.playback.LocalPlayerSession
 import com.metrolist.shared.playback.SleepTimerState
+import com.metrolist.shared.settings.NatunePlayerDesignStyle
 import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.PlayerThumbnailStyle
 import com.metrolist.shared.settings.PlayerType
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.source.canUseExternalSources
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.LocalPlayerImmersiveMode
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
@@ -280,6 +284,9 @@ import com.metrolist.shared.ui.components.usesAdaptiveMonochromePlayerControls
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.natune.kit.NatuneSection
+import com.metrolist.shared.ui.natune.menu.PlayFromSourceDialog
+import com.metrolist.shared.ui.natune.player.NatunePlayerHost
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.settings.SettingsPageId
 import com.metrolist.shared.ui.theme.ComponentShapes
@@ -476,6 +483,54 @@ internal fun Modifier.widenTouchArea(
         val width = (placeable.width - extra).coerceAtLeast(0)
         layout(width, placeable.height) { placeable.placeRelative(-startPx, 0) }
     }
+
+@Composable
+private fun Modifier.natuneArtworkSwipe(
+    enabled: Boolean,
+    sensitivity: Float,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+): Modifier {
+    if (!enabled) return this
+    val currentOnPrevious by rememberUpdatedState(onPrevious)
+    val currentOnNext by rememberUpdatedState(onNext)
+    var totalDrag by remember { mutableFloatStateOf(0f) }
+    var dragging by remember { mutableStateOf(false) }
+    val offset =
+        animateFloatAsState(
+            targetValue = totalDrag,
+            animationSpec =
+                if (dragging) {
+                    snap()
+                } else {
+                    spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
+                },
+            label = "artworkSwipe",
+        )
+    return graphicsLayer { translationX = offset.value }
+        .pointerInput(sensitivity) {
+            detectHorizontalDragGestures(
+                onDragStart = { dragging = true },
+                onHorizontalDrag = { change, dragAmount ->
+                    change.consume()
+                    totalDrag += dragAmount
+                },
+                onDragEnd = {
+                    val threshold = artworkSwipeThresholdPx(size.width.toFloat(), sensitivity)
+                    when {
+                        totalDrag >= threshold -> currentOnPrevious()
+                        totalDrag <= -threshold -> currentOnNext()
+                    }
+                    dragging = false
+                    totalDrag = 0f
+                },
+                onDragCancel = {
+                    dragging = false
+                    totalDrag = 0f
+                },
+            )
+        }
+}
 
 /**
  * Shows neighboring artwork during swipes, respecting RTL and optional landscape padding.
@@ -1152,6 +1207,8 @@ fun PlayerScreen(
     onClose: () -> Unit = {},
     onNavigateToAlbum: (String) -> Unit = {},
     onNavigateToArtist: (String) -> Unit = {},
+    onNavigateToSection: ((NatuneSection) -> Unit)? = null,
+    currentSection: NatuneSection? = null,
     onNavigateToListenTogether: () -> Unit = {},
     onNavigateToIntegrations: () -> Unit = {},
     onOpenLyricsSettings: (SettingsPageId) -> Unit = {},
@@ -1216,6 +1273,7 @@ fun PlayerScreen(
     SideEffect { onLyricsVisibleChange(uiState.isLyricsVisible) }
 
     val platform = LocalPlayerPlatform.current
+    val addToPlaylist = platform.rememberPlaylistAdder()
     val playerConnection = LocalPlayerSession.current
     val isReconnecting by playerConnection?.isReconnecting?.collectWhilePlayerActive(isPlayerContentVisible && isScreenVisible)
         ?: remember { mutableStateOf(false) }
@@ -1289,6 +1347,7 @@ fun PlayerScreen(
 
     var showPlayerMenu by remember { mutableStateOf(false) }
     var showSongDetails by remember { mutableStateOf(false) }
+    var showSourceDialog by remember(currentSong?.id) { mutableStateOf(false) }
     var showSleepTimerDialog by remember { mutableStateOf(false) }
     var showLyricsMenu by remember { mutableStateOf(false) }
     var showLyricsOffsetEditor by rememberSaveable(currentSong?.id) { mutableStateOf(false) }
@@ -1667,6 +1726,9 @@ fun PlayerScreen(
             )
 
             val useTabletLayout = isTv && useLandscapeLayout && minOf(screenWidth, maxHeight) >= 600.dp
+            val natuneDesignStyle = Settings.shared.natunePlayerDesignStyle
+            val useNatunePortraitPlayer =
+                !isFullscreen && !useLandscapeLayout && natuneDesignStyle != NatunePlayerDesignStyle.METROLIST_KMP
             val compactPortraitHeight = !useLandscapeLayout && maxHeight < 560.dp
             // Short split-screen windows shrink the centred artwork to a sliver; show it beside the title as lyrics do.
             val artworkBesideTitle = !useLandscapeLayout && !isTv && !usesFullscreenThumbnail && maxHeight < ArtworkBesideTitleMaxHeight
@@ -1696,6 +1758,7 @@ fun PlayerScreen(
             val usesCompactQueuePeek = playerActionsAtBottom && !isTv
             val queueCollapsedBound =
                 when {
+                    useNatunePortraitPlayer -> 0.dp
                     useLandscapeLayout -> 0.dp
                     usesCompactQueuePeek -> QueuePeekHeight + navigationBarBottomPadding
                     else -> QueuePeekHeight + 16.dp + navigationBarBottomPadding
@@ -1966,7 +2029,7 @@ fun PlayerScreen(
                                 .background(backgroundColor),
                     )
 
-                    if (isPlayerContentVisible && !isFullscreen) {
+                    if (isPlayerContentVisible && !isFullscreen && !useNatunePortraitPlayer) {
                         Box(Modifier.fillMaxSize()) {
                             if (playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK && currentSong?.displayThumbnail != null) {
                                 PlayerBackgroundArtwork(currentSong.displayThumbnail!!, artworkCrossfade) { backgroundUrl ->
@@ -2326,7 +2389,7 @@ fun PlayerScreen(
                                     overlayControls = landscapeOverlayControls,
                                 )
                             }
-                        } else {
+                        } else if (!useNatunePortraitPlayer) {
                             // Split-screen windows can be shorter than the controls; scroll instead of overlapping them.
                             val portraitScroll = rememberScrollState()
                             val portraitHorizontalPadding = if (compactLyrics) 10.dp else 24.dp
@@ -3470,6 +3533,83 @@ fun PlayerScreen(
                         }
                     }
 
+                    if (useNatunePortraitPlayer && playerContentState.isVisible) {
+                        val natunePosition = viewModel.currentPosition.collectWhilePlayerActive(LocalPlayerPositionActive.current)
+                        NatunePlayerHost(
+                            style = natuneDesignStyle,
+                            title = currentSong?.title.orEmpty(),
+                            artist = currentSong?.artists?.joinToString(", ") { it.name }.orEmpty(),
+                            album = currentSong?.album,
+                            artworkUrl = currentSong?.displayThumbnail,
+                            queueTitle = uiState.queueTitle,
+                            nextSongTitle = queueItems.getOrNull(currentQueueIndex + 1)?.title,
+                            dominantColor = uiState.dominantColor,
+                            gradientColors = uiState.gradientColors,
+                            isPlaying = isPlaying,
+                            isLoading = isPlaybackLoading,
+                            isLive = currentSong?.isLive == true,
+                            isLiked = isLiked,
+                            isShuffleOn = isShuffleOn,
+                            repeatMode = repeatMode,
+                            isLyricsVisible = uiState.isLyricsVisible,
+                            isCasting = castState.isConnected,
+                            supportsCasting = platform.supportsCasting && Settings.shared.isPlayerCastButtonVisible,
+                            sleepTimerActive = sleepTimerState.isActive,
+                            position = natunePosition,
+                            durationMs = duration,
+                            lyrics = if (uiState.isLyricsVisible) uiState.lyrics else emptyList(),
+                            sliderStyle = Settings.shared.natunePlayerSliderStyle,
+                            backgroundStyle = Settings.shared.natunePlayerBackgroundStyle,
+                            artworkCornerRadiusDp = Settings.shared.natunePlayerArtworkCornerRadius,
+                            showLyricsButton = Settings.shared.natunePlayerShowLyricsButton,
+                            showNextUpHint = Settings.shared.natunePlayerShowNextUpHint,
+                            vinylSpin = Settings.shared.natunePlayerVinylSpin,
+                            onClose = onClose,
+                            onTogglePlayPause = { viewModel.togglePlayPause() },
+                            onPrevious = transport::skipPrevious,
+                            onNext = transport::skipNext,
+                            onSeek = { fraction ->
+                                viewModel.seekTo(fraction, duration, uiState.currentSong?.id)
+                            },
+                            onToggleLike = toggleDisplayedLike,
+                            onToggleShuffle = { viewModel.toggleShuffle() },
+                            onToggleRepeat = { viewModel.toggleRepeat() },
+                            onToggleLyrics = { viewModel.setLyricsVisible(!uiState.isLyricsVisible) },
+                            onOpenQueue = ::openQueueSheet,
+                            onShowMenu = { showPlayerMenu = true },
+                            onShowSleepTimer = { showSleepTimerDialog = true },
+                            onShare = { shareDisplayedSong() },
+                            onOpenCast = openCastDialog,
+                            onArtistClick = {
+                                currentSong?.artists?.firstOrNull()?.id?.let(onNavigateToArtist)
+                            },
+                            onAlbumClick = {
+                                currentSong?.albumId?.let(onNavigateToAlbum)
+                            },
+                            modifier = Modifier.fillMaxSize().focusRequester(playPauseFocusRequester).focusGroup(),
+                            artworkSwipeModifier =
+                                Modifier.natuneArtworkSwipe(
+                                    enabled = artworkSwipeEnabled,
+                                    sensitivity = Settings.shared.swipeSensitivity,
+                                    onPrevious = viewModel::previousTrackFromSwipe,
+                                    onNext = viewModel::nextTrack,
+                                ),
+                            artworkOverlay = artworkOverlay,
+                            viewModel = viewModel,
+                            uiState = uiState,
+                            song = currentSong,
+                            artworkSwipeEnabled = artworkSwipeEnabled,
+                            onShowSongDetails = { showSongDetails = true },
+                            onShowLyricsMenu = { showLyricsMenu = true },
+                            onNavigateToArtist = onNavigateToArtist,
+                            onNavigateToAlbum = onNavigateToAlbum,
+                            onAddToPlaylist = { currentSong?.let { addToPlaylist(listOf(it.toSongItem())) } },
+                            onNavigateToListenTogether = onNavigateToListenTogether,
+                            onNavigateToSection = onNavigateToSection,
+                            currentSection = currentSection,
+                        )
+                    }
+
                     if (!useLandscapeLayout) {
                         playerControlsTransition.AnimatedVisibility(
                             visible = { (expanded, minimalUi) -> !minimalUi && !(uiState.isLyricsVisible && expanded) },
@@ -3498,11 +3638,12 @@ fun PlayerScreen(
                                 backHandlerEnabled = isPlayerBackHandlerEnabled,
                                 predictiveBack = true,
                                 modifier = Modifier.fillMaxSize().padding(top = queueSheetTopPadding),
-                                isDraggableWhenCollapsed = true,
+                                isDraggableWhenCollapsed = !useNatunePortraitPlayer,
                                 collapsedContentAlpha = { progress -> (1f - progress * 5f).coerceIn(0f, 1f) },
                                 contentAlpha = { progress -> ((progress - 0.2f) * 4f).coerceIn(0f, 1f) },
                                 preserveContentWhenCollapsed = false,
                                 collapsedContent = {
+                                    if (!useNatunePortraitPlayer) {
                                     // The collapsed bar sits on the player backdrop, not the sheet surface.
                                     PlayerControlColors(darkBackdrop = playerColorScheme.surface.luminance() < 0.5f) {
                                         if (playerType == PlayerType.CLASSIC) {
@@ -3585,6 +3726,7 @@ fun PlayerScreen(
                                                 compactHandleSpace = usesCompactQueuePeek,
                                             )
                                         }
+                                    }
                                     }
                                 },
                             ) {
@@ -3748,6 +3890,11 @@ fun PlayerScreen(
                         }
                     }
 
+                    val sourceSong =
+                        currentSong?.toSongItem()?.takeIf {
+                            it.canUseExternalSources && !isListenTogetherGuest && !castState.isConnected &&
+                                !isVideoModeActive && !isVideoModeResolving && playerConnection != null
+                        }
                     MaterialTheme(colorScheme = playerAppColorScheme) {
                         CompositionLocalProvider(LocalPlayerAppColorScheme provides playerAppColorScheme) {
                             PopupVisibility(visible = showPlayerMenu) {
@@ -3762,7 +3909,20 @@ fun PlayerScreen(
                                         showPlayerMenu = false
                                         showSongDetails = true
                                     },
-                                    extraActions = landscapeMenuActions,
+                                    extraActions =
+                                        landscapeMenuActions +
+                                            listOfNotNull(
+                                                sourceSong?.let {
+                                                    PlayerMenuAction(
+                                                        icon = MetrolistIcons.Outlined.Tune,
+                                                        title = stringResource(Res.string.play_from),
+                                                        onClick = {
+                                                            showPlayerMenu = false
+                                                            showSourceDialog = true
+                                                        },
+                                                    )
+                                                },
+                                            ),
                                 )
                             }
 
@@ -3808,6 +3968,16 @@ fun PlayerScreen(
                             }
                         }
                     }
+
+                    if (showSourceDialog && sourceSong != null) {
+                        PlayFromSourceDialog(
+                            song = sourceSong,
+                            onDismiss = { showSourceDialog = false },
+                            onReloadCurrent = { playerConnection?.reloadCurrentSource() },
+                            onPlaySong = { picked -> playerConnection?.startRadio(picked) },
+                        )
+                    }
+
                 }
             }
         }

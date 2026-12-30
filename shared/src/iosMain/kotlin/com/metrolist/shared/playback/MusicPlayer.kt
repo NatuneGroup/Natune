@@ -26,6 +26,11 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.artworkExplicitness
 import com.metrolist.shared.network.OfflineModeException
 import com.metrolist.shared.network.endWhenOfflineModeBlocks
+import com.metrolist.shared.playback.automix.NatuneAutomixTransition
+import com.metrolist.shared.playback.automix.TrackAnalysis
+import com.metrolist.shared.playback.automix.automixTransition
+import com.metrolist.shared.playback.automix.canAutomix
+import com.metrolist.shared.playback.automix.transitionGains
 import com.metrolist.shared.settings.AnimatedCoverResolution
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTube
@@ -286,6 +291,10 @@ class MusicPlayer internal constructor(
         }
     private var preparedPlayback: PreparedPlayback? = null
     private var fadingOut: FadingOutPlayback? = null
+
+    // The planned transition for the prepared track. Null means a plain crossfade window.
+    private var preparedAutomixTransition: NatuneAutomixTransition? = null
+    private val automixAnalyzer by lazy { IosAutomixAnalyzer() }
     private var crossfadeStartMs: Long? = null
     private var crossfadeEndMs: Long? = null
     private var crossfadeAwaitingIncoming = false
@@ -442,6 +451,8 @@ class MusicPlayer internal constructor(
         val pitchAvailability: MutableStateFlow<Boolean> = MutableStateFlow(canUseIosAudioProcessingTap(resource, resource.url)),
         var observations: List<IosKeyValueObservation> = emptyList(),
         var positionObserver: Any? = null,
+        var cueSeekPending: Boolean = false,
+        var cueSeekGeneration: Int = 0,
     ) {
         fun closeObservations() {
             observations.forEach { it.close() }
@@ -644,7 +655,7 @@ class MusicPlayer internal constructor(
                 }
         }
         scope.launch {
-            snapshotFlow { Settings.shared.audioNormalization to Settings.shared.loudnessLevel }.distinctUntilChanged().collect {
+            snapshotFlow { Settings.shared.playbackNormalizationEnabled to Settings.shared.loudnessLevel }.distinctUntilChanged().collect {
                 applyPlaybackVolume()
                 sampleChanges.trySend(Unit)
             }
@@ -652,7 +663,7 @@ class MusicPlayer internal constructor(
         scope.launch {
             combine(
                 snapshotFlow { EqualizerProfiles.configuration.isIdentity },
-                snapshotFlow { Settings.shared.audioNormalization to Settings.shared.loudnessLevel },
+                snapshotFlow { Settings.shared.playbackNormalizationEnabled to Settings.shared.loudnessLevel },
                 _playbackPitch,
                 AudioSpectrumMeter.hasConsumers,
             ) { eqIdentity, normalization, pitch, meterActive ->
@@ -662,16 +673,24 @@ class MusicPlayer internal constructor(
             }
         }
         scope.launch {
-            snapshotFlow { Triple(Settings.shared.crossfadeEnabled, Settings.shared.crossfadeDuration, Settings.shared.crossfadeGapless) }
-                .distinctUntilChanged()
-                .collect { (enabled, _, _) ->
-                    if (!enabled) {
-                        val _ = completeCrossfadeBridge()
-                        cancelActiveCrossfade()
-                        cancelBridgeHead()
-                    }
-                    sampleChanges.trySend(Unit)
+            var initialized = false
+            snapshotFlow {
+                val settings = Settings.shared
+                Triple(
+                    settings.crossfadeEnabled to settings.automixEnabled,
+                    settings.playbackTransitionDurationMs,
+                    settings.crossfadeGapless to settings.automixPerformanceMode,
+                )
+            }.distinctUntilChanged().collect {
+                if (initialized) {
+                    val _ = completeCrossfadeBridge()
+                    cancelActiveCrossfade()
+                    cancelBridgeHead()
+                    preparedAutomixTransition = null
                 }
+                initialized = true
+                sampleChanges.trySend(Unit)
+            }
         }
         scope.launch {
             combine(
@@ -870,7 +889,7 @@ class MusicPlayer internal constructor(
     private fun normalizationGain(resource: PlaybackResource?): Float =
         playbackNormalizationGain(
             resource?.loudnessDb,
-            Settings.shared.audioNormalization,
+            Settings.shared.playbackNormalizationEnabled,
             Settings.shared.loudnessLevel,
             resource?.perceptualLoudnessDb,
         )
@@ -908,8 +927,15 @@ class MusicPlayer internal constructor(
             val nextSong = prepared.song
             val nextResource = prepared.resource
             val nextIndex = prepared.queueIndex
+            val transition = preparedAutomixTransition
             cancelPreparedPlayback()
-            preparedPlayback = createPreparedPlayback(nextSong, nextResource, nextIndex)
+            val capture = playbackCache?.acquire(nextResource)
+            preparedPlayback = createPreparedPlayback(nextSong, nextResource, nextIndex, capture)
+            if (preparedPlayback == null) {
+                playbackCache?.release(capture)
+            } else {
+                preparedAutomixTransition = transition
+            }
         }
     }
 
@@ -1184,6 +1210,7 @@ class MusicPlayer internal constructor(
                 reusablePrepared.closeObservations()
                 reusablePrepared.player.pause()
                 preparedPlayback = null
+                preparedAutomixTransition = null
                 crossfadeStartMs = null
                 crossfadeEndMs = null
                 crossfadeAwaitingIncoming = false
@@ -1405,7 +1432,12 @@ class MusicPlayer internal constructor(
             if (!shouldCommit() || _currentSong.value?.id != song.id) return@withContext false
             val source = player
             val instance = playbackInstanceId
-            val prepared = createPreparedPlayback(song, resource, queue.currentIndex.value) ?: return@withContext false
+            val capture = playbackCache?.acquire(resource)
+            val prepared = createPreparedPlayback(song, resource, queue.currentIndex.value, capture)
+            if (prepared == null) {
+                playbackCache?.release(capture)
+                return@withContext false
+            }
             // The replacement takes over while it plays, so it gets the song's early end before it starts.
             val switchMs = crossfadeSwitchMs
             switchMs?.let { prepared.item.forwardPlaybackEndTime = crossfadeSwitchTime(it) }
@@ -1759,7 +1791,7 @@ class MusicPlayer internal constructor(
     }
 
     private fun applyPlaybackVolume(positionMs: Long = nativePositionMs()) {
-        val normalizationEnabled = Settings.shared.audioNormalization
+        val normalizationEnabled = Settings.shared.playbackNormalizationEnabled
         val level = Settings.shared.loudnessLevel
         val resource = _currentPlaybackResource.value
         val nextResource = preparedPlayback?.resource
@@ -1780,7 +1812,7 @@ class MusicPlayer internal constructor(
             } else {
                 0f
             }
-        val (outgoingGain, incomingGain) = playbackCrossfadeGains(progress)
+        val (outgoingGain, incomingGain) = transitionGains(progress, Settings.shared.automixEnabled)
         player.volume =
             playbackOutputGain(
                 _volume.value,
@@ -1832,7 +1864,7 @@ class MusicPlayer internal constructor(
         return index == currentIndex + 1 || (index == 0 && currentIndex == queue.songs.value.lastIndex)
     }
 
-    internal fun prepareNext(
+    internal suspend fun prepareNext(
         song: SongItem,
         resource: PlaybackResource,
         queueIndex: Int,
@@ -1853,16 +1885,75 @@ class MusicPlayer internal constructor(
             }
         }
         cancelPreparedPlayback()
-        preparedPlayback = createPreparedPlayback(song, resource, queueIndex)
+        val expectedInstance = playbackInstanceId
+        val outgoing = player
+        val capture = playbackCache?.acquire(resource)
+        var adopted = false
+        try {
+            val transition = planAutomixTransition(song, resource, capture)
+            if (player !== outgoing || playbackInstanceId != expectedInstance || isListenTogetherActive() ||
+                queue.songs.value
+                    .getOrNull(queueIndex)
+                    ?.id != song.id || !isNextQueueIndex(queueIndex)
+            ) {
+                return
+            }
+            val prepared = createPreparedPlayback(song, resource, queueIndex, capture) ?: return
+            preparedAutomixTransition = transition.takeIf { Settings.shared.automixEnabled }
+            preparedPlayback = prepared
+            adopted = true
+        } finally {
+            if (!adopted) playbackCache?.release(capture)
+        }
+    }
+
+    /**
+     * Plans the transition with the on-device analyzer. The window sits on the outgoing track's
+     * timeline, and the incoming track is cued so that its content meets the outgoing one there.
+     */
+    private suspend fun planAutomixTransition(
+        song: SongItem,
+        resource: PlaybackResource,
+        capture: IosPlaybackCapture?,
+    ): NatuneAutomixTransition? {
+        val settings = Settings.shared
+        if (!settings.automixEnabled) return null
+        if (!canAutomix(_currentSong.value, song, settings.crossfadeGapless)) return null
+        val outgoing = _currentPlaybackResource.value ?: return null
+        if (outgoing.hasVideo || outgoing.isLive || resource.hasVideo || resource.isLive) return null
+        if (_playbackSpeed.value != 1f) return null
+        val outgoingDurationMs = _duration.value.takeIf { it > 0L } ?: return null
+        val incomingDurationMs = (resource.durationSeconds ?: song.duration)?.times(1_000L) ?: return null
+        val fallbackMs = minOf(settings.playbackTransitionDurationMs, outgoingDurationMs, incomingDurationMs)
+        if (fallbackMs <= 0L) return null
+        val positionMs = currentPositionMs()
+        val deadline = (outgoingDurationMs - positionMs - fallbackMs - 2_000L).coerceIn(0L, 15_000L)
+        var outgoingAnalysis: TrackAnalysis? = null
+        var incomingAnalysis: TrackAnalysis? = null
+        withTimeoutOrNull(deadline) {
+            outgoingAnalysis =
+                automixAnalyzer.analyze(outgoing, playbackCapture, outgoingDurationMs, settings.automixPerformanceMode)
+            incomingAnalysis =
+                automixAnalyzer.analyze(resource, capture, incomingDurationMs, settings.automixPerformanceMode)
+        }
+        if (outgoingAnalysis == null && incomingAnalysis == null) return null
+        return automixTransition(
+            outgoingAnalysis,
+            incomingAnalysis,
+            fallbackMs,
+            positionMs,
+            outgoingDurationMs,
+            incomingDurationMs,
+        )
     }
 
     private fun createPreparedPlayback(
         song: SongItem,
         resource: PlaybackResource,
         queueIndex: Int,
+        capture: IosPlaybackCapture?,
     ): PreparedPlayback? {
         val url = NSURL.URLWithString(resource.url) ?: return null
-        val capture = playbackCache?.acquire(resource)
         if (resource.requiresIosAudioCapture && capture == null) {
             if (resource.isSabr) sabrPreparationFailures.tryEmit(IosAudioCaptureFailure(resource, wantsPlayback))
             return null
@@ -1937,6 +2028,41 @@ class MusicPlayer internal constructor(
             }
         }
         return prepared
+    }
+
+    /**
+     * Starts the incoming track at its cue, so it meets the outgoing track where the planned
+     * window opens. The seek is asynchronous, so the fade only begins once the player renders.
+     */
+    private fun startPreparedPlayback(
+        prepared: PreparedPlayback,
+        cueMs: Long = 0L,
+    ) {
+        if (cueMs <= 0L) {
+            prepared.player.play()
+            if (_playbackSpeed.value != 1f) prepared.player.rate = _playbackSpeed.value
+            return
+        }
+        prepared.cueSeekPending = true
+        val generation = ++prepared.cueSeekGeneration
+        val cue = CMTimeMakeWithSeconds(cueMs / 1000.0, 600)
+        val zero = CMTimeMakeWithSeconds(0.0, 600)
+        prepared.player.seekToTime(cue, toleranceBefore = zero, toleranceAfter = zero) { finished ->
+            scope.launch(Dispatchers.Main.immediate) {
+                if (preparedPlayback !== prepared || prepared.cueSeekGeneration != generation || !crossfadeAwaitingIncoming) {
+                    return@launch
+                }
+                prepared.cueSeekPending = false
+                if (!finished) {
+                    preparedAutomixTransition = null
+                    cancelActiveCrossfade()
+                    return@launch
+                }
+                if (!wantsPlayback) return@launch
+                prepared.player.play()
+                if (_playbackSpeed.value != 1f) prepared.player.rate = _playbackSpeed.value
+            }
+        }
     }
 
     internal fun cancelCrossfadeTransition() {
@@ -2017,6 +2143,8 @@ class MusicPlayer internal constructor(
         val prepared = preparedPlayback ?: return
         if (crossfadeStartMs == null && !crossfadeAwaitingIncoming) return
         cancelCrossfadeReporting(prepared)
+        prepared.cueSeekGeneration++
+        prepared.cueSeekPending = false
         prepared.player.pause()
         prepared.player.seekToTime(
             CMTimeMakeWithSeconds(0.0, 600),
@@ -2042,6 +2170,7 @@ class MusicPlayer internal constructor(
             playbackCache?.release(prepared.capture)
         }
         preparedPlayback = null
+        preparedAutomixTransition = null
         crossfadeStartMs = null
         crossfadeEndMs = null
         crossfadeAwaitingIncoming = false
@@ -2054,6 +2183,15 @@ class MusicPlayer internal constructor(
         prepared: PreparedPlayback,
         durationMs: Long,
     ): Long {
+        if (Settings.shared.automixEnabled &&
+            (
+                !canAutomix(_currentSong.value, prepared.song, Settings.shared.crossfadeGapless) ||
+                    _currentPlaybackResource.value?.let { it.hasVideo || it.isLive } == true || prepared.resource.hasVideo ||
+                    prepared.resource.isLive
+            )
+        ) {
+            return 0L
+        }
         val incomingDuration = CMTimeGetSeconds(prepared.item.duration)
         val knownIncomingDurationMs =
             if (!incomingDuration.isFinite() || incomingDuration <= 0.0) {
@@ -2062,10 +2200,10 @@ class MusicPlayer internal constructor(
                 (incomingDuration * 1000).toLong()
             }
         return playbackCrossfadeDurationMs(
-            enabled = Settings.shared.crossfadeEnabled,
+            enabled = Settings.shared.playbackTransitionsEnabled,
             preserveSameAlbumGapless = Settings.shared.crossfadeGapless,
             sameAlbum = songsShareAlbum(_currentSong.value, prepared.song),
-            configuredDurationMs = (Settings.shared.crossfadeDuration * 1000f).toLong(),
+            configuredDurationMs = Settings.shared.playbackTransitionDurationMs,
             outgoingDurationMs = durationMs,
             incomingDurationMs = knownIncomingDurationMs,
         )
@@ -2080,17 +2218,21 @@ class MusicPlayer internal constructor(
     private fun updatePlaybackObservation() {
         val positionMs = nativePositionMs()
         val endMs = playbackEndMs()
+        val automix = preparedAutomixTransition
         val fadeDurationMs = preparedPlayback?.let { preparedFadeDurationMs(it, endMs) } ?: 0L
         val boundary =
             if (wantsPlayback && !isPositionSeekPending && !isResourceReloadSeekPending) {
-                nextIosPlaybackBoundaryMs(
-                    positionMs,
-                    endMs,
-                    fadeDurationMs,
-                    silenceIntervals.takeIf { Settings.shared.skipSilence && !isListenTogetherActive() }.orEmpty(),
-                    lastSilenceSkipEndMs,
-                    preparationDurationMs = _duration.value,
-                )
+                val base =
+                    nextIosPlaybackBoundaryMs(
+                        positionMs,
+                        endMs,
+                        fadeDurationMs,
+                        silenceIntervals.takeIf { Settings.shared.skipSilence && !isListenTogetherActive() }.orEmpty(),
+                        lastSilenceSkipEndMs,
+                        preparationDurationMs = _duration.value,
+                    )
+                // The planned window opens before the plain fade, so the boundary moves with it.
+                listOfNotNull(base, automix?.startMs?.takeIf { it > positionMs }).minOrNull()
             } else {
                 null
             }
@@ -2123,6 +2265,7 @@ class MusicPlayer internal constructor(
                 when {
                     !wantsPlayback || isPositionSeekPending || isResourceReloadSeekPending -> null
                     crossfadeStartMs != null || fadingOut != null -> 20L
+                    automix != null && positionMs >= automix.startMs - 1_000L -> 20L
                     sleepFadeStart != null && positionMs >= sleepFadeStart -> 500L
                     else -> null
                 },
@@ -2134,7 +2277,7 @@ class MusicPlayer internal constructor(
         val positionMs = nativePositionMs()
         val previousPlayer = player
         val wasCrossfading = crossfadeStartMs != null
-        if (wasCrossfading) updatePreparedPlayback(positionMs, playbackEndMs())
+        if (wasCrossfading || preparedAutomixTransition != null) updatePreparedPlayback(positionMs, playbackEndMs())
         updateFadeOut()
         if (stopAfterSongFade) {
             sleepTimerProgress.tryEmit(positionMs to _duration.value)
@@ -2191,33 +2334,51 @@ class MusicPlayer internal constructor(
         }
         if (crossfadeStartMs == null && !crossfadeAwaitingIncoming && updateCrossfadeBridge(prepared, positionMs, durationMs)) return
         if (crossfadeStartMs == null) {
-            val fadeDuration = preparedFadeDurationMs(prepared, durationMs)
-            if (fadeDuration == 0L && crossfadeAwaitingIncoming) {
-                cancelActiveCrossfade()
-                return
-            }
-            if (durationMs - positionMs in 1L..fadeDuration && positionMs > 0L) {
-                if (!crossfadeAwaitingIncoming) {
-                    crossfadeAwaitingIncoming = true
-                    prepared.player.play()
-                    if (_playbackSpeed.value != 1f) prepared.player.rate = _playbackSpeed.value
+            val transition =
+                preparedAutomixTransition?.takeIf {
+                    Settings.shared.automixEnabled && positionMs < it.endMs
                 }
-                if (shouldStartPlaybackCrossfade(
-                        currentPositionMs = positionMs,
-                        durationMs = durationMs,
-                        fadeDurationMs = fadeDuration,
-                        incomingIsRendering = prepared.player.timeControlStatus == AVPlayerTimeControlStatusPlaying,
-                    )
-                ) {
-                    crossfadeStartMs = positionMs
-                    // An accepted Next survives an incoming stall, so the restarted fade keeps the short skip length.
-                    crossfadeEndMs =
-                        if (crossfadeSkipAccepted) {
-                            minOf(durationMs, positionMs + (PLAYBACK_CROSSFADE_SKIP_MS * _playbackSpeed.value).toLong())
-                        } else {
-                            durationMs
-                        }
-                    crossfadeAwaitingIncoming = false
+            if (transition != null) {
+                // The planned window sits on the outgoing timeline, so the incoming track starts at its cue.
+                if (positionMs >= transition.startMs && positionMs < transition.endMs && positionMs > 0L) {
+                    if (!crossfadeAwaitingIncoming) {
+                        crossfadeAwaitingIncoming = true
+                        startPreparedPlayback(prepared, transition.incomingCueMs)
+                    }
+                    if (!prepared.cueSeekPending &&
+                        prepared.player.timeControlStatus == AVPlayerTimeControlStatusPlaying
+                    ) {
+                        crossfadeStartMs = positionMs
+                        crossfadeEndMs = crossfadeEndAfterStall(positionMs, transition.endMs)
+                        crossfadeAwaitingIncoming = false
+                    }
+                }
+            } else {
+                if (preparedAutomixTransition != null) {
+                    preparedAutomixTransition = null
+                    cancelActiveCrossfade()
+                }
+                val fadeDuration = preparedFadeDurationMs(prepared, durationMs)
+                if (fadeDuration == 0L && crossfadeAwaitingIncoming) {
+                    cancelActiveCrossfade()
+                    return
+                }
+                if (durationMs - positionMs in 1L..fadeDuration && positionMs > 0L) {
+                    if (!crossfadeAwaitingIncoming) {
+                        crossfadeAwaitingIncoming = true
+                        startPreparedPlayback(prepared)
+                    }
+                    if (shouldStartPlaybackCrossfade(
+                            currentPositionMs = positionMs,
+                            durationMs = durationMs,
+                            fadeDurationMs = fadeDuration,
+                            incomingIsRendering = prepared.player.timeControlStatus == AVPlayerTimeControlStatusPlaying,
+                        )
+                    ) {
+                        crossfadeStartMs = positionMs
+                        crossfadeEndMs = crossfadeEndAfterStall(positionMs, durationMs)
+                        crossfadeAwaitingIncoming = false
+                    }
                 }
             }
         }
@@ -2236,6 +2397,13 @@ class MusicPlayer internal constructor(
             if (progress >= 1f) finishPreparedPlaybackTransition(requireIncomingPlaying = true)
         }
     }
+
+    private fun crossfadeEndAfterStall(positionMs: Long, endMs: Long): Long =
+        if (crossfadeSkipAccepted) {
+            minOf(endMs, positionMs + (PLAYBACK_CROSSFADE_SKIP_MS * _playbackSpeed.value).toLong())
+        } else {
+            endMs
+        }
 
     /**
      * CarPlay and AirPlay render only the newest player, so two players cannot overlap there. The fade is rendered into a
@@ -2518,11 +2686,11 @@ class MusicPlayer internal constructor(
         val next = queue.songs.value.getOrNull(queueIndex + 1)
         val fadeMs =
             playbackCrossfadeDurationMs(
-                enabled = Settings.shared.crossfadeEnabled,
+                enabled = Settings.shared.playbackTransitionsEnabled,
                 preserveSameAlbumGapless = Settings.shared.crossfadeGapless,
                 // Radio adds its next song later, so only a known neighbour from the same album rules the fade out.
                 sameAlbum = next != null && songsShareAlbum(song, next),
-                configuredDurationMs = (Settings.shared.crossfadeDuration * 1000f).toLong(),
+                configuredDurationMs = Settings.shared.playbackTransitionDurationMs,
                 outgoingDurationMs = durationMs,
                 incomingDurationMs = Long.MAX_VALUE,
             )
@@ -2641,7 +2809,7 @@ class MusicPlayer internal constructor(
         retireBridgeFile()
         if (keepOutgoingTail) {
             // The tail keeps its own reference so replacing the current capture does not stop its stream.
-            playbackCapture?.let { it.users++ }
+            playbackCapture?.retainOwner()
             fadingOut =
                 FadingOutPlayback(
                     player = oldPlayer,
@@ -2694,6 +2862,7 @@ class MusicPlayer internal constructor(
         audioTapGain = bridge?.audioTapGain ?: prepared.audioTapGain
         activePitchAvailability.value = bridge?.pitchAvailability ?: prepared.pitchAvailability
         preparedPlayback = null
+        preparedAutomixTransition = null
         crossfadeStartMs = null
         crossfadeEndMs = null
         crossfadeAwaitingIncoming = false

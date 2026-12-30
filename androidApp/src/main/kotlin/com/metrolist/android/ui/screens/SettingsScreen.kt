@@ -96,6 +96,7 @@ import com.metrolist.shared.generated.resources.settings_storage_summary
 import com.metrolist.shared.generated.resources.settings_updates_available_description
 import com.metrolist.shared.generated.resources.updates_no_updates
 import com.metrolist.shared.settings.FontOption
+import com.metrolist.shared.settings.NatuneAppFontPreference
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.applyContentRegion
 import com.metrolist.shared.state.contentCountryCodes
@@ -234,6 +235,7 @@ fun SettingsScreen(
                             SharedPreferences.shared.androidCustomFontName = font.displayName
                             SharedPreferences.shared.appFont = FontOption.SYSTEM
                             SharedPreferences.shared.androidActiveFontId = QuickFontManager.CUSTOM_ID
+                            SharedPreferences.shared.natuneAppFont = NatuneAppFontPreference.PLATFORM
                             previousFile
                         }.onSuccess { font ->
                             Toast.makeText(context, getString(Res.string.app_font_applied, font.displayName), Toast.LENGTH_SHORT).show()
@@ -251,7 +253,8 @@ fun SettingsScreen(
                 confirmationMessage = if (hasCustomFont) stringResource(Res.string.app_font_reset_confirm) else null,
                 enabled =
                     hasCustomFont || SharedPreferences.shared.androidActiveFontId != QuickFontManager.SYSTEM_ID ||
-                        SharedPreferences.shared.appFont != FontOption.SYSTEM,
+                        SharedPreferences.shared.appFont != FontOption.SYSTEM ||
+                        SharedPreferences.shared.natuneAppFont != NatuneAppFontPreference.SYSTEM,
                 onClick = {
                     fontImportJob?.cancel()
                     val previousFile = SharedPreferences.shared.androidCustomFontFile
@@ -259,6 +262,7 @@ fun SettingsScreen(
                     SharedPreferences.shared.androidActiveFontId = QuickFontManager.SYSTEM_ID
                     SharedPreferences.shared.androidCustomFontFile = ""
                     SharedPreferences.shared.androidCustomFontName = ""
+                    SharedPreferences.shared.natuneAppFont = NatuneAppFontPreference.SYSTEM
                     scope.launch(start = CoroutineStart.UNDISPATCHED) {
                         AppFontManager.retireImportedFont(context, previousFile)
                     }
@@ -277,7 +281,9 @@ fun SettingsScreen(
         QuickFontManager.fonts.map { font ->
             val fontName = stringResource(font.labelRes)
             val isDownloaded = font.id in installedFontIds.orEmpty()
-            val isActive = activeFontId() == font.id && isDownloaded
+            val isActive =
+                SharedPreferences.shared.natuneAppFont == NatuneAppFontPreference.PLATFORM &&
+                    activeFontId() == font.id && isDownloaded
             SettingsHostAction(
                 id = "downloadFont:${font.id}",
                 title = fontName,
@@ -294,6 +300,7 @@ fun SettingsScreen(
                     if (isDownloaded) {
                         SharedPreferences.shared.appFont = FontOption.SYSTEM
                         SharedPreferences.shared.androidActiveFontId = font.id
+                        SharedPreferences.shared.natuneAppFont = NatuneAppFontPreference.PLATFORM
                     } else {
                         downloadingFontId = font.id
                         scope.launch {
@@ -302,6 +309,7 @@ fun SettingsScreen(
                                 .onSuccess {
                                     SharedPreferences.shared.appFont = FontOption.SYSTEM
                                     SharedPreferences.shared.androidActiveFontId = font.id
+                                    SharedPreferences.shared.natuneAppFont = NatuneAppFontPreference.PLATFORM
                                 }.onFailure {
                                     Toast
                                         .makeText(

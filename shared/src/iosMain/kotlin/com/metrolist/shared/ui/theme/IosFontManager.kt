@@ -4,6 +4,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.platform.Typeface
 import com.metrolist.shared.settings.FontOption
 import com.metrolist.shared.settings.MAX_FONT_IMPORT_BYTES
+import com.metrolist.shared.settings.NatuneAppFontPreference
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.isValidFontImport
 import com.metrolist.shared.ui.settings.IosNativeFiles
@@ -75,6 +76,7 @@ internal object IosFontManager {
                 Settings.shared.iosCustomFontFile = targetName
                 Settings.shared.iosCustomFontName = fileName.substringBeforeLast('.')
                 Settings.shared.iosCustomFontRevision++
+                Settings.shared.natuneAppFont = NatuneAppFontPreference.PLATFORM
                 Settings.shared.iosCustomFontName
             } finally {
                 NSFileManager.defaultManager.removeItemAtPath(temporaryPath, error = null)
@@ -85,6 +87,7 @@ internal object IosFontManager {
         Settings.shared.iosCustomFontFile = ""
         Settings.shared.iosCustomFontName = ""
         Settings.shared.iosCustomFontRevision++
+        Settings.shared.natuneAppFont = NatuneAppFontPreference.SYSTEM
         NSFileManager.defaultManager.removeItemAtPath("${fontDirectory()}/$IMPORTED_FONT_FILE", error = null)
         NSFileManager.defaultManager.removeItemAtPath("${fontDirectory()}/$IMPORTED_FONT_OTF_FILE", error = null)
     }

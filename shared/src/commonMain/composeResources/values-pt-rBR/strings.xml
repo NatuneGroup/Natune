@@ -581,7 +581,6 @@
     <string name="lyrics_provider_lrcred_description">Banco de dados com letras sincronizadas por palavras ou linhas, tanto com marcação de tempo como sincronizadas automaticamente</string>
     <string name="lyrics_provider_kugou_description">LRC sincronizado por linha com correspondência de duração, especialmente útil para música chinesa e asiática</string>
     <string name="lyrics_provider_paxsenix_description">Pesquisa na Apple Music e obtém letras sincronizadas, vocais de fundo e transliterações</string>
-    <string name="lyrics_provider_lyrics_plus_description">Fonte com vários backends, incluindo a duração das palavras ou linhas, os papéis do cantor, vocais de fundo e transliterações</string>
     <string name="lyrics_provider_youtube_captions_description">Legendas do exato vídeo no YouTube, com sincronização por palavra quando disponível</string>
     <string name="lyrics_provider_youtube_music_description">Letras sincronizadas por linha ou não-sincronizadas do YouTube Music</string>
     <string name="lyrics_provider_simpmusic_description">Letras da comunidade correspondidas por ID do YouTube. A verificação automática usa essa fonte apenas para videoclipes.</string>

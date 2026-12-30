@@ -16,6 +16,7 @@ import com.metrolist.shared.api.lyrics.AiProviderPreset
 import com.metrolist.shared.api.lyrics.AiProviderPresets
 import com.metrolist.shared.auth.hasSupportedYouTubeAuthCookie
 import com.metrolist.shared.backup.AutoBackupFrequency
+import com.metrolist.shared.constants.ActiveHomeSourcesKey
 import com.metrolist.shared.constants.ActiveLyricsAboveArtworkKey
 import com.metrolist.shared.constants.ActiveLyricsTextPositionKey
 import com.metrolist.shared.constants.AddToQueueBeforeUpcomingKey
@@ -23,6 +24,10 @@ import com.metrolist.shared.constants.AiSlopBlocklistCacheKey
 import com.metrolist.shared.constants.AiSlopBlocklistUpdatedAtKey
 import com.metrolist.shared.constants.AlbumFilter
 import com.metrolist.shared.constants.AlbumFilterKey
+import com.metrolist.shared.constants.AmazonAudioQualityKey
+import com.metrolist.shared.constants.AmazonCustomInstancesKey
+import com.metrolist.shared.constants.AmazonEnabledKey
+import com.metrolist.shared.constants.AmazonOperatorTokenKey
 import com.metrolist.shared.constants.AndroidActiveFontIdKey
 import com.metrolist.shared.constants.AndroidAutoPinnedPlaylistPlaybackModeKey
 import com.metrolist.shared.constants.AndroidAutoPinnedPlaylistsJsonKey
@@ -53,6 +58,19 @@ import com.metrolist.shared.constants.AudioBoostDbKey
 import com.metrolist.shared.constants.AudioOffloadFailedBuildKey
 import com.metrolist.shared.constants.AudioOutputDeviceKey
 import com.metrolist.shared.constants.AudioOutputDeviceNameKey
+import com.metrolist.shared.constants.AppleMusicAudioQualityKey
+import com.metrolist.shared.constants.AppleMusicDevTokenKey
+import com.metrolist.shared.constants.AppleMusicMediaUserTokenKey
+import com.metrolist.shared.constants.AppleMusicSourceEnabledKey
+import com.metrolist.shared.constants.ArchivePoolAttemptConfigurationKey
+import com.metrolist.shared.constants.ArchivePoolCacheJsonKey
+import com.metrolist.shared.constants.ArchivePoolCustomBaseUrlKey
+import com.metrolist.shared.constants.ArchivePoolCustomReadKeyKey
+import com.metrolist.shared.constants.ArchivePoolEnabledKey
+import com.metrolist.shared.constants.ArchivePoolLastAttemptMsKey
+import com.metrolist.shared.constants.ArchivePoolLastSuccessMsKey
+import com.metrolist.shared.constants.AudioProcessingEnabledKey
+import com.metrolist.shared.constants.AudioSourceOrderKey
 import com.metrolist.shared.constants.AudioTrackPlaybackParamsKey
 import com.metrolist.shared.constants.AutoBackupEnabledKey
 import com.metrolist.shared.constants.AutoBackupFrequencyKey
@@ -61,6 +79,8 @@ import com.metrolist.shared.constants.AutoDownloadPlaylistAdditionsKey
 import com.metrolist.shared.constants.AutoInstallUpdatesKey
 import com.metrolist.shared.constants.AutoPureBlackKey
 import com.metrolist.shared.constants.AutomixMobileDataKey
+import com.metrolist.shared.constants.AutomixEnabledKey
+import com.metrolist.shared.constants.AutomixPerformanceModeKey
 import com.metrolist.shared.constants.BlockAiSlopArtistsKey
 import com.metrolist.shared.constants.BlockedArtistsUndoHintShownKey
 import com.metrolist.shared.constants.BlockedSongsUndoHintShownKey
@@ -84,6 +104,10 @@ import com.metrolist.shared.constants.CastVolumeStepKey
 import com.metrolist.shared.constants.ClassicRecommendationsKey
 import com.metrolist.shared.constants.CollectionCoversKey
 import com.metrolist.shared.constants.DatabaseLikesRecoveryVersionKey
+import com.metrolist.shared.constants.DeezerArlKey
+import com.metrolist.shared.constants.DeezerAudioQualityKey
+import com.metrolist.shared.constants.DeezerCustomInstancesKey
+import com.metrolist.shared.constants.DeezerEnabledKey
 import com.metrolist.shared.constants.DefaultOpenTabKey
 import com.metrolist.shared.constants.DelegatedSessionDataSyncIdKey
 import com.metrolist.shared.constants.DelegatedSessionIdKey
@@ -100,16 +124,27 @@ import com.metrolist.shared.constants.DeviceConnectExperimentalEnabledKey
 import com.metrolist.shared.constants.DeviceConnectServerPortKey
 import com.metrolist.shared.constants.DevtoolsBenchmarkClientsKey
 import com.metrolist.shared.constants.DevtoolsPlaybackClientKey
+import com.metrolist.shared.constants.DevtoolsShowDiscordDebugKey
+import com.metrolist.shared.constants.DevtoolsShowNerdStatsKey
 import com.metrolist.shared.constants.DevtoolsUnlockedKey
 import com.metrolist.shared.constants.DisableAnimatedArtworkOnMobileDataKey
 import com.metrolist.shared.constants.DisableBlurKey
+import com.metrolist.shared.constants.DisableAnimationsKey
 import com.metrolist.shared.constants.DiscordAlbumTemplateKey
 import com.metrolist.shared.constants.DiscordPendingAuthSessionKey
 import com.metrolist.shared.constants.DownloadQueueJsonKey
 import com.metrolist.shared.constants.DownloadedCollectionSortDirectionKey
 import com.metrolist.shared.constants.DownloadedCollectionSortKey
+import com.metrolist.shared.constants.DspClarityPresetKey
+import com.metrolist.shared.constants.DspDcBlockerKey
+import com.metrolist.shared.constants.DspDitherBitsKey
+import com.metrolist.shared.constants.DspDitherKey
+import com.metrolist.shared.constants.DspDitherSeedKey
+import com.metrolist.shared.constants.DspLimiterCeilingDbKey
+import com.metrolist.shared.constants.DspLimiterKey
 import com.metrolist.shared.constants.EnableHapticFeedbackKey
 import com.metrolist.shared.constants.EnableLandscapeScalingKey
+import com.metrolist.shared.constants.EnableSaavnStreamingKey
 import com.metrolist.shared.constants.EqualizerActiveProfileIdKey
 import com.metrolist.shared.constants.EqualizerCurrentProfileJsonKey
 import com.metrolist.shared.constants.EqualizerEnabledKey
@@ -122,9 +157,19 @@ import com.metrolist.shared.constants.ExpressiveMiniPlayerCookieArtworkKey
 import com.metrolist.shared.constants.ExpressiveMiniPlayerShapeMotionKey
 import com.metrolist.shared.constants.FloatingNavBarKey
 import com.metrolist.shared.constants.FloatingTopBarKey
+import com.metrolist.shared.constants.FollowSystemAnimationsKey
 import com.metrolist.shared.constants.ForceBottomNavBarKey
+import com.metrolist.shared.constants.ForceHighRefreshRateKey
 import com.metrolist.shared.constants.GitHubNTransformConfigUrlKey
 import com.metrolist.shared.constants.GlobalLyricsOffsetMsKey
+import com.metrolist.shared.constants.GoogleDriveSyncCustomDateEpochDayKey
+import com.metrolist.shared.constants.GoogleDriveSyncEnabledKey
+import com.metrolist.shared.constants.GoogleDriveSyncFrequencyKey
+import com.metrolist.shared.constants.GoogleDriveSyncLastSyncEpochMsKey
+import com.metrolist.shared.constants.GoogleDriveSyncLastSyncFailedKey
+import com.metrolist.shared.constants.GoogleDriveSyncOverwriteExistingKey
+import com.metrolist.shared.constants.GoogleDriveSyncRemoteFolderNameKey
+import com.metrolist.shared.constants.GoogleDriveSyncRemoteFolderUriKey
 import com.metrolist.shared.constants.GridItemSizeKey
 import com.metrolist.shared.constants.HasNewUploadsKey
 import com.metrolist.shared.constants.HiddenCanvasSongIdsJsonKey
@@ -135,9 +180,11 @@ import com.metrolist.shared.constants.HideHomeGenreChipsKey
 import com.metrolist.shared.constants.HideNonMusicalVideosKey
 import com.metrolist.shared.constants.HidePlaylistRecommendationsKey
 import com.metrolist.shared.constants.HideRecentSearchesKey
+import com.metrolist.shared.constants.HideSettingsDescriptionsKey
 import com.metrolist.shared.constants.HideShortSongsKey
 import com.metrolist.shared.constants.HighContrastKey
 import com.metrolist.shared.constants.HistoryPlaylistsEnabledKey
+import com.metrolist.shared.constants.HomeSourceKey
 import com.metrolist.shared.constants.IosCustomFontFileKey
 import com.metrolist.shared.constants.IosCustomFontNameKey
 import com.metrolist.shared.constants.IosCustomFontRevisionKey
@@ -150,6 +197,7 @@ import com.metrolist.shared.constants.LastFmPhotoCacheJsonKey
 import com.metrolist.shared.constants.LastLibraryRefreshAccountKey
 import com.metrolist.shared.constants.LastLibraryRefreshEpochKey
 import com.metrolist.shared.constants.LastRemoteLibraryItemKeysJsonKey
+import com.metrolist.shared.constants.LegacyNatuneLyricsModeKey
 import com.metrolist.shared.constants.LibraryGridColumnsKey
 import com.metrolist.shared.constants.LibraryManualOrderKey
 import com.metrolist.shared.constants.LibraryPinchColumnsKey
@@ -163,6 +211,8 @@ import com.metrolist.shared.constants.LikedSongsOrderAccountKey
 import com.metrolist.shared.constants.LikedSongsOrderCustomizedKey
 import com.metrolist.shared.constants.LikedSongsRecencyJsonKey
 import com.metrolist.shared.constants.ListenBrainzApiUrlKey
+import com.metrolist.shared.constants.ListenTogetherChatHistoryKey
+import com.metrolist.shared.constants.ListenTogetherChatNotificationsKey
 import com.metrolist.shared.constants.ListenTogetherEnabledKey
 import com.metrolist.shared.constants.ListenTogetherServerMetadataKey
 import com.metrolist.shared.constants.LoudnessLevelKey
@@ -186,12 +236,99 @@ import com.metrolist.shared.constants.MinimumTextScaleKey
 import com.metrolist.shared.constants.MixedPlaylistsJsonKey
 import com.metrolist.shared.constants.ModernMiniPlayerButtonsKey
 import com.metrolist.shared.constants.MonochromePlayerControlsKey
+import com.metrolist.shared.constants.ModulesEnabledKey
+import com.metrolist.shared.constants.MonochromeApiBasesKey
+import com.metrolist.shared.constants.MonochromeEnabledKey
+import com.metrolist.shared.constants.MonochromeLastScrapeMsKey
+import com.metrolist.shared.constants.MonochromeRelayUrlsKey
 import com.metrolist.shared.constants.MultilineSongTitlesKey
 import com.metrolist.shared.constants.MusicMembershipKey
 import com.metrolist.shared.constants.MusicVideoCacheJsonKey
 import com.metrolist.shared.constants.MusicVideoPlaybackEnabledKey
 import com.metrolist.shared.constants.MusicVideoQualityKey
 import com.metrolist.shared.constants.OfflineModeKey
+import com.metrolist.shared.constants.NatuneAppFontKey
+import com.metrolist.shared.constants.NatuneAppleMusicAnimatedArtworkKey
+import com.metrolist.shared.constants.NatuneAppleMusicBackdropWanderKey
+import com.metrolist.shared.constants.NatuneAppleMusicExperienceKey
+import com.metrolist.shared.constants.NatuneAppleMusicMenusChosenKey
+import com.metrolist.shared.constants.NatuneAppleMusicMenusKey
+import com.metrolist.shared.constants.NatuneAppleMusicPaletteKey
+import com.metrolist.shared.constants.NatuneAppleMusicPauseScaleKey
+import com.metrolist.shared.constants.NatuneAppleMusicSearchBarKey
+import com.metrolist.shared.constants.NatuneAppleMusicSeekGrowKey
+import com.metrolist.shared.constants.NatuneAppleMusicTitleMarqueeKey
+import com.metrolist.shared.constants.NatuneArtistSeparatorsKey
+import com.metrolist.shared.constants.NatuneCompactBottomPillsKey
+import com.metrolist.shared.constants.NatuneCompactControlsStockColorKey
+import com.metrolist.shared.constants.NatuneCustomFontDataKey
+import com.metrolist.shared.constants.NatuneDarkThemeBrightnessKey
+import com.metrolist.shared.constants.NatuneFlamingoBackgroundEffectKey
+import com.metrolist.shared.constants.NatuneHideNavigationBarLabelsKey
+import com.metrolist.shared.constants.NatuneHomeScreenStyleKey
+import com.metrolist.shared.constants.NatuneLibraryStyleKey
+import com.metrolist.shared.constants.NatuneLiquidGlassAdaptiveLuminanceKey
+import com.metrolist.shared.constants.NatuneLiquidGlassBackdropVibrancyKey
+import com.metrolist.shared.constants.NatuneLiquidGlassBlurRadiusKey
+import com.metrolist.shared.constants.NatuneLiquidGlassChromaticAberrationKey
+import com.metrolist.shared.constants.NatuneLiquidGlassDepth3DKey
+import com.metrolist.shared.constants.NatuneLiquidGlassEnabledKey
+import com.metrolist.shared.constants.NatuneLiquidGlassIntensityKey
+import com.metrolist.shared.constants.NatuneLiquidGlassNavBarEnabledKey
+import com.metrolist.shared.constants.NatuneLiquidGlassRefractionAmountKey
+import com.metrolist.shared.constants.NatuneLiquidGlassRefractionHeightKey
+import com.metrolist.shared.constants.NatuneLiquidGlassShadowDepthKey
+import com.metrolist.shared.constants.NatuneLiquidGlassTintOpacityKey
+import com.metrolist.shared.constants.NatuneLyricsBackgroundStyleKey
+import com.metrolist.shared.constants.NatuneLyricsBlurInactiveKey
+import com.metrolist.shared.constants.NatuneLyricsCenterAlignedKey
+import com.metrolist.shared.constants.NatuneLyricsEngineKey
+import com.metrolist.shared.constants.NatuneLyricsFontSizeKey
+import com.metrolist.shared.constants.NatuneLyricsGlowActiveKey
+import com.metrolist.shared.constants.NatuneLyricsLineSpacingKey
+import com.metrolist.shared.constants.NatuneLyricsShareCardDarkKey
+import com.metrolist.shared.constants.NatuneLyricsShowRomanizationKey
+import com.metrolist.shared.constants.NatuneLyricsShowTranslationKey
+import com.metrolist.shared.constants.NatuneLyricsStyleKey
+import com.metrolist.shared.constants.NatuneLyricsV2BounceFactorKey
+import com.metrolist.shared.constants.NatuneLyricsV2FillTransitionWidthKey
+import com.metrolist.shared.constants.NatuneLyricsV2GlowFactorKey
+import com.metrolist.shared.constants.NatuneLyricsV2LrcBounceKey
+import com.metrolist.shared.constants.NatuneLyricsV2SoftWordRevealKey
+import com.metrolist.shared.constants.NatuneLyricsWordByWordEnabledKey
+import com.metrolist.shared.constants.NatuneMiniPlayerBackgroundStyleKey
+import com.metrolist.shared.constants.NatuneMiniPlayerShowSwipeHintKey
+import com.metrolist.shared.constants.NatuneNavStyleBeforeAppleMusicKey
+import com.metrolist.shared.constants.NatuneNavigationBarCompactBehaviorKey
+import com.metrolist.shared.constants.NatuneNavigationBarCornerRadiusKey
+import com.metrolist.shared.constants.NatuneNavigationBarFrostedBlurKey
+import com.metrolist.shared.constants.NatuneNavigationBarGlassGlowIntensityKey
+import com.metrolist.shared.constants.NatuneNavigationBarGlassGlowKey
+import com.metrolist.shared.constants.NatuneNavigationBarHeightKey
+import com.metrolist.shared.constants.NatuneNavigationBarHideOnScrollKey
+import com.metrolist.shared.constants.NatuneNavigationBarLabelSpacingKey
+import com.metrolist.shared.constants.NatuneNavigationBarOpacityKey
+import com.metrolist.shared.constants.NatuneNavigationBarStyleKey
+import com.metrolist.shared.constants.NatuneNavigationBarTintFrostedBlurKey
+import com.metrolist.shared.constants.NatuneNavigationBarTransparencyKey
+import com.metrolist.shared.constants.NatuneNavigationBarWidthKey
+import com.metrolist.shared.constants.NatunePaletteStyleKey
+import com.metrolist.shared.constants.NatunePlayerAodBrightnessKey
+import com.metrolist.shared.constants.NatunePlayerAodEnabledKey
+import com.metrolist.shared.constants.NatunePlayerArtworkCornerRadiusKey
+import com.metrolist.shared.constants.NatunePlayerBackgroundStyleKey
+import com.metrolist.shared.constants.NatunePlayerDesignStyleKey
+import com.metrolist.shared.constants.NatunePlayerMenuStyleKey
+import com.metrolist.shared.constants.NatunePlayerShowAudioQualityBadgeKey
+import com.metrolist.shared.constants.NatunePlayerShowLyricsButtonKey
+import com.metrolist.shared.constants.NatunePlayerShowNextUpHintKey
+import com.metrolist.shared.constants.NatunePlayerSliderStyleKey
+import com.metrolist.shared.constants.NatunePlayerVinylSpinKey
+import com.metrolist.shared.constants.NatuneQuickPicksDisplayModeKey
+import com.metrolist.shared.constants.NatuneSearchBarPositionKey
+import com.metrolist.shared.constants.NatuneStyleBeforeAppleMusicKey
+import com.metrolist.shared.constants.NatuneTikTokMainLyricsKey
+import com.metrolist.shared.constants.NatuneYumaThemeEnabledKey
 import com.metrolist.shared.constants.PauseOnMuteKey
 import com.metrolist.shared.constants.PendingContinuePlaybackKey
 import com.metrolist.shared.constants.PendingRemoteLibraryRemovalKeysJsonKey
@@ -217,6 +354,17 @@ import com.metrolist.shared.constants.PlaylistSongSortingsKey
 import com.metrolist.shared.constants.PodcastSeekOnSkipKey
 import com.metrolist.shared.constants.PreferWordSyncedLyricsKey
 import com.metrolist.shared.constants.PromptContinuePlaybackKey
+import com.metrolist.shared.constants.QobuzAudioQualityKey
+import com.metrolist.shared.constants.QobuzBackupBaseUrlKey
+import com.metrolist.shared.constants.QobuzBackupEnabledKey
+import com.metrolist.shared.constants.QobuzCustomInstancesKey
+import com.metrolist.shared.constants.QobuzEnabledKey
+import com.metrolist.shared.constants.QobuzTokensKey
+import com.metrolist.shared.constants.QqMusicAudioQualityKey
+import com.metrolist.shared.constants.QqMusicEnabledKey
+import com.metrolist.shared.constants.QqMusicKeyKey
+import com.metrolist.shared.constants.QqMusicLoginTypeKey
+import com.metrolist.shared.constants.QqMusicUinKey
 import com.metrolist.shared.constants.QueuedYouTubeHistoryJsonKey
 import com.metrolist.shared.constants.RecentPlayedSearchSongsJsonKey
 import com.metrolist.shared.constants.RemoteApiAllowNetworkKey
@@ -228,12 +376,20 @@ import com.metrolist.shared.constants.ReplaceSystemPreviousWithLikeKey
 import com.metrolist.shared.constants.ResumeOnBluetoothConnectKey
 import com.metrolist.shared.constants.ResumeOnOpenModeKey
 import com.metrolist.shared.constants.ScrobblingEnabledKey
+import com.metrolist.shared.constants.SaavnAudioQualityKey
+import com.metrolist.shared.constants.ScheduledBackupCustomDateEpochDayKey
+import com.metrolist.shared.constants.ScheduledBackupDirectoryNameKey
+import com.metrolist.shared.constants.ScheduledBackupDirectoryUriKey
+import com.metrolist.shared.constants.ScheduledBackupEnabledKey
+import com.metrolist.shared.constants.ScheduledBackupFrequencyKey
+import com.metrolist.shared.constants.ScheduledBackupOverwriteExistingKey
 import com.metrolist.shared.constants.SeekDurationSecondsKey
 import com.metrolist.shared.constants.SendspinCredentialsKey
 import com.metrolist.shared.constants.SentryEnabledKey
 import com.metrolist.shared.constants.ShowBottomNavHomeKey
 import com.metrolist.shared.constants.ShowBottomNavLibraryKey
 import com.metrolist.shared.constants.ShowBottomNavSearchKey
+import com.metrolist.shared.constants.ShowCodecOnPlayerKey
 import com.metrolist.shared.constants.ShowExpressiveMiniPlayerLikeButtonKey
 import com.metrolist.shared.constants.ShowExpressiveMiniPlayerNextButtonKey
 import com.metrolist.shared.constants.ShowExpressiveMiniPlayerPlayPauseButtonKey
@@ -261,9 +417,13 @@ import com.metrolist.shared.constants.SonosphereEnabledKey
 import com.metrolist.shared.constants.SonosphereTokenKey
 import com.metrolist.shared.constants.SonosphereUseNowPlayingKey
 import com.metrolist.shared.constants.SonosphereUsernameKey
+import com.metrolist.shared.constants.SongSourceOverrideKey
+import com.metrolist.shared.constants.SongSourceTrackIdKey
 import com.metrolist.shared.constants.SpeedDialArtworkRefreshTimesKey
 import com.metrolist.shared.constants.SpeedDialSurprisePinnedKey
+import com.metrolist.shared.constants.SplashOverlayEnabledKey
 import com.metrolist.shared.constants.SponsorBlockEnabledKey
+import com.metrolist.shared.constants.SpotifyLibrespotEnabledKey
 import com.metrolist.shared.constants.SupportPromptDismissedKey
 import com.metrolist.shared.constants.SupportPromptLaunchThresholdKey
 import com.metrolist.shared.constants.SupportPromptLaunchesKey
@@ -276,7 +436,13 @@ import com.metrolist.shared.constants.TealEnabledKey
 import com.metrolist.shared.constants.TealHandleKey
 import com.metrolist.shared.constants.TealPdsUrlKey
 import com.metrolist.shared.constants.TealUseNowPlayingKey
+import com.metrolist.shared.constants.SwipeUpToOpenQueueKey
 import com.metrolist.shared.constants.TempoPitchPresetsJsonKey
+import com.metrolist.shared.constants.TidalAccessTokenKey
+import com.metrolist.shared.constants.TidalAudioQualityKey
+import com.metrolist.shared.constants.TidalCountryCodeKey
+import com.metrolist.shared.constants.TidalCustomInstancesKey
+import com.metrolist.shared.constants.TidalEnabledKey
 import com.metrolist.shared.constants.TokenLoginWarningDismissedKey
 import com.metrolist.shared.constants.UpdateInstallMethodKey
 import com.metrolist.shared.constants.UseLegacyShuffleKey
@@ -289,6 +455,11 @@ import com.metrolist.shared.constants.WidgetLayoutsJsonKey
 import com.metrolist.shared.constants.WrappedCardDismissedYearKey
 import com.metrolist.shared.constants.WrappedCardV141ResetKey
 import com.metrolist.shared.constants.YouTubeCanvasQualityKey
+import com.metrolist.shared.constants.YouTubeSourceEnabledKey
+import com.metrolist.shared.equalizer.ClarityPreset
+import com.metrolist.shared.equalizer.DEFAULT_DSP_DITHER_BITS
+import com.metrolist.shared.equalizer.DEFAULT_DSP_DITHER_SEED
+import com.metrolist.shared.equalizer.DEFAULT_DSP_LIMITER_CEILING_DB
 import com.metrolist.shared.model.CollectionSort
 import com.metrolist.shared.model.LyricsProvider
 import com.metrolist.shared.model.PlaylistPickerSort
@@ -296,6 +467,7 @@ import com.metrolist.shared.model.PlaylistSongSort
 import com.metrolist.shared.model.SortDirection
 import com.metrolist.shared.playback.SleepTimerDefaults
 import com.metrolist.shared.remoteapi.DEFAULT_REMOTE_API_PORT
+import com.metrolist.shared.playback.automix.AutomixPerformanceMode
 import com.metrolist.shared.update.ReleaseVersion
 import com.metrolist.shared.widget.WidgetKind
 import com.metrolist.shared.widget.WidgetLayout
@@ -330,14 +502,26 @@ class Settings(
     private val settingTypes = mutableMapOf<String, SettingType>()
     private val preferenceRefreshers = mutableMapOf<String, () -> Unit>()
     private val preferenceDefaults = mutableMapOf<String, Any?>()
+    private val reloadListenersLock = SynchronizedObject()
+    private val reloadListeners = mutableListOf<() -> Unit>()
 
     init {
         if ((settings as? DeferredSecretMigrationSettings)?.secretRecoveryPending != true) migrateInitialSettings()
     }
 
+    internal fun addReloadListener(listener: () -> Unit) {
+        synchronized(reloadListenersLock) { reloadListeners += listener }
+    }
+
+    private fun notifyReloadListeners() {
+        val snapshot = synchronized(reloadListenersLock) { reloadListeners.toList() }
+        snapshot.forEach { it() }
+    }
+
     private fun migrateInitialSettings() {
         migrateLegacySettings(settings)
         migrateAnimatedArtworkCacheSettings(settings)
+        settings.migrateOldNavigationSettings()
         if (!settings.getBoolean(WrappedCardV141ResetKey, false) &&
             ReleaseVersion.parse(BuildConfig.APP_VERSION)?.let { it >= ReleaseVersion(14, 1, 0, emptyList()) } == true
         ) {
@@ -387,6 +571,65 @@ class Settings(
     var autoBackupEnabled by preference(AutoBackupEnabledKey, false)
     var autoBackupFrequency by preference(AutoBackupFrequencyKey, AutoBackupFrequency.WEEKLY.name)
     var autoBackupLastSuccessEpochMillis by preference(AutoBackupLastSuccessEpochKey, 0L)
+
+    var scheduledBackupEnabled by preference(ScheduledBackupEnabledKey, false)
+    var scheduledBackupFrequency by preference(ScheduledBackupFrequencyKey, "WEEKLY")
+    var scheduledBackupCustomDateEpochDay by preference(ScheduledBackupCustomDateEpochDayKey, 0L)
+    var scheduledBackupDirectoryUri by preference(ScheduledBackupDirectoryUriKey, "")
+    var scheduledBackupDirectoryName by preference(ScheduledBackupDirectoryNameKey, "")
+    var scheduledBackupOverwriteExisting by preference(ScheduledBackupOverwriteExistingKey, false)
+
+    var googleDriveSyncEnabled by preference(GoogleDriveSyncEnabledKey, false)
+    var googleDriveSyncFrequency by preference(GoogleDriveSyncFrequencyKey, "WEEKLY")
+    var googleDriveSyncCustomDateEpochDay by preference(GoogleDriveSyncCustomDateEpochDayKey, 0L)
+    var googleDriveSyncRemoteFolderUri by preference(GoogleDriveSyncRemoteFolderUriKey, "")
+    var googleDriveSyncRemoteFolderName by preference(GoogleDriveSyncRemoteFolderNameKey, "")
+    var googleDriveSyncOverwriteExisting by preference(GoogleDriveSyncOverwriteExistingKey, false)
+    var googleDriveSyncLastSyncEpochMs by preference(GoogleDriveSyncLastSyncEpochMsKey, 0L)
+    var googleDriveSyncLastSyncFailed by preference(GoogleDriveSyncLastSyncFailedKey, false)
+
+    fun knownSettingType(key: String): SettingType? = settingTypes[key]
+
+    fun exportAccountBackupEntries(): List<PortableSetting> =
+        settingTypes.entries
+            .filter { (key, _) -> isAccountBackupKey(key) && settings.hasKey(key) }
+            .mapNotNull { (key, type) ->
+                val serialized =
+                    when (type) {
+                        SettingType.BOOLEAN -> settings.getBooleanOrNull(key)?.toString()
+                        SettingType.INT -> settings.getIntOrNull(key)?.toString()
+                        SettingType.LONG -> settings.getLongOrNull(key)?.toString()
+                        SettingType.FLOAT -> settings.getFloatOrNull(key)?.toString()
+                        SettingType.STRING -> settings.getStringOrNull(key)
+                    } ?: return@mapNotNull null
+                PortableSetting(key, type, serialized)
+            }
+
+    fun exportNonAccountBackupSettings(): PortableSettings =
+        exportBackupSettings().let { portable ->
+            portable.copy(entries = portable.entries.filterNot { isAccountBackupKey(it.key) })
+        }
+
+    fun mergePortableBackupEntries(entries: List<PortableSetting>) {
+        if (entries.isEmpty()) return
+        val valid =
+            entries.filter { entry ->
+                val expected = settingTypes[entry.key] ?: return@filter false
+                expected == entry.type &&
+                    when (expected) {
+                        SettingType.BOOLEAN -> entry.value.lowercase().toBooleanStrictOrNull() != null
+                        SettingType.INT -> entry.value.toIntOrNull() != null
+                        SettingType.LONG -> entry.value.toLongOrNull() != null
+                        SettingType.FLOAT -> entry.value.toFloatOrNull()?.isFinite() == true
+                        SettingType.STRING -> true
+                    }
+            }
+        if (valid.isEmpty()) return
+        settings.applyBatch(valid, emptySet())
+        (settings as? FlushableSettings)?.flush()
+        preferenceRefreshers.values.forEach { it() }
+        notifyReloadListeners()
+    }
 
     var artistNameAliasesJson by preference(ArtistNameAliasesJsonKey, "{}")
     var playbackClientStatsJson by preference(PlaybackClientStatsJsonKey, "{}")
@@ -448,6 +691,7 @@ class Settings(
     var matugenTheme by preference(MatugenThemeKey, false)
 
     var appFont by preference(FontOption.SYSTEM)
+    val hasSavedAppFont: Boolean get() = settings.hasKey("appFont")
     var androidCustomFontFile by preference(AndroidCustomFontFileKey, "")
     var androidCustomFontName by preference(AndroidCustomFontNameKey, "")
     var androidActiveFontId by preference(AndroidActiveFontIdKey, "")
@@ -548,8 +792,16 @@ class Settings(
     var equalizerActiveProfileId by preference(EqualizerActiveProfileIdKey, "")
     var equalizerEnabled by preference(EqualizerEnabledKey, false)
     var audioBoostDb by preference(AudioBoostDbKey, 0f)
+    var audioProcessingEnabled by preference(AudioProcessingEnabledKey, true)
+    var dspClarityPreset by preference(DspClarityPresetKey, ClarityPreset.OFF)
+    var dspDcBlocker by preference(DspDcBlockerKey, false)
+    var dspLimiter by preference(DspLimiterKey, false)
+    var dspLimiterCeilingDb by preference(DspLimiterCeilingDbKey, DEFAULT_DSP_LIMITER_CEILING_DB)
+    var dspDither by preference(DspDitherKey, false)
+    var dspDitherBits by preference(DspDitherBitsKey, DEFAULT_DSP_DITHER_BITS)
+    var dspDitherSeed by preference(DspDitherSeedKey, DEFAULT_DSP_DITHER_SEED)
     var playerType by preference(PlayerType.MODERN)
-    var miniPlayerType by preference(MiniPlayerType.EXPRESSIVE)
+    var miniPlayerType by preference(MiniPlayerType.NATUNE)
     var useRoundedRectPlayButton by preference(false)
     var playerActionsAtBottom by preference(PlayerActionsAtBottomKey, false)
     var monochromePlayerControls by preference(MonochromePlayerControlsKey, false)
@@ -660,6 +912,7 @@ class Settings(
 
     var audioQuality by preference("AUTO")
     var audioNormalization by preference(false)
+    val playbackNormalizationEnabled: Boolean get() = audioProcessingEnabled && audioNormalization
     var loudnessLevel by preference(LoudnessLevelKey, LoudnessLevel.BALANCED)
     var volume by preference(0.7f)
 
@@ -698,6 +951,18 @@ class Settings(
     var carLightsRearRole by preference(CarLightsRearRoleKey, CarLightRole.TERTIARY)
     var carLightsVivid by preference(CarLightsVividKey, true)
     var crossfadeEnabled by preference(false)
+    var automixEnabled by preference(AutomixEnabledKey, false)
+    var automixPerformanceMode by preference(AutomixPerformanceModeKey, AutomixPerformanceMode.BALANCED)
+    val playbackTransitionsEnabled: Boolean get() = crossfadeEnabled || automixEnabled
+    val playbackTransitionDurationMs: Long
+        get() {
+            val duration = (crossfadeDuration * 1_000f).toLong()
+            return if (automixEnabled) {
+                (duration.takeIf { it > 0L } ?: 6_000L).coerceAtLeast(500L)
+            } else {
+                duration
+            }
+        }
     var crossfadeDuration by preference(10f)
     var crossfadeGapless by preference(true)
     private var storedOfflineMode by preference(OfflineModeKey, OfflineMode.OFF)
@@ -1055,6 +1320,8 @@ class Settings(
     var listenTogetherServerUrl by preference(DEFAULT_LISTEN_TOGETHER_SERVER_URL)
     var listenTogetherCustomServers by preference("")
     var listenTogetherServerMetadata by preference(ListenTogetherServerMetadataKey, "{}")
+    internal var listenTogetherChatHistory by preference(ListenTogetherChatHistoryKey, "{}")
+    var listenTogetherChatNotifications by preference(ListenTogetherChatNotificationsKey, true)
     var listenTogetherAutoApproveJoinRequests by preference(false)
     var listenTogetherAutoApproveSongSuggestions by preference(false)
     var listenTogetherSyncHostVolume by preference(true)
@@ -1355,6 +1622,184 @@ class Settings(
     var savedWidth by preference(1080)
     var savedHeight by preference(720)
 
+    // Settings UI
+    var hideSettingsDescriptions by preference(HideSettingsDescriptionsKey, false)
+
+    // Playback sources
+    var audioSourceOrder by preference(AudioSourceOrderKey, "")
+    var songSourceOverride by preference(SongSourceOverrideKey, "")
+    var songSourceTrackId by preference(SongSourceTrackIdKey, "")
+    var youtubeSourceEnabled by preference(YouTubeSourceEnabledKey, true)
+    var tidalEnabled by preference(TidalEnabledKey, true)
+    var qobuzEnabled by preference(QobuzEnabledKey, false)
+    var deezerEnabled by preference(DeezerEnabledKey, false)
+    var appleMusicSourceEnabled by preference(AppleMusicSourceEnabledKey, false)
+    var qqMusicEnabled by preference(QqMusicEnabledKey, false)
+    var enableSaavnStreaming by preference(EnableSaavnStreamingKey, false)
+    var saavnAudioQuality by preference(SaavnAudioQualityKey, "QUALITY_320")
+    var spotifyLibrespotEnabled by preference(SpotifyLibrespotEnabledKey, false)
+    var qobuzBackupEnabled by preference(QobuzBackupEnabledKey, false)
+    var amazonEnabled by preference(AmazonEnabledKey, false)
+    var monochromeEnabled by preference(MonochromeEnabledKey, false)
+    var monochromeRelayUrls by preference(MonochromeRelayUrlsKey, "")
+    var archivePoolEnabled by preference(ArchivePoolEnabledKey, true)
+    var modulesEnabled by preference(ModulesEnabledKey, false)
+    var monochromeLastScrapeMs by preference(MonochromeLastScrapeMsKey, 0L)
+    var monochromeApiBases by preference(MonochromeApiBasesKey, "")
+    var archivePoolLastAttemptMs by preference(ArchivePoolLastAttemptMsKey, 0L)
+    var archivePoolAttemptConfiguration by preference(ArchivePoolAttemptConfigurationKey, "")
+    var archivePoolLastSuccessMs by preference(ArchivePoolLastSuccessMsKey, 0L)
+    var archivePoolCacheJson by preference(ArchivePoolCacheJsonKey, "")
+    var archivePoolCustomBaseUrl by preference(ArchivePoolCustomBaseUrlKey, "")
+    var archivePoolCustomReadKey by preference(ArchivePoolCustomReadKeyKey, "")
+    var tidalAudioQuality by preference(TidalAudioQualityKey, "LOSSLESS")
+    var tidalCustomInstances by preference(TidalCustomInstancesKey, "")
+    var tidalAccessToken by preference(TidalAccessTokenKey, "")
+    var tidalCountryCode by preference(TidalCountryCodeKey, "")
+    var qobuzAudioQuality by preference(QobuzAudioQualityKey, "LOSSLESS")
+    var qobuzCustomInstances by preference(QobuzCustomInstancesKey, "")
+    var qobuzTokens by preference(QobuzTokensKey, "")
+    var qobuzBackupBaseUrl by preference(QobuzBackupBaseUrlKey, "https://mls.kouzu.in")
+    var deezerAudioQuality by preference(DeezerAudioQualityKey, "FLAC")
+    var deezerCustomInstances by preference(DeezerCustomInstancesKey, "")
+    var deezerArl by preference(DeezerArlKey, "")
+    var appleMusicAudioQuality by preference(AppleMusicAudioQualityKey, "LOSSLESS")
+    var appleMusicDevToken by preference(AppleMusicDevTokenKey, "")
+    var appleMusicMediaUserToken by preference(AppleMusicMediaUserTokenKey, "")
+    var amazonAudioQuality by preference(AmazonAudioQualityKey, "HD")
+    var amazonCustomInstances by preference(AmazonCustomInstancesKey, "")
+    var qqMusicLoginType by preference(QqMusicLoginTypeKey, 1)
+    var amazonOperatorToken by preference(AmazonOperatorTokenKey, "")
+    var qqMusicAudioQuality by preference(QqMusicAudioQualityKey, "LOSSLESS")
+    var qqMusicUin by preference(QqMusicUinKey, "")
+    var qqMusicKey by preference(QqMusicKeyKey, "")
+
+    // Natune Presentation, Interface & Theme
+    var disableAnimations by preference(DisableAnimationsKey, false)
+    var splashOverlayEnabled by preference(SplashOverlayEnabledKey, true)
+    var forceHighRefreshRate by preference(ForceHighRefreshRateKey, true)
+    var showCodecOnPlayer by preference(ShowCodecOnPlayerKey, true)
+    var devtoolsShowDiscordDebug by preference(DevtoolsShowDiscordDebugKey, false)
+    var devtoolsShowNerdStats by preference(DevtoolsShowNerdStatsKey, false)
+    var swipeUpToOpenQueue by preference(SwipeUpToOpenQueueKey, true)
+    var natunePlayerDesignStyle by preference(NatunePlayerDesignStyleKey, NatunePlayerDesignStyle.Default)
+    var natunePlayerMenuStyle by preference(NatunePlayerMenuStyleKey, NatunePlayerMenuStyle.Default)
+    var natuneAppleMusicExperience by preference(NatuneAppleMusicExperienceKey, false)
+    var natuneAppleMusicMenus by preference(NatuneAppleMusicMenusKey, false)
+    var natuneAppleMusicMenusChosen by preference(NatuneAppleMusicMenusChosenKey, false)
+    var natuneAppleMusicSearchBar by preference(NatuneAppleMusicSearchBarKey, false)
+    var natuneAppleMusicPalette by preference(NatuneAppleMusicPaletteKey, false)
+    var natuneStyleBeforeAppleMusic by preference(NatuneStyleBeforeAppleMusicKey, NatunePlayerDesignStyle.Default.name)
+    var natuneNavStyleBeforeAppleMusic by preference(NatuneNavStyleBeforeAppleMusicKey, NatuneNavigationBarStyle.DEFAULT.name)
+    var natuneNavigationBarStyle by preference(NatuneNavigationBarStyleKey, NatuneNavigationBarStyle.DEFAULT)
+
+    // Blank until one is picked; see navigationBarCompactBehavior().
+    var natuneNavigationBarCompactBehavior by preference(NatuneNavigationBarCompactBehaviorKey, "")
+    var natuneCompactBottomPills by preference(NatuneCompactBottomPillsKey, false)
+    var natuneCompactControlsStockColor by preference(NatuneCompactControlsStockColorKey, false)
+    var natuneHideNavigationBarLabels by preference(NatuneHideNavigationBarLabelsKey, false)
+    var natuneNavigationBarHideOnScroll by preference(NatuneNavigationBarHideOnScrollKey, false)
+    var natuneNavigationBarFrostedBlur by preference(NatuneNavigationBarFrostedBlurKey, false)
+    var natuneNavigationBarTintFrostedBlur by preference(NatuneNavigationBarTintFrostedBlurKey, false)
+    var natuneLiquidGlassNavBarEnabled by preference(NatuneLiquidGlassNavBarEnabledKey, false)
+    var natuneNavigationBarGlassGlow by preference(NatuneNavigationBarGlassGlowKey, true)
+    var natuneNavigationBarGlassGlowIntensity by preference(
+        NatuneNavigationBarGlassGlowIntensityKey,
+        NatuneNavigationBarDefaults.GLOW_INTENSITY,
+    )
+    var natuneNavigationBarWidth by preference(NatuneNavigationBarWidthKey, NatuneNavigationBarDefaults.WIDTH)
+    var natuneNavigationBarHeight by preference(NatuneNavigationBarHeightKey, NatuneNavigationBarDefaults.HEIGHT)
+    var natuneNavigationBarOpacity by preference(NatuneNavigationBarOpacityKey, NatuneNavigationBarDefaults.OPACITY)
+    var natuneNavigationBarTransparency by preference(
+        NatuneNavigationBarTransparencyKey,
+        NatuneNavigationBarDefaults.TRANSPARENCY,
+    )
+    var natuneNavigationBarLabelSpacing by preference(
+        NatuneNavigationBarLabelSpacingKey,
+        NatuneNavigationBarDefaults.LABEL_SPACING,
+    )
+    var natuneNavigationBarCornerRadius by preference(
+        NatuneNavigationBarCornerRadiusKey,
+        NatuneNavigationBarDefaults.CORNER_RADIUS,
+    )
+    var natuneSearchBarPosition by preference(NatuneSearchBarPositionKey, NatuneSearchBarPosition.TOP)
+    var natuneLibraryStyle by preference(NatuneLibraryStyleKey, NatuneLibraryStyle.DEFAULT)
+    var natuneAppFont by preference(NatuneAppFontKey, NatuneAppFontPreference.PLATFORM)
+    var natuneCustomFontData by preference(NatuneCustomFontDataKey, "")
+    var natuneHomeScreenStyle by preference(NatuneHomeScreenStyleKey, NatuneHomeScreenStyle.NATUNE)
+    var natuneQuickPicksDisplayMode by preference(NatuneQuickPicksDisplayModeKey, NatuneQuickPicksDisplayMode.CARD)
+
+    // Keep the Android Natune names and wire values so existing installs and backups retain the selection.
+    var homeSource by preference(HomeSourceKey, HomeSource.YOUTUBE.name)
+    var activeHomeSources by preference(ActiveHomeSourcesKey, "")
+    var natunePaletteStyle by preference(NatunePaletteStyleKey, NatunePaletteStyle.TONAL_SPOT)
+    var natuneYumaThemeEnabled by preference(NatuneYumaThemeEnabledKey, false)
+    var natuneDarkThemeBrightness by preference(NatuneDarkThemeBrightnessKey, 0f)
+
+    // Natune Liquid Glass Tuning
+    var natuneLiquidGlassEnabled by preference(NatuneLiquidGlassEnabledKey, true)
+    var natuneLiquidGlassIntensity by preference(NatuneLiquidGlassIntensityKey, LiquidGlassTuningDefaults.intensity.name)
+    var natuneLiquidGlassRefractionHeight by preference(NatuneLiquidGlassRefractionHeightKey, LiquidGlassTuningDefaults.REFRACTION_HEIGHT)
+    var natuneLiquidGlassRefractionAmount by preference(NatuneLiquidGlassRefractionAmountKey, LiquidGlassTuningDefaults.REFRACTION_AMOUNT)
+    var natuneLiquidGlassBlurRadius by preference(NatuneLiquidGlassBlurRadiusKey, LiquidGlassTuningDefaults.BLUR_RADIUS)
+    var natuneLiquidGlassTintOpacity by preference(NatuneLiquidGlassTintOpacityKey, LiquidGlassTuningDefaults.TINT_OPACITY)
+    var natuneLiquidGlassShadowDepth by preference(NatuneLiquidGlassShadowDepthKey, LiquidGlassTuningDefaults.SHADOW_DEPTH)
+    var natuneLiquidGlassDepth3D by preference(NatuneLiquidGlassDepth3DKey, LiquidGlassTuningDefaults.DEPTH_3D)
+    var natuneLiquidGlassChromaticAberration by preference(
+        NatuneLiquidGlassChromaticAberrationKey,
+        LiquidGlassTuningDefaults.CHROMATIC_ABERRATION,
+    )
+    var natuneLiquidGlassBackdropVibrancy by preference(
+        NatuneLiquidGlassBackdropVibrancyKey,
+        LiquidGlassTuningDefaults.BACKDROP_VIBRANCY,
+    )
+    var natuneLiquidGlassAdaptiveLuminance by preference(
+        NatuneLiquidGlassAdaptiveLuminanceKey,
+        LiquidGlassTuningDefaults.ADAPTIVE_LUMINANCE,
+    )
+
+    // Natune Player & Mini Player Visuals
+    var natunePlayerBackgroundStyle by preference(NatunePlayerBackgroundStyleKey, NatunePlayerBackgroundStyle.ANIMATED_GRADIENT)
+    var natunePlayerSliderStyle by preference(NatunePlayerSliderStyleKey, NatuneSliderStyle.DEFAULT)
+    var natunePlayerArtworkCornerRadius by preference(NatunePlayerArtworkCornerRadiusKey, 20f)
+    var natunePlayerShowAudioQualityBadge by preference(NatunePlayerShowAudioQualityBadgeKey, true)
+    var natunePlayerShowNextUpHint by preference(NatunePlayerShowNextUpHintKey, true)
+    var natunePlayerShowLyricsButton by preference(NatunePlayerShowLyricsButtonKey, true)
+    var natunePlayerAodEnabled by preference(NatunePlayerAodEnabledKey, false)
+    var natunePlayerAodBrightness by preference(NatunePlayerAodBrightnessKey, 0.35f)
+    var natunePlayerVinylSpin by preference(NatunePlayerVinylSpinKey, true)
+    var natuneFlamingoBackgroundEffect by preference(NatuneFlamingoBackgroundEffectKey, false)
+
+    /** Characters that split a combined artist credit ("A & B") into separate artists. */
+    var artistSeparators by preference(NatuneArtistSeparatorsKey, ",;/&")
+
+    var natuneAppleMusicAnimatedArtwork by preference(NatuneAppleMusicAnimatedArtworkKey, true)
+    var natuneAppleMusicBackdropWander by preference(NatuneAppleMusicBackdropWanderKey, true)
+    var natuneAppleMusicPauseScale by preference(NatuneAppleMusicPauseScaleKey, true)
+    var natuneAppleMusicTitleMarquee by preference(NatuneAppleMusicTitleMarqueeKey, true)
+    var natuneAppleMusicSeekGrow by preference(NatuneAppleMusicSeekGrowKey, true)
+    var natuneTikTokMainLyrics by preference(NatuneTikTokMainLyricsKey, false)
+    var followSystemAnimations by preference(FollowSystemAnimationsKey, false)
+    var natuneMiniPlayerBackgroundStyle by preference(
+        NatuneMiniPlayerBackgroundStyleKey,
+        NatuneMiniPlayerBackgroundStyle.LIQUID_GLASS,
+    )
+    var natuneMiniPlayerShowSwipeHint by preference(NatuneMiniPlayerShowSwipeHintKey, true)
+
+    // Natune Lyrics Visuals & AI/Romanization Controls
+    var natuneLyricsEngine by preference(NatuneLyricsEngineKey, NatuneLyricsEngine.METROLIST)
+    var natuneLyricsStyle by preference(NatuneLyricsStyleKey, NatuneLyricsStyle.DEFAULT)
+    var natuneLyricsBackgroundStyle by preference(NatuneLyricsBackgroundStyleKey, NatuneLyricsBackgroundStyle.DEFAULT)
+    var natuneLyricsWordByWordEnabled by preference(NatuneLyricsWordByWordEnabledKey, true)
+    var natuneLyricsBlurInactive by preference(NatuneLyricsBlurInactiveKey, true)
+    var natuneLyricsGlowActive by preference(NatuneLyricsGlowActiveKey, true)
+    var natuneLyricsFontSize by preference(NatuneLyricsFontSizeKey, 24f)
+    var natuneLyricsLineSpacing by preference(NatuneLyricsLineSpacingKey, 1.35f)
+    var natuneLyricsCenterAligned by preference(NatuneLyricsCenterAlignedKey, false)
+    var natuneLyricsShowRomanization by preference(NatuneLyricsShowRomanizationKey, true)
+    var natuneLyricsShowTranslation by preference(NatuneLyricsShowTranslationKey, true)
+    var natuneLyricsShareCardDark by preference(NatuneLyricsShareCardDarkKey, true)
+
     // Read these non-reactive payloads on demand to avoid retaining a second copy in Compose state.
     private fun blobPreference(key: String): ReadWriteProperty<Settings, String> {
         settingTypes[key] = SettingType.STRING
@@ -1518,13 +1963,19 @@ class Settings(
         validatePortableSettings(backup)
         val normalized =
             backup.copy(entries = backup.entries.map { it.copy(value = normalizeLegacyStringSetting(it.key, it.value)) })
-        val supportedKeys =
-            normalized.entries
-                .asSequence()
-                .filter(::isSupported)
-                .mapTo(mutableSetOf(), PortableSetting::key)
+        val supportedKeys = normalized.entries.filter(::isSupported).mapTo(mutableSetOf(), PortableSetting::key)
         val replacedKeys = miniPlayerButtonKeysReplacedBy(supportedKeys)
-        importSettings(normalized, backupExcludedKeys, backupCredentialKeys + ArtistNameAliasesJsonKey + replacedKeys)
+        if (backup.includesAccountData) {
+            importSettings(normalized, backupExcludedKeys, backupCredentialKeys + ArtistNameAliasesJsonKey + replacedKeys)
+        } else {
+            // A Natune settings-only export leaves the signed-in account and any uncopied settings alone.
+            importSettings(normalized, nonPortableKeys, replacedKeys)
+        }
+    }
+
+    /** Returns [keys] to their defaults. */
+    fun resetToDefaults(keys: Set<String>) {
+        importSettings(PortableSettings(entries = emptyList()), emptySet(), keys)
     }
 
     fun restoreBackupSettingsSnapshot(snapshot: PortableSettings) {
@@ -1541,6 +1992,10 @@ class Settings(
     ) {
         val supported = backup.entries.filter(::isSupported).associateBy { it.key }
         val entries = supported.filterKeys { it !in excludedKeys && it !in convertedPortableSettingTypes }.toMutableMap()
+        val oldLyricsMode = supported[LegacyNatuneLyricsModeKey]
+        legacyNatuneLyricsChoices(oldLyricsMode?.value).forEach { (key, value) ->
+            if (key !in entries) entries[key] = PortableSetting(key, SettingType.INT, value.toString())
+        }
         if ("keepScreenOnMode" !in entries) {
             supported["keepScreenOn"]?.let { legacy ->
                 val mode = if (legacy.value.toBooleanStrict()) KeepScreenOnMode.PLAYER_AND_LYRICS else KeepScreenOnMode.NEVER
@@ -1569,11 +2024,13 @@ class Settings(
         settings.applyBatch(entries.values.toList(), removedKeys)
         flush()
         preferenceRefreshers.values.forEach { it() }
+        notifyReloadListeners()
     }
 
     internal fun applyStringBatch(values: Map<String, String>) {
         settings.applyBatch(values.map { (key, value) -> PortableSetting(key, SettingType.STRING, value) }, emptySet())
         values.keys.forEach { preferenceRefreshers[it]?.invoke() }
+        notifyReloadListeners()
     }
 
     var credentialsPending by mutableStateOf((settings as? DeferredSecretMigrationSettings)?.secretRecoveryPending == true)
@@ -1582,6 +2039,7 @@ class Settings(
     internal fun refreshStoredValues() {
         preferenceRefreshers.values.forEach { it() }
         credentialsPending = (settings as? DeferredSecretMigrationSettings)?.secretRecoveryPending == true
+        notifyReloadListeners()
     }
 
     internal fun checkSecretsSaved() {
@@ -1615,6 +2073,7 @@ class Settings(
                 values
                     .toMutableMap()
                     .also { legacy ->
+                        legacy.putAll(mappedNatunePreferences(legacy::get))
                         if ("keepScreenOnMode" !in legacy) {
                             legacy.remove("keepScreenOn")?.let(::legacyBoolean)?.let { enabled ->
                                 val mode = if (enabled) KeepScreenOnMode.PLAYER_AND_LYRICS else KeepScreenOnMode.NEVER
@@ -1785,6 +2244,8 @@ class Settings(
                     SendspinCredentialsKey,
                     RemoteApiClientsKey,
                     "spotifySession",
+                    ArchivePoolAttemptConfigurationKey,
+                    ArchivePoolCacheJsonKey,
                     LyricsOpenRouterOAuthSessionKey,
                     DiscordPendingAuthSessionKey,
                 )
@@ -1826,6 +2287,7 @@ class Settings(
                     "deviceConnectDeviceId",
                     "deviceConnectLastUsedDeviceId",
                     "listenTogetherAutoJoinPairedRoom",
+                    ListenTogetherChatHistoryKey,
                     "cachedAvailableUpdateJson",
                     "cachedUpdateReleasesJson",
                     "pendingUpdateReleaseJson",
@@ -1841,12 +2303,27 @@ class Settings(
                     AudioOutputDeviceKey,
                     AudioOutputDeviceNameKey,
                     "playbackClientHealthJson",
+                    ArchivePoolLastAttemptMsKey,
+                    ArchivePoolLastSuccessMsKey,
+                    MonochromeApiBasesKey,
+                    MonochromeLastScrapeMsKey,
                     "appleMusicArtistCacheJson",
                     LastFmArtistCacheJsonKey,
                     LastFmPhotoCacheJsonKey,
                     AutoBackupEnabledKey,
                     AutoBackupFrequencyKey,
                     AutoBackupLastSuccessEpochKey,
+                    ScheduledBackupEnabledKey,
+                    ScheduledBackupDirectoryUriKey,
+                    ScheduledBackupDirectoryNameKey,
+                    GoogleDriveSyncEnabledKey,
+                    GoogleDriveSyncFrequencyKey,
+                    GoogleDriveSyncCustomDateEpochDayKey,
+                    GoogleDriveSyncRemoteFolderUriKey,
+                    GoogleDriveSyncRemoteFolderNameKey,
+                    GoogleDriveSyncOverwriteExistingKey,
+                    GoogleDriveSyncLastSyncEpochMsKey,
+                    GoogleDriveSyncLastSyncFailedKey,
                 )
         private val backupExcludedKeys = nonPortableKeys - backupCredentialKeys
         private const val PORTABLE_SETTINGS_VERSION = 1
@@ -1872,6 +2349,7 @@ class Settings(
 data class PortableSettings(
     val formatVersion: Int = 1,
     val entries: List<PortableSetting>,
+    val includesAccountData: Boolean = true,
 )
 
 @Serializable
@@ -1891,6 +2369,25 @@ private val convertedPortableSettingTypes =
         AnimatedCoverCacheSizeKey to SettingType.INT,
         "keepScreenOn" to SettingType.BOOLEAN,
         PromptContinuePlaybackKey to SettingType.BOOLEAN,
+        LegacyNatuneLyricsModeKey to SettingType.INT,
+        NatuneLyricsV2BounceFactorKey to SettingType.FLOAT,
+        NatuneLyricsV2FillTransitionWidthKey to SettingType.FLOAT,
+        NatuneLyricsV2GlowFactorKey to SettingType.FLOAT,
+        NatuneLyricsV2LrcBounceKey to SettingType.BOOLEAN,
+        NatuneLyricsV2SoftWordRevealKey to SettingType.BOOLEAN,
+        "useLoginForBrowse" to SettingType.BOOLEAN,
+        "enableAppleMusicArtwork" to SettingType.BOOLEAN,
+        "appleMusicArtworkCacheJson" to SettingType.STRING,
+        "showArtistPhotos" to SettingType.BOOLEAN,
+        "lastFmPhotoAutoCycle" to SettingType.BOOLEAN,
+        "lastFmPhotoCycleInterval" to SettingType.FLOAT,
+        "artistLastFmPhotosJson" to SettingType.STRING,
+        "showArtistSubscriberCount" to SettingType.BOOLEAN,
+        "showMonthlyListeners" to SettingType.BOOLEAN,
+        "lastFmShowOnHome" to SettingType.BOOLEAN,
+        "lastFmArtistAvatarsJson" to SettingType.STRING,
+        "enableMusicVideos" to SettingType.BOOLEAN,
+        "autoPlayMusicVideos" to SettingType.BOOLEAN,
         "pureBlack" to SettingType.BOOLEAN,
     )
 
@@ -1910,6 +2407,8 @@ private fun legacyValue(
 ): String? =
     when (type) {
         SettingType.BOOLEAN -> legacyBoolean(value)?.toString()
+        SettingType.INT if key.startsWith("natune") && value is Int -> value.toString()
+        SettingType.FLOAT if key.startsWith("natune") && value is Float -> value.takeIf(Float::isFinite)?.toString()
         else -> convertLegacyValue(key, value)?.toString()
     }
 

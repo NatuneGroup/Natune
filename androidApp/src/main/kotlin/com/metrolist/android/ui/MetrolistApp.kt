@@ -127,7 +127,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -182,6 +181,7 @@ import com.metrolist.android.playback.SongDownloadManager
 import com.metrolist.android.playback.isRunnable
 import com.metrolist.android.playback.resolveIncomingPlaybackSong
 import com.metrolist.android.playback.voiceSearchRequest
+import com.metrolist.android.spotifyimport.androidSpotifyHomeLogin
 import com.metrolist.android.ui.component.FloatingTopAppBar
 import com.metrolist.android.ui.component.LocalSwipeFeedback
 import com.metrolist.android.ui.component.TabTopBarHeight
@@ -249,6 +249,7 @@ import com.metrolist.innertubex.utils.YouTubeUrlParser
 import com.metrolist.shared.auth.AuthManager
 import com.metrolist.shared.auth.YouTubeSessionState
 import com.metrolist.shared.constants.ModernMiniPlayerBottomSpacing
+import com.metrolist.shared.constants.ModernMiniPlayerHorizontalPadding
 import com.metrolist.shared.constants.WideNavigationRailCollapsedWidth
 import com.metrolist.shared.constants.classicMiniPlayerHeight
 import com.metrolist.shared.constants.modernMiniPlayerHeight
@@ -291,7 +292,6 @@ import com.metrolist.shared.generated.resources.youtube_music
 import com.metrolist.shared.generated.resources.youtube_session_expired_message
 import com.metrolist.shared.generated.resources.youtube_session_expired_title
 import com.metrolist.shared.listentogether.parseListenTogetherInvitation
-import com.metrolist.shared.model.ArtistTiny
 import com.metrolist.shared.model.BuiltinPlaylist
 import com.metrolist.shared.model.SearchFilter
 import com.metrolist.shared.model.SongItem
@@ -345,6 +345,13 @@ import com.metrolist.shared.ui.menu.contextMenuAnchor
 import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
 import com.metrolist.shared.ui.menu.settingsPage
 import com.metrolist.shared.ui.mobile.rememberSongsPlaylistAdder
+import com.metrolist.shared.ui.natune.home.HomeSourceToggleButton
+import com.metrolist.shared.ui.natune.home.SpotifyHomeState
+import com.metrolist.shared.ui.natune.home.rememberSpotifyHomeState
+import com.metrolist.shared.ui.natune.kit.NatuneSection
+import com.metrolist.shared.ui.natune.navigation.LocalCompactBottomBar
+import com.metrolist.shared.ui.natune.navigation.compactMiniPlayerInset
+import com.metrolist.shared.ui.natune.navigation.rememberNatuneBottomBarState
 import com.metrolist.shared.ui.navigation.AdaptiveFormFactor
 import com.metrolist.shared.ui.navigation.AdaptiveHeightBreakpoint
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
@@ -379,6 +386,7 @@ import com.metrolist.shared.ui.theme.resolveThemeSeedColor
 import com.metrolist.shared.ui.theme.spatialMotion
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.LocalContentBackdrop
+import com.metrolist.shared.ui.utils.HighRefreshWhile
 import com.metrolist.shared.ui.utils.LocalMouseScrollFactors
 import com.metrolist.shared.ui.utils.contentBackdropSource
 import com.metrolist.shared.ui.utils.derivedInset
@@ -521,6 +529,7 @@ fun MetrolistApp(
         val startupPresentation = LocalStartupPresentation.current
         SideEffect { startupPresentation?.homeRequired = currentRoute == Screen.Home }
         val navigator = remember(navigationState) { Navigator(navigationState) }
+        val spotifyHomeState = rememberUpdatedState(rememberSpotifyHomeState())
         val homeScrollToTopEvents =
             remember {
                 MutableSharedFlow<Long>(
@@ -699,7 +708,7 @@ fun MetrolistApp(
         PopupContent(updatePrompt) { release ->
             AlertDialog(
                 onDismissRequest = { updatePrompt = null },
-                title = { Text(stringResource(Res.string.updates_available_title, release.version)) },
+                title = { Text(stringResource(Res.string.updates_available_title, release.displayVersion)) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(stringResource(Res.string.updates_available_message))
@@ -865,8 +874,17 @@ fun MetrolistApp(
         val navigationSuiteType = adaptiveLayout.navigationSuiteType
         val useNavigationRail = !navigationSuiteType.isNavigationBar
         // Hiding navigation must not move the retained lookahead tree between scaffolds.
+        val currentScreen = currentRoute as? Screen
+        val natuneBottomBar =
+            rememberNatuneBottomBarState(
+                enabled = !useDesktopUi && !usesDirectionalNavigation && navigationSuiteType.isNavigationBar,
+                tabsVisible = shouldShowNavigationBar,
+                compactAllowed = currentScreen?.allowsCompactBar == true,
+                hasEndButton = currentScreen?.compactEnd != null,
+                pageKey = currentRoute,
+            )
         val useFloatingNavBar =
-            Settings.shared.floatingNavBar && !useDesktopUi && !usesDirectionalNavigation &&
+            natuneBottomBar == null && Settings.shared.floatingNavBar && !useDesktopUi && !usesDirectionalNavigation &&
                 navigationSuiteType.isNavigationBar
         val density = LocalDensity.current
         // Only compact-height layouts hide the mini player for the IME; avoid observing IME frames on standard phones.
@@ -940,7 +958,8 @@ fun MetrolistApp(
             )
         val hasBottomNavigation = navigationSuiteType.isNavigationBar
         val isExpressiveMiniPlayer = Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE && !useDesktopMiniPlayer
-        val isModernMiniPlayer = Settings.shared.miniPlayerType == MiniPlayerType.MODERN && !useDesktopMiniPlayer
+        val isModernMiniPlayer =
+            Settings.shared.miniPlayerType.let { it == MiniPlayerType.MODERN || it == MiniPlayerType.NATUNE } && !useDesktopMiniPlayer
         val miniPlayerBottomSpacing =
             when {
                 isExpressiveMiniPlayer -> ModernMiniPlayerBottomSpacing
@@ -954,7 +973,7 @@ fun MetrolistApp(
                 useFloatingNavBar -> floatingNavBarHeight
                 else -> navigationBarContentInset
             }
-        val navigationConsumesSpace = hasBottomNavigation && !useFloatingNavBar
+        val navigationConsumesSpace = hasBottomNavigation && !useFloatingNavBar && natuneBottomBar == null
         val miniPlayerHeight =
             if (useDesktopMiniPlayer) {
                 DesktopMiniPlayerHeight
@@ -973,11 +992,14 @@ fun MetrolistApp(
                 playerHeight = if (shouldRenderMiniPlayer) miniPlayerHeight else 0.dp,
                 playerBottomSpacing = if (shouldRenderMiniPlayer) miniPlayerBottomSpacing else 0.dp,
             )
+        val miniPlayerBottomOffset =
+            natuneBottomBar?.let { it.playerInset(miniPlayerHeight, miniPlayerBottomSpacing) + miniPlayerBottomSpacing }
+                ?: miniPlayerInsets.bottomOffset
         val miniPlayerCollapsedBound =
             if (!shouldRenderMiniPlayer) {
                 0.dp
             } else {
-                miniPlayerHeight + miniPlayerInsets.bottomOffset
+                miniPlayerHeight + miniPlayerBottomOffset
             }
 
         val hiddenMiniPlayerContentInset =
@@ -990,26 +1012,37 @@ fun MetrolistApp(
         val visibleMiniPlayerContentInset =
             (if (shouldRenderMiniPlayer) miniPlayerHeight + miniPlayerBottomSpacing else 0.dp) + floatingContentInset
         val miniPlayerTargetContentInset =
-            maxOf(
-                if (hasBottomNavigation && shouldShowNavigationBar) {
-                    visibleMiniPlayerContentInset
-                } else {
-                    hiddenMiniPlayerContentInset
-                },
-                miniPlayerInsets.contentBottomInset,
-            )
+            if (natuneBottomBar != null) {
+                natuneBottomBar.pageInset(miniPlayerHeight, miniPlayerBottomSpacing, shouldRenderMiniPlayer)
+            } else {
+                maxOf(
+                    if (hasBottomNavigation && shouldShowNavigationBar) {
+                        visibleMiniPlayerContentInset
+                    } else {
+                        hiddenMiniPlayerContentInset
+                    },
+                    miniPlayerInsets.contentBottomInset,
+                )
+            }
         val miniPlayerContentInset = {
-            val animatedInset =
-                if (hasBottomNavigation) {
-                    hiddenMiniPlayerContentInset +
-                        (visibleMiniPlayerContentInset - hiddenMiniPlayerContentInset) * navigationVisibilityProgress.value
-                } else {
-                    hiddenMiniPlayerContentInset
-                }
-            maxOf(animatedInset, miniPlayerInsets.contentBottomInset)
+            if (natuneBottomBar != null) {
+                natuneBottomBar.pageInset(miniPlayerHeight, miniPlayerBottomSpacing, shouldRenderMiniPlayer)
+            } else {
+                val animatedInset =
+                    if (hasBottomNavigation) {
+                        hiddenMiniPlayerContentInset +
+                            (visibleMiniPlayerContentInset - hiddenMiniPlayerContentInset) * navigationVisibilityProgress.value
+                    } else {
+                        hiddenMiniPlayerContentInset
+                    }
+                maxOf(animatedInset, miniPlayerInsets.contentBottomInset)
+            }
         }
         val floatingActionsMinInset =
-            maxOf(navigationBottomInset, hiddenMiniPlayerBottomOffset) -
+            maxOf(
+                natuneBottomBar?.pageInset(miniPlayerHeight, miniPlayerBottomSpacing, hasPlayer = false) ?: navigationBottomInset,
+                hiddenMiniPlayerBottomOffset,
+            ) -
                 if (navigationConsumesSpace) navigationBottomInset else 0.dp
         val miniPlayerRailPadding = {
             if (
@@ -1042,6 +1075,7 @@ fun MetrolistApp(
         val isGuestPlaybackLocked by AndroidListenTogetherManager.isGuestPlaybackLockedFlow.collectAsState()
         NavigationContentProvider(
             miniPlayerTargetContentInset,
+            LocalCompactBottomBar provides natuneBottomBar,
             LocalTvAppHasFocus provides tvAppHasFocusProvider,
             LocalTvFocusDrops provides tvFocusDropsProvider,
             LocalTvNavigationFocusFallback provides tvNavigationFocusFallback,
@@ -1218,6 +1252,11 @@ fun MetrolistApp(
                         derivedStateOf {
                             playerBottomSheetState.isExpanded || playerBottomSheetState.progress > 0f
                         }
+                    }
+                    // Hold top refresh rate during player sheet drags/settles and while expanded visual playback runs
+                    HighRefreshWhile {
+                        (playerBottomSheetState.progress > 0f && !playerBottomSheetState.isSettledExpanded) ||
+                            (isPlayerExpandedOrExpanding && isPlaying)
                     }
 
                     val contentObscured by remember(playerBottomSheetState) {
@@ -1486,7 +1525,7 @@ fun MetrolistApp(
                             }
                         CompositionLocalProvider(
                             LocalContentObscured provides contentObscured,
-                            LocalFloatingNavBar provides useFloatingNavBar,
+                            LocalFloatingNavBar provides (useFloatingNavBar || natuneBottomBar != null),
                             LocalPlayerExpanded provides isPlayerExpanded,
                             LocalPlayerExpandedOrExpanding provides isPlayerExpandedOrExpanding,
                             LocalSwipeFeedback provides onSwipeFeedback,
@@ -1501,6 +1540,11 @@ fun MetrolistApp(
                                 containerColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface,
                                 onSearchLongClick = { navigator.openRecognition() },
                                 floatingNavigation = useFloatingNavBar,
+                                bottomBar = natuneBottomBar,
+                                compactStart = currentScreen?.compactStart,
+                                compactEnd = currentScreen?.compactEnd,
+                                compactPlayerHeight = miniPlayerHeight,
+                                compactPlayerSpacing = miniPlayerBottomSpacing,
                                 onFloatingNavigationOccupiedHeightChanged = {
                                     floatingNavBarHeight = it
                                 },
@@ -1548,7 +1592,7 @@ fun MetrolistApp(
                                     Modifier
                                         .fillMaxSize()
                                         .onSizeChanged { size ->
-                                            if (hasBottomNavigation && !useFloatingNavBar) {
+                                            if (navigationConsumesSpace) {
                                                 navigationBarContentInset =
                                                     calculateNavigationContentInset(maxHeight, with(density) { size.height.toDp() })
                                             }
@@ -1651,6 +1695,9 @@ fun MetrolistApp(
                                                         emptyList()
                                                     }
                                                 val topBarActions: @Composable RowScope.() -> Unit = {
+                                                    if (navigationState.currentRoute == Screen.Home) {
+                                                        HomeSourceToggleButton(androidSpotifyHomeLogin)
+                                                    }
                                                     if (displayedTopBarRoute in setOf(Screen.Home, Screen.Library) &&
                                                         Screen.History !in railScreens
                                                     ) {
@@ -1831,6 +1878,7 @@ fun MetrolistApp(
                                                                 homeScrollToTopEvents,
                                                                 libraryScrollToTopEvents,
                                                                 libraryViewModel,
+                                                                spotifyHomeState = { spotifyHomeState.value },
                                                                 onSearchResultsVisible = { searchResultsVisible = it },
                                                                 onSearchInApp = { query ->
                                                                     pendingSearchQuery = query
@@ -2036,7 +2084,10 @@ fun MetrolistApp(
                                         modifier =
                                             Modifier
                                                 .windowInsetsPadding(horizontalSystemBars.only(WindowInsetsSides.Horizontal))
-                                                .semantics {
+                                                .compactMiniPlayerInset(
+                                                    state = natuneBottomBar,
+                                                    inset = if (isModernMiniPlayer) ModernMiniPlayerHorizontalPadding else 0.dp,
+                                                ).semantics {
                                                     customActions =
                                                         listOf(
                                                             CustomAccessibilityAction(stopPlaybackLabel) {
@@ -2105,6 +2156,23 @@ fun MetrolistApp(
                                 onNavigateToIntegrations = {
                                     playerBottomSheetState.collapseSoft()
                                     navigator.navigate(Screen.Integrations)
+                                },
+                                currentSection =
+                                    when (navigator.state.topLevelRoute) {
+                                        Screen.Home -> NatuneSection.HOME
+                                        Screen.Library -> NatuneSection.LIBRARY
+                                        Screen.Search -> NatuneSection.SEARCH
+                                        else -> null
+                                    },
+                                onNavigateToSection = { section ->
+                                    playerBottomSheetState.collapseSoft()
+                                    navigator.navigateToRoot(
+                                        when (section) {
+                                            NatuneSection.HOME -> Screen.Home
+                                            NatuneSection.LIBRARY -> Screen.Library
+                                            NatuneSection.SEARCH -> Screen.Search
+                                        },
+                                    )
                                 },
                             )
                         }
@@ -2470,7 +2538,7 @@ sealed class IncomingDestination {
 }
 
 fun Intent.toIncomingDestination(): IncomingDestination? {
-    if (action == MainActivity.ACTION_OPEN_WIDGET_TARGET) {
+    if (action == MainActivity.ACTION_OPEN_WIDGET_TARGET || action == "com.metrolist.music.action.OPEN_WIDGET_TARGET") {
         return widgetTargetDestination()
     }
 
@@ -2503,7 +2571,7 @@ fun Intent.toIncomingDestination(): IncomingDestination? {
             IncomingDestination.Search(null)
         }
 
-        MainActivity.ACTION_LIBRARY -> {
+        MainActivity.ACTION_LIBRARY, "com.metrolist.music.action.LIBRARY" -> {
             IncomingDestination.Library
         }
 
@@ -2511,7 +2579,7 @@ fun Intent.toIncomingDestination(): IncomingDestination? {
             IncomingDestination.PlaylistImport(getStringExtra(MainActivity.EXTRA_IMPORT_RESULT_MESSAGE))
         }
 
-        MainActivity.ACTION_DOWNLOADS -> {
+        MainActivity.ACTION_DOWNLOADS, "com.metrolist.music.action.DOWNLOADS" -> {
             IncomingDestination.Downloads
         }
 
@@ -2519,11 +2587,11 @@ fun Intent.toIncomingDestination(): IncomingDestination? {
             IncomingDestination.CancelAllDownloads
         }
 
-        MainActivity.ACTION_LISTEN_TOGETHER -> {
+        MainActivity.ACTION_LISTEN_TOGETHER, "com.metrolist.music.action.LISTEN_TOGETHER" -> {
             IncomingDestination.ListenTogetherRoom
         }
 
-        MainActivity.ACTION_UPDATES -> {
+        MainActivity.ACTION_UPDATES, "com.metrolist.music.action.UPDATES" -> {
             if (BuildConfig.UPDATER_ENABLED) {
                 IncomingDestination.Updates(
                     installError = getStringExtra(MainActivity.EXTRA_UPDATE_INSTALL_ERROR),
@@ -2534,7 +2602,7 @@ fun Intent.toIncomingDestination(): IncomingDestination? {
             }
         }
 
-        MainActivity.ACTION_LOGIN -> {
+        MainActivity.ACTION_LOGIN, "com.metrolist.music.action.LOGIN" -> {
             IncomingDestination.Login
         }
 
@@ -2542,15 +2610,15 @@ fun Intent.toIncomingDestination(): IncomingDestination? {
             IncomingDestination.Settings
         }
 
-        MainActivity.ACTION_BACKUP_RESTORE -> {
+        MainActivity.ACTION_BACKUP_RESTORE, "com.metrolist.music.action.BACKUP_RESTORE" -> {
             IncomingDestination.BackupRestore
         }
 
-        MainActivity.ACTION_RECOGNITION -> {
+        MainActivity.ACTION_RECOGNITION, "com.metrolist.music.action.RECOGNITION" -> {
             IncomingDestination.Recognition
         }
 
-        MainActivity.ACTION_LASTFM -> {
+        MainActivity.ACTION_LASTFM, "com.metrolist.music.action.LASTFM" -> {
             IncomingDestination.LastFm
         }
 
@@ -2666,13 +2734,16 @@ fun getEntryProvider(
     homeScrollToTopEvents: SharedFlow<Long>,
     libraryScrollToTopEvents: SharedFlow<Long>,
     libraryViewModel: LibraryViewModel,
+    spotifyHomeState: () -> SpotifyHomeState,
     onSearchResultsVisible: (Boolean) -> Unit = {},
     onSearchInApp: (String) -> Unit = {},
 ): (NavKey) -> NavEntry<NavKey> =
     entryProvider<NavKey> {
         entry<Screen.Home>(metadata = navTabMetadata) {
             HomeScreen(
+                onSearchYouTube = onSearchInApp,
                 floatingActionsBottomInset = floatingActionsBottomInset,
+                spotifyHomeState = spotifyHomeState(),
                 onNavigateToAlbum = { albumId -> navigator.navigate(Screen.Album(albumId)) },
                 onNavigateToArtist = { artistId -> navigator.navigate(Screen.Artist(artistId)) },
                 onNavigateToPlaylist = { id, thumbnail -> navigator.navigate(Screen.Playlist(id, thumbnailHint = thumbnail)) },

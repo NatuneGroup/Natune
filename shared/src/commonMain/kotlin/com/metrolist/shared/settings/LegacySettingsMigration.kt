@@ -9,23 +9,31 @@ import com.metrolist.shared.constants.AppleMusicArtistVideoResolutionKey
 import com.metrolist.shared.constants.AppleMusicArtistVideosKey
 import com.metrolist.shared.constants.ArtistFilter
 import com.metrolist.shared.constants.ArtistFilterKey
+import com.metrolist.shared.constants.AutomixPerformanceModeKey
 import com.metrolist.shared.constants.CanvasCacheSizeKey
 import com.metrolist.shared.constants.DensityScaleKey
 import com.metrolist.shared.constants.DownloadedCollectionSortDirectionKey
 import com.metrolist.shared.constants.DownloadedCollectionSortKey
+import com.metrolist.shared.constants.DspClarityPresetKey
+import com.metrolist.shared.constants.DspDitherBitsKey
+import com.metrolist.shared.constants.DspDitherSeedKey
+import com.metrolist.shared.constants.DspLimiterCeilingDbKey
 import com.metrolist.shared.constants.EnableLandscapeScalingKey
 import com.metrolist.shared.constants.ForceBottomNavBarKey
+import com.metrolist.shared.constants.LegacyNatuneLyricsModeKey
 import com.metrolist.shared.constants.LoudnessLevelKey
 import com.metrolist.shared.constants.ResumeOnOpenModeKey
 import com.metrolist.shared.constants.YouTubeCanvasQualityKey
+import com.metrolist.shared.equalizer.ClarityPreset
 import com.metrolist.shared.model.CollectionSort
 import com.metrolist.shared.model.PlaylistSongSort
 import com.metrolist.shared.model.SortDirection
 import com.russhwolf.settings.Settings as MultiplatformSettings
+import com.metrolist.shared.playback.automix.AutomixPerformanceMode
 
 private const val LEGACY_MIGRATION_VERSION_KEY = "settingsMigrationVersion"
 private const val LEGACY_VALUE_MIGRATION_VERSION = 2
-private const val LEGACY_MIGRATION_VERSION = 14
+private const val LEGACY_MIGRATION_VERSION = 16
 
 private val localeSettingKeys = setOf("appLanguage", "contentLanguage", "contentCountry")
 
@@ -36,6 +44,8 @@ internal fun normalizeLegacyStringSetting(
     when {
         key in localeSettingKeys && (value.equals("SYSTEM_DEFAULT", true) || value.equals("SYSTEM", true)) -> "SYSTEM"
         key == "visitorData" && value == "null" -> ""
+        key == "updateChannel" && value == "STABLE" -> "stable"
+        key == "updateChannel" && value in setOf("NIGHTLY", "DAILY_NIGHTLY", "CANARY") -> "nightly"
         else -> value
     }
 
@@ -160,6 +170,8 @@ internal val legacyAliases =
 private val enumTypes =
     mapOf(
         LoudnessLevelKey to LoudnessLevel.entries.map { it.name },
+        DspClarityPresetKey to ClarityPreset.entries.map { it.name },
+        AutomixPerformanceModeKey to AutomixPerformanceMode.entries.map { it.name },
         "themeMode" to ThemeMode.entries.map { it.name },
         "appLayout" to AppLayout.entries.map { it.name },
         "sliderStyle" to SliderStyle.entries.map { it.name },
@@ -288,6 +300,8 @@ private val booleanKeys =
 
 private val intKeys =
     setOf(
+        DspDitherBitsKey,
+        DspDitherSeedKey,
         AnimatedArtworkCacheSizeKey,
         "minimumSongDurationSeconds",
         "seekDurationSeconds",
@@ -312,6 +326,7 @@ private val longKeys =
 private val floatKeys =
     setOf(
         DensityScaleKey,
+        DspLimiterCeilingDbKey,
         "sliderTrackThicknessDp",
         "playbackSpeed",
         "volume",
@@ -323,8 +338,19 @@ private val floatKeys =
     )
 
 internal fun migrateLegacySettings(settings: MultiplatformSettings) {
-    // The canvas always plays short clips now; a saved full-video choice would otherwise linger unread.
     settings.remove(RETIRED_YOUTUBE_CANVAS_MODE_KEY)
+    val migrationVersion = settings.readIntOrNull(LEGACY_MIGRATION_VERSION_KEY) ?: 0
+    if (migrationVersion < LEGACY_MIGRATION_VERSION) {
+        mappedNatunePreferences { key -> if (settings.hasKey(key)) rawLegacyValue(settings, key) else null }
+            .forEach { (key, value) -> writeValue(settings, key, value) }
+    }
+    if (settings.hasKey(LegacyNatuneLyricsModeKey)) {
+        val choices = legacyNatuneLyricsChoices(rawLegacyValue(settings, LegacyNatuneLyricsModeKey))
+        choices.forEach { (key, value) ->
+            if (!settings.hasKey(key)) settings.putInt(key, value)
+        }
+        settings.remove(LegacyNatuneLyricsModeKey)
+    }
     // Earlier migrations could mark the store complete with legacy enum names still present.
     enumTypes.keys.forEach { key ->
         val raw = settings.readStringOrNull(key) ?: return@forEach
@@ -336,12 +362,11 @@ internal fun migrateLegacySettings(settings: MultiplatformSettings) {
         }
     }
     // Earlier v14 migrations could leave these legacy values in otherwise migrated stores.
-    (localeSettingKeys + "visitorData").forEach { key ->
+    (localeSettingKeys + setOf("visitorData", "updateChannel")).forEach { key ->
         normalizeStringSetting(settings, key) { normalizeLegacyStringSetting(key, it).takeIf { normalized -> normalized != it } }
     }
-    val migrationVersion = settings.readIntOrNull(LEGACY_MIGRATION_VERSION_KEY) ?: 0
     if (migrationVersion < LEGACY_MIGRATION_VERSION) removedUnusedSettingsKeys.forEach(settings::remove)
-    if (migrationVersion in 11 until LEGACY_MIGRATION_VERSION) restoreCanvasToggle(settings)
+    if (migrationVersion in 11 until 14) restoreCanvasToggle(settings)
     if (migrationVersion == 11) {
         settings.putInt(LEGACY_MIGRATION_VERSION_KEY, LEGACY_MIGRATION_VERSION)
         return
@@ -482,7 +507,7 @@ internal fun convertLegacyValue(
             ThemeMode.AUTO.ordinal
         }
 
-        (key in localeSettingKeys || key == "visitorData") && value is String -> {
+        (key in localeSettingKeys || key == "visitorData" || key == "updateChannel") && value is String -> {
             normalizeLegacyStringSetting(key, value)
         }
 

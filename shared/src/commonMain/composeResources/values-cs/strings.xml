@@ -586,7 +586,6 @@
     <string name="lyrics_provider_lrcred_description">Databáze textů skladeb synchronizovaných po řádcích a slovech, s časovými značkami a automatickou synchronizací</string>
     <string name="lyrics_provider_kugou_description">Texty ve formátu LRC synchonizované po řádcích s odpovídající délkou skladeb, vhodné zejména pro čínskou a asijskou hudbu</string>
     <string name="lyrics_provider_paxsenix_description">Paxsenix vyhledává na Apple Music a stahuje texty skladeb synchronizované po slovech, doprovodné vokály a přepisy</string>
-    <string name="lyrics_provider_lyrics_plus_description">Vícezdrojový poskytovatel s časováním slov či řádků, rolemi zpěváků, doprovodnými vokály a přepisy</string>
     <string name="lyrics_provider_youtube_captions_description">Titulky z konkrétního videa na YouTube, s časováním slov, pokud je k dispozici</string>
     <string name="lyrics_provider_youtube_music_description">Texty skladeb synchronizované po řádcích nebo prosté texty z YouTube Music</string>
     <string name="lyrics_provider_simpmusic_description">Komunitní texty přiřazené podle ID na YouTube. Automatické vyhledávání používá tento zdroj pouze pro hudební videa.</string>

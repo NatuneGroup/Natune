@@ -1,5 +1,8 @@
 package com.metrolist.shared.backup
 
+import com.metrolist.shared.settings.PortableSetting
+import com.metrolist.shared.settings.PortableSettings
+import com.metrolist.shared.settings.SettingType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -42,8 +45,18 @@ class BackupFormatTest {
     @Test
     fun currentAndOlderFormatsAreSupported() {
         BackupManifest(1, BackupPlatform.ANDROID).requireSupportedFormat()
+        BackupManifest(1, BackupPlatform.ANDROID, 39, "natune.android.backup").requireSupportedFormat()
         BackupManifest(BackupManifest.CURRENT_FORMAT_VERSION, BackupPlatform.DESKTOP).requireSupportedFormat()
         BackupManifest(BackupManifest.CURRENT_FORMAT_VERSION, BackupPlatform.IOS).requireSupportedFormat()
+    }
+
+    @Test
+    fun natuneDesktopArchiveDoesNotAdvertiseAnIncompleteRestore() {
+        val manifest = BackupManifest(1, BackupPlatform.DESKTOP, format = "natune.desktop.backup")
+        assertEquals(
+            BackupValidationFailure.UNSUPPORTED_FORMAT,
+            assertFailsWith<BackupValidationException> { manifest.requireSupportedFormat() }.reason,
+        )
     }
 
     @Test
@@ -86,5 +99,24 @@ class BackupFormatTest {
         assertFalse(expression.contains("OVER", ignoreCase = true))
         assertTrue(expression.contains("legacy.\"speed_\"\"dial\""))
         assertTrue(legacyTableSourceExpression("speed_\"dial", needsSpeedDialIndex = true).endsWith(" AS legacy_speed_dial"))
+    }
+
+    @Test
+    fun partialRestoresKeepLikesVotesAndLibrarySyncWithTheLibrary() {
+        val backup =
+            PortableSettings(
+                entries =
+                    listOf("likedSongsJson", "pendingSongVotesJson", "pendingRemoteLibraryRemovalKeysJson", "homeSource")
+                        .map { PortableSetting(it, SettingType.STRING, "backup") },
+            )
+        val current = PortableSettings(entries = emptyList())
+        assertEquals(
+            listOf("homeSource"),
+            selectRestoredSettings(backup, null, current, setOf(BackupCategory.SETTINGS)).entries.map(PortableSetting::key),
+        )
+        assertEquals(
+            listOf("likedSongsJson", "pendingSongVotesJson", "pendingRemoteLibraryRemovalKeysJson"),
+            selectRestoredSettings(backup, null, current, setOf(BackupCategory.LIBRARY)).entries.map(PortableSetting::key),
+        )
     }
 }

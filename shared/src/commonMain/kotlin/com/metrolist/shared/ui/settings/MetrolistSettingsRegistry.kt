@@ -16,6 +16,10 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.generated.resources.source_settings
+import com.metrolist.shared.generated.resources.source_settings_subtitle
+import com.metrolist.shared.settings.NatuneLyricsEngine
+import com.metrolist.shared.settings.NatuneLyricsStyle
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.utils.rememberContentBlurAvailability
@@ -135,6 +139,30 @@ fun rememberMetrolistSettingsRegistry(
                             Res.string.eq_wizard,
                             Res.string.import_from_file,
                         )
+                    }
+
+                    SettingsPageId.NATUNE_LYRICS -> {
+                        val settings = Settings.shared
+                        val useSimpMusic = settings.natuneLyricsStyle == NatuneLyricsStyle.SIMPMUSIC
+                        buildList {
+                            add(Res.string.natune_lyrics_style)
+                            add(Res.string.natune_lyrics_background)
+                            if (!useSimpMusic) add(Res.string.natune_lyrics_engine)
+                            if (!useSimpMusic && settings.natuneLyricsEngine == NatuneLyricsEngine.METROLIST) {
+                                add(Res.string.natune_lyrics_metrolist_settings)
+                            } else {
+                                add(Res.string.natune_lyrics_blur_inactive)
+                                add(Res.string.natune_lyrics_font_size)
+                                add(Res.string.natune_lyrics_romanization)
+                                add(Res.string.natune_lyrics_translation)
+                            }
+                            if (useSimpMusic) {
+                                add(Res.string.natune_lyrics_word_by_word)
+                                add(Res.string.natune_lyrics_line_spacing)
+                                add(Res.string.natune_lyrics_glow_active)
+                                add(Res.string.natune_lyrics_center)
+                            }
+                        }
                     }
 
                     SettingsPageId.DEVTOOLS -> {
@@ -259,37 +287,72 @@ fun rememberMetrolistSettingsRegistry(
         SettingsTone.BLUE,
     )
 
-    builder.rootGroup(
-        stringResource(Res.string.settings_interface),
-        *listOfNotNull(
-            SettingsPageId.APPEARANCE,
-            SettingsPageId.ACCESSIBILITY,
-            SettingsPageId.WIDGETS.takeIf { host.widgetPreviews != null },
-            SettingsPageId.CONTENT,
-            SettingsPageId.ANDROID_AUTO.takeIf { it in host.availablePages },
-        ).toTypedArray(),
+    customPage(
+        SettingsPageId.NATUNE_PLAYER_DESIGN,
+        stringResource(Res.string.natune_player_design_title),
+        stringResource(Res.string.natune_player_design_overview),
+        MetrolistIcons.Outlined.MusicNote,
+        SettingsTone.PURPLE,
     )
+    customPage(
+        SettingsPageId.NATUNE_LYRICS,
+        stringResource(Res.string.natune_lyrics_title),
+        stringResource(Res.string.natune_lyrics_overview),
+        MetrolistIcons.Outlined.Lyrics,
+        SettingsTone.BLUE,
+    )
+    customPage(
+        SettingsPageId.NATUNE_LIQUID_GLASS,
+        stringResource(Res.string.natune_liquid_glass_title),
+        stringResource(Res.string.natune_liquid_glass_overview),
+        MetrolistIcons.Outlined.Palette,
+        SettingsTone.PURPLE,
+    )
+    customPage(
+        SettingsPageId.NATUNE_SOURCES,
+        stringResource(Res.string.source_settings),
+        stringResource(Res.string.source_settings_subtitle),
+        MetrolistIcons.Outlined.Tune,
+        SettingsTone.BLUE,
+    )
+    customPage(
+        SettingsPageId.NATUNE_HOME_DESIGN,
+        stringResource(Res.string.natune_home_design_title),
+        stringResource(Res.string.natune_home_design_overview),
+        MetrolistIcons.Outlined.Home,
+        SettingsTone.GOLD,
+    )
+    customPage(
+        SettingsPageId.NATUNE_NAVIGATION_BAR,
+        stringResource(Res.string.natune_nav_title),
+        stringResource(Res.string.natune_nav_overview),
+        MetrolistIcons.Outlined.Tune,
+        SettingsTone.BLUE,
+    )
+
+    fun rootGroup(
+        title: String,
+        vararg ids: SettingsPageId,
+    ) = builder.rootGroup(title, *ids.filter { it in host.availablePages }.toTypedArray())
+
+    // Natune's order. Pages it keeps off the home are linked from their parent in organizeSettingsRegistry.
     builder.rootGroup(
-        stringResource(Res.string.settings_playback),
+        stringResource(Res.string.settings_section_player_content),
+        SettingsPageId.APPEARANCE,
+        SettingsPageId.ACCESSIBILITY,
+        *listOfNotNull(SettingsPageId.WIDGETS.takeIf { host.widgetPreviews != null }).toTypedArray(),
         SettingsPageId.PLAYER,
-        SettingsPageId.LYRICS,
+        SettingsPageId.NATUNE_SOURCES,
+        SettingsPageId.CONTENT,
+        SettingsPageId.PRIVACY,
     )
-    builder.rootGroup(stringResource(Res.string.settings_privacy_security), SettingsPageId.PRIVACY)
-    builder.rootGroup(
-        stringResource(Res.string.settings_storage_data),
-        *listOf(SettingsPageId.STORAGE, SettingsPageId.BACKUP_RESTORE)
-            .filter {
-                it in host.availablePages
-            }.toTypedArray(),
-    )
-    builder.rootGroup(
-        stringResource(Res.string.settings_application_about),
-        *listOf(
-            SettingsPageId.UPDATES,
-            SettingsPageId.DEVTOOLS,
-            SettingsPageId.ABOUT,
-        ).filter { it in host.availablePages }
-            .toTypedArray(),
+    rootGroup(stringResource(Res.string.integration), SettingsPageId.ANDROID_AUTO)
+    rootGroup(stringResource(Res.string.storage), SettingsPageId.STORAGE, SettingsPageId.BACKUP_RESTORE)
+    rootGroup(
+        stringResource(Res.string.about),
+        SettingsPageId.DEVTOOLS,
+        SettingsPageId.UPDATES,
+        SettingsPageId.ABOUT,
     )
     return organizeSettingsRegistry(builder.build())
 }

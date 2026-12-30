@@ -97,6 +97,7 @@ import com.metrolist.shared.playback.VideoFrame
 import com.metrolist.shared.playback.VideoPlayerStats
 import com.metrolist.shared.playback.asManuallyAddedQueueItem
 import com.metrolist.shared.playback.audioQualityOf
+import com.metrolist.shared.playback.automix.AUTOMIX_PREPARATION_LEAD_MS
 import com.metrolist.shared.playback.automix.Automix
 import com.metrolist.shared.playback.enqueueOrStartQueue
 import com.metrolist.shared.playback.enqueueSongs
@@ -124,6 +125,8 @@ import com.metrolist.shared.settings.BlockedContent
 import com.metrolist.shared.settings.MixedPlaylists
 import com.metrolist.shared.settings.ResumeOnOpenMode
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.source.PlaybackSources
+import com.metrolist.shared.source.canUseExternalSources
 import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.PodcastLibrary
@@ -886,11 +889,12 @@ object PlayerState {
         private set
     var currentTrackOccurrenceId: String? by mutableStateOf(null)
         private set
+    val displayedTrack: SongItem? by derivedStateOf { currentTrack }
     private val artwork = DesktopAnimatedArtwork(scope)
     val animatedCoverSongId: String? get() = artwork.animatedCoverSongId
     val animatedCoverUrl: String? get() = artwork.animatedCoverUrl
 
-    val currentArtworkUrl: String? get() = currentTrack?.previewThumbnailUrl
+    val currentArtworkUrl: String? get() = displayedTrack?.previewThumbnailUrl
     internal var artworkPreview by mutableStateOf(PlayerArtworkPreview())
         private set
     var isPlaying by mutableStateOf(false)
@@ -1560,6 +1564,11 @@ object PlayerState {
         scope.launch { playbackUiVisible.collect(player::setProgressUiVisible) }
         scope.launch { playbackUiVisible.collect(DiscordRpcManager::setForeground) }
         scope.launch {
+            snapshotFlow { currentTrack }.collect {
+                artworkPreview = artworkPreview.forTrack(currentTrack?.id, currentArtworkUrl)
+            }
+        }
+        scope.launch {
             observeSponsorBlockSkipping(
                 currentSong = player.currentSong,
                 currentPosition = player.currentPosition,
@@ -1825,6 +1834,18 @@ object PlayerState {
                 val videoId = track.id
                 val incompleteCachedAudio = failure.cause is IncompleteCachedAudioException
                 if (incompleteCachedAudio) withContext(Dispatchers.IO) { SongCacheManager.discardCachedSong(videoId) }
+                val failedSource = player.currentPlaybackResource.value?.sourceStream
+                if (failedSource != null && failure.isMediaSourceFailure && failure.category != PlaybackFailureCategory.RENDERER &&
+                    playbackSourcesAvailable(track) && PlaybackNetworkStateStore.current.connected &&
+                    currentTrack?.id == videoId && queue.currentItem()?.id == videoId &&
+                    player.currentPlaybackInstanceId == failedPlaybackInstanceId
+                ) {
+                    PlaybackSources.reject(videoId, failedSource.source)
+                    val position = pendingResumePosition?.takeIf { it.first == videoId }?.second ?: failure.playbackPositionMs
+                    pendingResumePosition = videoId to position
+                    playTrackInternal(track, emptyList(), startPaused = !desiredPlayback.value)
+                    return@collect
+                }
                 if (!PlaybackRecoveryPolicy.canRecover(failure)) {
                     reportPlayerError(failure.message, failure.cause, failure)
                     handleTerminalPlaybackFailure(failure.category)
@@ -2632,7 +2653,11 @@ object PlayerState {
                 player.playbackStateChanges,
                 snapshotFlow {
                     Triple(
-                        Triple(crossfadeEnabled, crossfadeDuration, mixedPlaylist),
+                        Triple(
+                            Settings.shared.automixEnabled to Settings.shared.crossfadeEnabled,
+                            Settings.shared.playbackTransitionDurationMs,
+                            mixedPlaylist,
+                        ),
                         Settings.shared.crossfadeGapless to repeatMode,
                         Triple(sleepTimerStopAfterCurrentSong, sleepTimerFadeOut, deviceConnect.isActive),
                     )
@@ -2658,22 +2683,24 @@ object PlayerState {
                         Settings.shared.crossfadeGapless && songsShareAlbum(currentTrack, next)
                     val origin = mixingOriginFor(next)
                     val threshold =
-                        if (crossfadeEnabled && origin == null) {
+                        if (Settings.shared.playbackTransitionsEnabled && origin == null) {
                             playbackCrossfadeDurationMs(
                                 enabled = true,
                                 preserveSameAlbumGapless = Settings.shared.crossfadeGapless,
                                 sameAlbum = gapless,
-                                configuredDurationMs = (crossfadeDuration * 1000f).toLong(),
+                                configuredDurationMs = Settings.shared.playbackTransitionDurationMs,
                                 outgoingDurationMs = (dur / speed).toLong(),
                                 incomingDurationMs = ((next.duration?.times(1000L) ?: dur) / speed).toLong(),
                             )
                         } else {
                             0L
                         }
-                    player.setTransitionSampling(player.currentPlaybackInstanceId, threshold, threshold + TRANSITION_PREPARATION_LEAD_MS)
+                    val preparationLead =
+                        if (origin == null && Settings.shared.automixEnabled) AUTOMIX_PREPARATION_LEAD_MS else TRANSITION_PREPARATION_LEAD_MS
+                    player.setTransitionSampling(player.currentPlaybackInstanceId, threshold, threshold + preparationLead)
                     // A mix renders ahead, so it takes the next song as soon as this one is underway.
                     val leadThreshold =
-                        if (origin != null) Long.MAX_VALUE else threshold + TRANSITION_PREPARATION_LEAD_MS
+                        if (origin != null) Long.MAX_VALUE else threshold + preparationLead
                     player.currentPosition.collect { pos ->
                         if (transitions.isCrossfading) return@collect
                         val remaining = desktopRemainingOutputMs(pos, dur, speed)
@@ -3584,13 +3611,48 @@ object PlayerState {
         return null
     }
 
+    internal fun playbackSourcesAvailable(song: SongItem): Boolean =
+        song.canUseExternalSources && forcedPlaybackClientId() == null && !keepsCanonicalMedia() && !castManager.state.value.isConnected
+
     internal suspend fun fetchPlaybackResource(
         song: SongItem,
         showError: Boolean = false,
         onFailure: (Throwable) -> Unit = {},
         canShowError: () -> Boolean = { true },
-    ): PlaybackResource? =
-        selectDesktopPlaybackResource(
+    ): PlaybackResource? {
+        val useSources = playbackSourcesAvailable(song)
+        val preferPin = useSources && PlaybackSources.hasActiveExternalPin(song)
+
+        suspend fun savedAudio(): PlaybackResource? =
+            withContext(Dispatchers.IO) {
+                val wantVideo =
+                    shouldRequestDesktopVideo(
+                        showVideoViewer = UiState.showVideoViewer,
+                        showVideoFullscreen = UiState.showVideoFullscreen,
+                        isVideoSong = song.isVideoSong,
+                        synchronizedPlayback = keepsCanonicalMedia(),
+                        videoPlaybackEnabled = Settings.shared.musicVideoPlaybackEnabled,
+                    )
+                DownloadManager.getLocalPlaybackResource(song.id, song)
+                    ?: try {
+                        SongCacheManager.getCachedPlaybackResource(song.id, song)
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        null
+                    }
+                    ?: if (!wantVideo || !PlaybackNetworkStateStore.current.connected) {
+                        SongCacheManager.getSessionPreCachedResource(
+                            song.id,
+                            playbackAudioQuality(),
+                            GlobalYouTube.innerTube.sessionSnapshot().playbackSessionIdentityFingerprint(),
+                        )
+                    } else {
+                        null
+                    }
+            }
+
+        return selectDesktopPlaybackResource(
             song = song,
             showVideoViewer = UiState.showVideoViewer,
             showVideoFullscreen = UiState.showVideoFullscreen,
@@ -3598,39 +3660,23 @@ object PlayerState {
             videoPlaybackEnabled = Settings.shared.musicVideoPlaybackEnabled,
             forcedClientId = forcedPlaybackClientId(),
             showError = showError,
-            storedAudio = {
-                withContext(Dispatchers.IO) {
-                    val wantVideo =
-                        shouldRequestDesktopVideo(
-                            showVideoViewer = UiState.showVideoViewer,
-                            showVideoFullscreen = UiState.showVideoFullscreen,
-                            isVideoSong = song.isVideoSong,
-                            synchronizedPlayback = keepsCanonicalMedia(),
-                            videoPlaybackEnabled = Settings.shared.musicVideoPlaybackEnabled,
-                        )
-                    DownloadManager.getLocalPlaybackResource(song.id, song)
-                        ?: try {
-                            SongCacheManager.getCachedPlaybackResource(song.id, song)
-                        } catch (error: CancellationException) {
-                            throw error
-                        } catch (_: Exception) {
-                            null
-                        }
-                        ?: if (!wantVideo || !PlaybackNetworkStateStore.current.connected) {
-                            SongCacheManager.getSessionPreCachedResource(
-                                song.id,
-                                playbackAudioQuality(),
-                                GlobalYouTube.innerTube.sessionSnapshot().playbackSessionIdentityFingerprint(),
-                            )
-                        } else {
-                            null
-                        }
-                }
-            },
+            storedAudio = { if (preferPin) null else savedAudio() },
             fetchByHints = { hints, reportError ->
+                if (!hints.wantVideo && useSources) {
+                    if (PlaybackNetworkStateStore.current.connected) {
+                        PlaybackSources.resolve(song)?.let { return@selectDesktopPlaybackResource it }
+                    }
+                    if (preferPin) savedAudio()?.let { return@selectDesktopPlaybackResource it }
+                    PlaybackSources.youTubeFallbackFailure(song.id)?.takeIf { PlaybackNetworkStateStore.current.connected }?.let {
+                        onFailure(it)
+                        if (reportError) reportPlaybackFetchFailure(it, song.id, song, canShowError)
+                        return@selectDesktopPlaybackResource null
+                    }
+                }
                 fetchPlaybackResource(song.id, hints, reportError, song, onFailure = onFailure, canShowError = canShowError)
             },
         )
+    }
 
     internal suspend fun fetchPlaybackResource(
         videoId: String,
@@ -3832,12 +3878,15 @@ object PlayerState {
 
                 fun preparePaused() = resumePosition != null || !playbackTransitions.playbackIntent(desiredPlayback.value)
                 val forcedClientId = forcedPlaybackClientId()
+                val useSavedAudio =
+                    forcedClientId == null &&
+                        !(playbackSourcesAvailable(playableTrack) && PlaybackSources.hasActiveExternalPin(playableTrack))
                 val localResource =
                     withContext(Dispatchers.IO) {
-                        if (forcedClientId == null) DownloadManager.getLocalPlaybackResource(playableTrack.id, playableTrack) else null
+                        if (useSavedAudio) DownloadManager.getLocalPlaybackResource(playableTrack.id, playableTrack) else null
                     }
                 val cachedResource =
-                    if (forcedClientId == null && localResource == null) {
+                    if (useSavedAudio && localResource == null) {
                         withContext(
                             Dispatchers.IO,
                         ) { runCatching { SongCacheManager.getCachedPlaybackResource(playableTrack.id, playableTrack) }.getOrNull() }
@@ -5488,6 +5537,14 @@ object PlayerState {
         if (player.playbackReady && player.loadFailure.value == null && !showPlayerError) return false
         playTrackInternal(track, emptyList(), resumeCurrent = true)
         return true
+    }
+
+    /** Loads the current song again from the same position, so a source picked in Play from is used now. */
+    fun reloadCurrentSource() {
+        val track = currentTrack ?: return
+        if (!playbackSourcesAvailable(track)) return
+        pendingResumePosition = track.id to currentMediaPositionMs()
+        playTrackInternal(track, emptyList(), startPaused = !desiredPlayback.value)
     }
 
     private fun cancelCrossfadeForManualAction() = transitions.cancel()

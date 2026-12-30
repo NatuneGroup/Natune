@@ -554,7 +554,6 @@
     <string name="lyrics_provider_lrcred_description">타임스탬프 또는 자동 동기화를 지원하는 줄 단위·단어 단위 가사 데이터베이스</string>
     <string name="lyrics_provider_kugou_description">재생 시간 매칭을 지원하는 줄 단위 동기화 LRC로, 특히 중국어 및 아시아 음악에 유용합니다</string>
     <string name="lyrics_provider_paxsenix_description">Paxsenix가 Apple Music을 검색해 단어 단위 동기화 가사, 배경 보컬, 음역을 가져옵니다</string>
-    <string name="lyrics_provider_lyrics_plus_description">단어 또는 줄 단위 타이밍, 가수 역할, 배경 보컬, 음역을 지원하는 멀티 백엔드 소스</string>
     <string name="lyrics_provider_youtube_captions_description">재생 중인 YouTube 동영상의 자막으로, 가능한 경우 단어 단위 타이밍을 포함합니다</string>
     <string name="lyrics_provider_youtube_music_description">YouTube Music에서 제공하는 줄 단위 동기화 가사나 일반 가사</string>
     <string name="lyrics_provider_simpmusic_description">YouTube ID로 찾는 커뮤니티 가사입니다. 자동 검색에서는 뮤직비디오에만 이 소스를 사용합니다.</string>

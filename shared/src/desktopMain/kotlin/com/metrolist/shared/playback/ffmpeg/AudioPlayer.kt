@@ -980,6 +980,10 @@ class AudioPlayer(
         val currentDecoder = decoder ?: return false
         if (isRunning || decodeThread?.isAlive == true || renderThread?.isAlive == true) return false
         return try {
+            if (startPositionMs > 0L) {
+                currentDecoder.seekTo(startPositionMs)
+                renderer?.resetPosition(currentDecoder.getCurrentPosition())
+            }
             repeat(frameCount) {
                 val frame = currentDecoder.readPCMFrame(null)
                 if (frame == null) {

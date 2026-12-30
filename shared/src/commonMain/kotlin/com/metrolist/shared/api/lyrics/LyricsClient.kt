@@ -37,7 +37,6 @@ interface LyricsFetcher {
 class LyricsClient(
     httpClient: HttpClient,
     youtubeLyricsApi: YouTubeLyricsApi,
-    private val lyprioLyricsProvider: LyprioLyricsProvider?,
 ) : LyricsFetcher {
     private val betterLyricsProvider = BetterLyricsProvider(httpClient)
     private val unisonLyricsProvider = UnisonProvider(httpClient)
@@ -47,6 +46,7 @@ class LyricsClient(
     private val simpMusicProvider = SimpMusicLyricsProvider(httpClient)
     private val kuGouLyricsProvider = KuGouLyricsProvider(httpClient)
     private val paxsenixLyricsProvider = PaxsenixLyricsProvider(httpClient)
+    private val youLyPlusLyricsProvider = YouLyPlusLyricsProvider(httpClient)
     private val youtubeLyricsProvider = YouTubeLyricsProvider(youtubeLyricsApi)
     private val youtubeSubtitleLyricsProvider = YouTubeSubtitleLyricsProvider(youtubeLyricsApi)
 
@@ -78,11 +78,6 @@ class LyricsClient(
         return when (provider) {
             LyricsProvider.AUTO, LyricsProvider.USER -> {
                 null
-            }
-
-            LyricsProvider.LYPRIO -> {
-                val lyprio = checkNotNull(lyprioLyricsProvider) { "Lyprio is not configured" }
-                lyprio.getLyrics(title, artist, duration, album, videoId)
             }
 
             LyricsProvider.BETTERLYRICS -> {
@@ -117,6 +112,10 @@ class LyricsClient(
                 result("Paxsenix") { paxsenixLyricsProvider.getLyrics(title, artist, duration, album) }
             }
 
+            LyricsProvider.YOULYPLUS -> {
+                result("YouLyPlus") { youLyPlusLyricsProvider.getLyrics(title, artist, duration, album) }
+            }
+
             LyricsProvider.YOUTUBESUBTITLE -> {
                 result("YouTube Subtitle") { videoId?.let { youtubeSubtitleLyricsProvider.getLyricsOrNull(it) } }
             }
@@ -126,24 +125,6 @@ class LyricsClient(
             }
         }
     }
-
-    override suspend fun getLyricsResults(
-        title: String,
-        artist: String,
-        duration: Long?,
-        album: String?,
-        videoId: String?,
-        provider: LyricsProvider,
-        isVideoContext: Boolean,
-    ): List<LyricsWithProvider> =
-        withContext(QuietHttpFailures) {
-            if (provider == LyricsProvider.LYPRIO) {
-                val lyprio = checkNotNull(lyprioLyricsProvider) { "Lyprio is not configured" }
-                lyprio.getLyricsResults(title, artist, duration, album, videoId).map { LyricsWithProvider(it, "Lyprio") }
-            } else {
-                listOfNotNull(fetchLyrics(title, artist, duration, album, videoId, provider, isVideoContext))
-            }
-        }
 
     private suspend fun result(
         provider: String,

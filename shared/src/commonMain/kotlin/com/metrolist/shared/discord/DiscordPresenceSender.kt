@@ -62,7 +62,7 @@ internal class DiscordPresenceSender(
                 // Leave margin under Discord's five presence updates per twenty seconds, including retries.
                 nextSendAt = nowMs() + PRESENCE_SEND_INTERVAL_MS
                 if (sent == true) {
-                    PlaybackEventLog.info(PlaybackEventKind.SYNC, "Discord presence submitted to WebSocket (${request.kind}).")
+                    PlaybackEventLog.info(PlaybackEventKind.SYNC, "Discord presence submitted (${request.kind}).")
                     if (state.compareAndSet(attempt, attempt.copy(request = null))) request.onSuccess()
                 } else {
                     val reason = if (sent == null) "timed out" else "failed"

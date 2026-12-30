@@ -565,7 +565,6 @@
     <string name="lyrics_provider_lrcred_description">Database of line an word lyricz wif timestampz or auto-sync</string>
     <string name="lyrics_provider_kugou_description">Line-synced LRC wif duration matchin, extra handy fer Chinese an Asian moosic</string>
     <string name="lyrics_provider_paxsenix_description">Paxsenix serches Apple Music an fetchez word-synced lyricz, backin vocalz an transliterationz</string>
-    <string name="lyrics_provider_lyrics_plus_description">Multi-backend source wif word or line timin, singer rolez, backin vocalz an transliterationz</string>
     <string name="lyrics_provider_unknown_description">Extra lyricz source</string>
     <string name="lyrics_text_position_left">Left</string>
     <string name="lyrics_text_position_center">Centr</string>

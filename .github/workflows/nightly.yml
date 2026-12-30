@@ -1,9 +1,8 @@
 name: Nightly
 
 on:
-  # Daily instead of per push to limit packaging costs.
-  schedule:
-    - cron: '0 3 * * *'
+  push:
+    branches: [dev]
   workflow_dispatch:
 
 permissions:
@@ -11,57 +10,42 @@ permissions:
 
 concurrency:
   group: nightly
-  # Scheduled runs must not cancel yesterday's queued Flex jobs. Manual runs take priority.
-  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
+  cancel-in-progress: true
 
 jobs:
   version:
     name: Resolve nightly version
-    if: github.ref == 'refs/heads/main'
-    runs-on: ${{ github.event_name == 'schedule' && 'blacksmith-2vcpu-ubuntu-2604;scheduling=flex' || 'blacksmith-2vcpu-ubuntu-2604' }}
+    if: github.ref == 'refs/heads/dev'
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     timeout-minutes: 5
     outputs:
       value: ${{ steps.version.outputs.value }}
+      name: ${{ steps.version.outputs.name }}
       installer: ${{ steps.version.outputs.installer }}
-      changed: ${{ steps.changed.outputs.value }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      - name: Add the commit as build metadata
+      - name: Add the nightly name and commit as build metadata
         id: version
         shell: bash
         run: |
           set -euo pipefail
           version="$(sed -n 's/^appVersion=//p' gradle.properties)"
-          # Build metadata keeps nightlies equal to their base release in update checks, unlike a prerelease suffix.
-          echo "value=${version%%+*}+${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
-          # The Windows installer handles only stable base versions, so an alpha's nightly ships without it.
+          # Natune nightlies keep the N<yyyyMMddHHmm> UTC build minute name of the pre-KMP releases.
+          name="N$(date -u +'%Y%m%d%H%M')"
           [[ "${version%%+*}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && installer=true || installer=false
           echo "installer=$installer" >> "$GITHUB_OUTPUT"
-
-      - name: Skip a scheduled run when main has not moved
-        id: changed
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          EVENT_NAME: ${{ github.event_name }}
-        run: |
-          # A draft means the last publication failed, so it must be rebuilt even for the same commit.
-          built="$(gh release view nightly --json targetCommitish,isDraft --jq 'select(.isDraft | not) | .targetCommitish' 2>/dev/null)" || built=""
-          if [[ "$EVENT_NAME" == schedule && "$built" == "$GITHUB_SHA" ]]; then
-            echo "The nightly already holds $GITHUB_SHA."
-            echo "value=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "value=true" >> "$GITHUB_OUTPUT"
-          fi
+          # Build metadata keeps nightlies equal to their base release in update checks, unlike a prerelease suffix.
+          {
+            echo "name=$name"
+            echo "value=${version%%+*}+$name.${GITHUB_SHA:0:7}"
+          } >> "$GITHUB_OUTPUT"
 
   android:
     needs: version
-    if: needs.version.outputs.changed == 'true'
     uses: ./.github/workflows/reusable-android-build.yml
     permissions:
       contents: read
@@ -72,6 +56,8 @@ jobs:
       upload-artifact: true
       artifact-name: nightly-android
       require-signing: true
+      require-lastfm: false
+      cache-read-only: true
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
       KEYSTORE_PATH: ${{ secrets.KEYSTORE_PATH || secrets.KEYSTORE }}
@@ -80,12 +66,14 @@ jobs:
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-      LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
-      LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
+      ARCHIVEPOOL_BASE_URL: ${{ secrets.ARCHIVEPOOL_BASE_URL }}
+      ARCHIVEPOOL_READ_KEY: ${{ secrets.ARCHIVEPOOL_READ_KEY }}
+      SOURCE_PROVIDER_KEY: ${{ secrets.SOURCE_PROVIDER_KEY }}
+      SOURCE_PROVIDER_URL: ${{ secrets.SOURCE_PROVIDER_URL }}
+      MONOCHROME_BASE_URL: ${{ vars.MONOCHROME_BASE_URL }}
 
   linux:
     needs: version
-    if: needs.version.outputs.changed == 'true'
     uses: ./.github/workflows/reusable-desktop-native.yml
     permissions:
       contents: read
@@ -97,12 +85,11 @@ jobs:
     secrets:
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-      LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
-      LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
+      SOURCE_PROVIDER_KEY: ${{ secrets.SOURCE_PROVIDER_KEY }}
+      SOURCE_PROVIDER_URL: ${{ secrets.SOURCE_PROVIDER_URL }}
 
   windows:
     needs: version
-    if: needs.version.outputs.changed == 'true'
     uses: ./.github/workflows/reusable-desktop-native.yml
     permissions:
       contents: read
@@ -113,8 +100,8 @@ jobs:
     secrets:
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-      LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
-      LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
+      SOURCE_PROVIDER_KEY: ${{ secrets.SOURCE_PROVIDER_KEY }}
+      SOURCE_PROVIDER_URL: ${{ secrets.SOURCE_PROVIDER_URL }}
 
   # Registered Windows installs on the nightly channel update in place through this installer.
   windows-manager:
@@ -131,7 +118,6 @@ jobs:
 
   macos:
     needs: version
-    if: needs.version.outputs.changed == 'true'
     uses: ./.github/workflows/reusable-desktop-macos.yml
     permissions:
       contents: read
@@ -145,12 +131,9 @@ jobs:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-      LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
-      LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
 
   ios:
     needs: version
-    if: needs.version.outputs.changed == 'true'
     uses: ./.github/workflows/reusable-ios-build.yml
     permissions:
       contents: read
@@ -165,13 +148,10 @@ jobs:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-      LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
-      LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
 
   notes:
     name: Write nightly notes
     needs: version
-    if: needs.version.outputs.changed == 'true'
     runs-on: ${{ github.event_name == 'schedule' && 'blacksmith-2vcpu-ubuntu-2604;scheduling=flex' || 'blacksmith-2vcpu-ubuntu-2604' }}
     timeout-minutes: 10
     permissions:
@@ -328,6 +308,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          NIGHTLY_NAME: ${{ needs.version.outputs.name }}
         run: |
           set -euo pipefail
           # Keep partial uploads in a draft until all current assets are present.
@@ -339,10 +320,56 @@ jobs:
           else
             # Only a missing tag is created here; it is never moved, so publishing pushes no ref.
             gh release create nightly --target "$GITHUB_SHA" \
-              --title "Metrolist Nightly" --draft --prerelease --latest=false
+              --title "$NIGHTLY_NAME" --draft --prerelease --latest=false
           fi
           gh release upload nightly nightly-assets/* --clobber
           # Apps match the built commit through target_commitish, which GitHub stores apart from the tag.
           gh release edit nightly --target "$GITHUB_SHA" \
-            --title "Metrolist Nightly" --notes-file artifacts/notes/nightly-notes.md \
+            --title "$NIGHTLY_NAME" --notes-file artifacts/notes/nightly-notes.md \
             --draft=false --prerelease --latest=false
+
+      - name: Publish update feed manifest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NIGHTLY_NAME: ${{ needs.version.outputs.name }}
+          VERSION_CODE: ${{ needs.android.outputs.version-code }}
+        run: |
+          set -euo pipefail
+          # Pre-KMP Natune installs read update-feed/nightly.json instead of the release list.
+          python3 - <<'PY'
+          import datetime
+          import hashlib
+          import json
+          import os
+          import pathlib
+
+          data = pathlib.Path('nightly-assets/Metrolist.apk').read_bytes()
+          code = int(os.environ['VERSION_CODE'])
+          if code <= 1795269661:
+              raise SystemExit('The version code does not upgrade the last pre-KMP Natune nightly')
+          repo = os.environ['GH_REPO']
+          name = os.environ['NIGHTLY_NAME']
+          asset = {
+              'url': f'https://github.com/{repo}/releases/download/nightly/Metrolist.apk',
+              'size': len(data),
+              'sha256': hashlib.sha256(data).hexdigest(),
+          }
+          # The universal APK replaces each pre-KMP phone build that installs updates in place.
+          names = [f'app-gms-mobile-{abi}-nightly.apk' for abi in ('arm64', 'armeabi', 'universal', 'x86_64')]
+          manifest = {
+              'schema': 1,
+              'channel': 'nightly',
+              'tag': name,
+              'versionName': name,
+              'versionCode': code,
+              'commit': os.environ['GITHUB_SHA'],
+              'publishedAt': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+              'releaseUrl': f'https://github.com/{repo}/releases/tag/nightly',
+              'notes': pathlib.Path('artifacts/notes/nightly-notes.md').read_text(),
+              'assets': [{'name': asset_name, **asset} for asset_name in names],
+          }
+          pathlib.Path('nightly.json').write_text(json.dumps(manifest, indent=2) + '\n')
+          PY
+          gh release upload update-feed nightly.json --clobber

@@ -610,7 +610,6 @@
     <string name="lyrics_provider_lrcred_description">Baza tekstów synchronizowanych według wersów i słów, ze znacznikami czasu lub automatyczną synchronizacją</string>
     <string name="lyrics_provider_kugou_description">Format LRC synchronizowany wierszami z dopasowywaniem czasu trwania, szczególnie przydatny w przypadku muzyki chińskiej i azjatyckiej</string>
     <string name="lyrics_provider_paxsenix_description">Paxsenix przeszukuje Apple Music i pobiera teksty synchronizowane co do słowa, chórki oraz transliteracje</string>
-    <string name="lyrics_provider_lyrics_plus_description">Źródło korzystające z kilku usług, z synchronizacją co do słowa lub wersu, podziałem na wykonawców, chórkami i transliteracją</string>
     <string name="lyrics_provider_youtube_captions_description">Napisy z konkretnego filmu na YouTube, z synchronizacją co do słowa, gdy jest dostępna</string>
     <string name="lyrics_provider_youtube_music_description">Teksty synchronizowane wierszami lub zwykły tekst z YouTube Music</string>
     <string name="lyrics_provider_simpmusic_description">Teksty społeczności dopasowywane według identyfikatora YouTube. Automatyczne wyszukiwanie korzysta z tego źródła tylko w przypadku teledysków.</string>

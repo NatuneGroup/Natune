@@ -17,6 +17,10 @@
 -dontwarn kotlin.reflect.full.KClassifiers
 -dontwarn kotlin.reflect.jvm.ReflectJvmMapping
 
+# JNI resolves the bridge callbacks by name; the SDK initializer is reached reflectively.
+-keep class com.metrolist.shared.discord.DiscordNativeSdkBridge { *; }
+-keep class com.discord.socialsdk.DiscordSocialSdkInit { *; }
+
 # ScrobbleManager uses coroutine lambdas that R8 may strip as unreachable.
 -keep class com.metrolist.shared.scrobble.ScrobbleManager$** { *; }
 

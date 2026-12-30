@@ -36,6 +36,8 @@ adb install -r androidApp/build/outputs/apk/standard/debug/androidApp-standard-d
 
 Use a connected device or booted emulator running Android 7 or later. Releases use one universal APK; ABI splits are unsupported.
 
+Android uses the `standard` and `foss` product flavors. FOSS is built with `:androidApp:assembleFossRelease`, not the retired `izzy` build type. Run FOSS and standard release builds in separate Gradle invocations so the shared generated configuration uses the right credentials. See [releasing.md](releasing.md#stable-releases) for FOSS exclusions and reproducible-build checks.
+
 Debug APKs include unshrunk code and debugging dependencies, so compare release APKs when measuring shipped size. Incremental ZIP packaging can retain unused bytes; delete the APK output directory and package again before comparing sizes.
 
 ### Desktop
@@ -61,7 +63,7 @@ The script builds the shared Kotlin framework through the Xcode project and copi
 ./scripts/build_ios.sh --ipa
 ```
 
-This produces `dist/Metrolist.ipa`, signed ad hoc with the app's and widget's entitlements. Sideloading tools grant the app group only to binaries that declare it, and the widget reads playback through that group. The script fails if the archive's central directory exceeds 32 KiB, because ESign 5.0.2 extracted an incomplete app from such an IPA. The IPA still needs signing or a sideloading tool before device installation. Linux can compile shared iOS sources but cannot build or run the Xcode app.
+This produces `dist/Metrolist.ipa`, signed ad hoc with the app's and widget's entitlements. Sideloading tools grant the app group only to binaries that declare it, and the widget reads playback through that group. The script fails if the archive's central directory exceeds 32 KiB, because ESign 5.0.2 extracted an incomplete app from such an IPA. The IPA still needs signing or a sideloading tool before device installation. iOS targets require Apple SDKs on macOS; Linux cannot build or run the Xcode app or compile its shared iOS sources.
 
 ## Find the code for a change
 
@@ -88,9 +90,13 @@ For example, Android's `ui/screens/HomeScreen.kt` uses the Android `HomeViewMode
 - Use Conventional Commits and `<type>/<short-kebab-case-description>` branch names. Do not bump `appVersion` in a feature or fix; it triggers releases.
 - Every PR body needs an `AI usage:` line; see [AGENTS.md](../AGENTS.md#prs-and-commits). The [disclosure workflow](../.github/workflows/pr-ai-disclosure.yml) only comments when the line is missing.
 
+## Natune lyrics integration
+
+The shared Metrolist renderer is the default for new profiles. Existing profiles keep their saved renderer, and Natune's optional renderers use the same lyrics lookup. Natune's YouLyPlus remains selectable alongside the other providers. LyricsPlus and Zemer are not lookup providers; their saved lyrics remain readable.
+
 ## Mix
 
-Mix blends one song into the next: it renders the transition into the outgoing song's PCM, and the next song starts where the blend leaves it. It is turned on per playlist, Liked songs included, from the playlist's header or menu and applies while the queue plays that playlist in its own order (newest like first for Liked songs that were never reordered), to songs that came from it. Every other queue keeps the normal gapless or crossfade change. While Mix is on, a music video in the playlist plays its own audio, because the stored beats belong to that recording. Android normally swaps it for the album track. It runs on Android 8 and later and on Linux desktop. Windows, macOS and iOS report it as unsupported. The code keeps the earlier Automix and Mixing names: rendering lives under `shared/src/jvmSharedMain/kotlin/com/metrolist/shared/playback/automix/`, on top of [BeatWeave](https://github.com/adrielGGmotion/BeatWeave). See the [bundled notices](../shared/src/commonMain/composeResources/files/licenses/beatweave/NOTICE.md).
+Mix blends one song into the next: it renders the transition into the outgoing song's PCM, and the next song starts where the blend leaves it. It is turned on per playlist, Liked songs included, from the playlist's header or menu and applies while the queue plays that playlist in its own order (newest like first for Liked songs that were never reordered), to songs that came from it. Other queues keep the normal gapless, crossfade or [Natune Automix](audio-processing.md#automix) transition. While Mix is on, a music video in the playlist plays its own audio, because the stored beats belong to that recording. Android normally swaps it for the album track. It runs on Android 8 and later and on Linux desktop. Windows, macOS and iOS report it as unsupported. The code keeps the earlier Automix and Mixing names: rendering lives under `shared/src/jvmSharedMain/kotlin/com/metrolist/shared/playback/automix/`, on top of [BeatWeave](https://github.com/adrielGGmotion/BeatWeave). See the [bundled notices](../shared/src/commonMain/composeResources/files/licenses/beatweave/NOTICE.md).
 
 The app ships its own 1.4 MB [beat model](mix-model.md) and runs it in Kotlin, so the model needs no download and no native library. Audio is decoded with the bundled libopus or `MediaCodec` on Android and with FFmpeg on Linux. `MixingAnalysisQueue` analyzes the current song, the next one and a pair open in the editor. Those three can be downloaded in full, on mobile data only if the user allowed it in the playback settings. Other songs of the playlist are analyzed only from audio that is already on the device, and on Android only while it is plugged in. A hot phone pauses that work first and the next pair last.
 

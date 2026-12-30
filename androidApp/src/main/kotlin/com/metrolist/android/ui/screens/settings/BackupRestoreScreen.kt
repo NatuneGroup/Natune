@@ -47,7 +47,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
@@ -82,18 +81,25 @@ import com.metrolist.android.spotifyimport.SpotifyPlaylistPreviewSheet
 import com.metrolist.android.spotifyimport.androidSpotifyImportManager
 import com.metrolist.android.ui.component.TaskBottomSheet
 import com.metrolist.android.utils.displayName
+import com.metrolist.android.ui.component.AdaptiveModalBottomSheet
+import com.metrolist.android.ui.menu.CollectionExportDialog
 import com.metrolist.android.utils.launchSafely
 import com.metrolist.android.utils.startActivitySafely
 import com.metrolist.shared.amazonmusicimport.AmazonMusicImportManager
 import com.metrolist.shared.backup.ArtistRecoveryAccountMismatch
 import com.metrolist.shared.backup.AutoBackupFrequency
 import com.metrolist.shared.backup.LegacyArtistRecovery
+import com.metrolist.shared.backup.BackupCategory
+import com.metrolist.shared.backup.BackupContents
+import com.metrolist.shared.backup.BackupPasswordException
 import com.metrolist.shared.backup.defaultBackupFilename
 import com.metrolist.shared.backup.foreignImportMessage
 import com.metrolist.shared.backup.importForeignBackup
 import com.metrolist.shared.backup.previewLegacyArtistEdits
 import com.metrolist.shared.db.MusicDatabase
+import com.metrolist.shared.db.entities.Playlist
 import com.metrolist.shared.db.entities.PlaylistEntity
+import com.metrolist.shared.db.entities.toSongItem
 import com.metrolist.shared.deezerimport.DeezerImportManager
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_backup
@@ -108,9 +114,11 @@ import com.metrolist.shared.generated.resources.automatic_backup_restore
 import com.metrolist.shared.generated.resources.automatic_backup_restore_empty
 import com.metrolist.shared.generated.resources.automatic_backup_weekly
 import com.metrolist.shared.generated.resources.back
+import com.metrolist.shared.generated.resources.backup_account_password_wrong
 import com.metrolist.shared.generated.resources.backup_create_failed
 import com.metrolist.shared.generated.resources.backup_create_success
 import com.metrolist.shared.generated.resources.backup_filename_prefix
+import com.metrolist.shared.generated.resources.backup_options_title
 import com.metrolist.shared.generated.resources.backup_restore_busy
 import com.metrolist.shared.generated.resources.backup_restore_export_desc
 import com.metrolist.shared.generated.resources.backup_restore_import_desc
@@ -122,6 +130,8 @@ import com.metrolist.shared.generated.resources.backup_share_title
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.close
 import com.metrolist.shared.generated.resources.deselect_all
+import com.metrolist.shared.generated.resources.export_playlist
+import com.metrolist.shared.generated.resources.export_playlist_picker_description
 import com.metrolist.shared.generated.resources.foreign_import_desc
 import com.metrolist.shared.generated.resources.foreign_import_title
 import com.metrolist.shared.generated.resources.import_action_start
@@ -201,6 +211,7 @@ import com.metrolist.shared.generated.resources.restore_error_unknown
 import com.metrolist.shared.generated.resources.restore_failed
 import com.metrolist.shared.generated.resources.restore_failed_detail
 import com.metrolist.shared.generated.resources.restore_in_progress
+import com.metrolist.shared.generated.resources.restore_options_title
 import com.metrolist.shared.generated.resources.restore_stage_applying_settings
 import com.metrolist.shared.generated.resources.restore_stage_converting_database
 import com.metrolist.shared.generated.resources.restore_stage_installing_database
@@ -240,6 +251,8 @@ import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.menu.CsvColumnMappingDialog
 import com.metrolist.shared.ui.navigation.navigationPopupSource
+import com.metrolist.shared.ui.settings.AccountPasswordMode
+import com.metrolist.shared.ui.settings.BackupOptionsDialog
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -247,8 +260,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -261,7 +274,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import timber.log.Timber
 import java.io.File
-import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.ui.res.stringResource as androidStringResource
 import com.metrolist.android.ui.component.DensityAwareDialog as Dialog
 
@@ -341,14 +353,15 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
     val activeImport by PlaylistImportStatusManager.activeImport.collectAsState()
     val controlsEnabled = !isBusy && activeImport?.isRunning != true
 
-    var restoreUri by remember { mutableStateOf<Uri?>(null) }
+    var restoreRequest by remember { mutableStateOf<Pair<Uri, BackupContents>?>(null) }
+    var backupSelection by remember { mutableStateOf<Pair<Set<BackupCategory>, String?>?>(null) }
     var automaticBackups by remember { mutableStateOf(emptyList<File>()) }
     var showAutomaticBackupPicker by remember { mutableStateOf(false) }
     var automaticBackupToRestore by remember { mutableStateOf<File?>(null) }
     var restoreError by remember { mutableStateOf<String?>(null) }
-    var showBackupWarning by remember { mutableStateOf(false) }
-    var shareBackupAfterWarning by remember { mutableStateOf(false) }
-    var warningSeconds by remember { mutableIntStateOf(5) }
+    var showBackupOptions by remember { mutableStateOf(false) }
+    var showPlaylistExportPicker by remember { mutableStateOf(false) }
+    var playlistToExport by remember { mutableStateOf<Playlist?>(null) }
 
     var showInputDialog by remember { mutableStateOf(false) }
     var inputDialogTitle by remember { mutableStateOf<String?>(null) }
@@ -415,16 +428,6 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
     var isAmazonAuthenticating by remember { mutableStateOf(false) }
     var amazonAuthenticationError by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(showBackupWarning) {
-        if (showBackupWarning) {
-            warningSeconds = 5
-            while (warningSeconds > 0) {
-                delay(1_000.milliseconds)
-                warningSeconds--
-            }
-        }
-    }
-
     val backupSuccess = stringResource(Res.string.backup_create_success)
     val backupFailed = stringResource(Res.string.backup_create_failed)
     val backupFilenamePrefix = stringResource(Res.string.backup_filename_prefix)
@@ -461,12 +464,15 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.CreateDocument("application/zip"),
         ) { uri ->
+            val selection = backupSelection
+            backupSelection = null
             if (uri != null) {
                 scope.launch {
                     isBusy = true
-                    val result = manager.backup(uri)
+                    // The choices are not kept if Android closes the app while the file picker is open.
+                    val saved = selection != null && manager.backup(uri, selection.first, selection.second).isSuccess
                     isBusy = false
-                    Toast.makeText(context, if (result.isSuccess) backupSuccess else backupFailed, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, if (saved) backupSuccess else backupFailed, Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -526,7 +532,12 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                     if (fileName.isPlaylistFileName()) {
                         importPlaylistFile(uri, fileName)
                     } else {
-                        restoreUri = uri
+                        isBusy = true
+                        manager
+                            .inspect(uri)
+                            .onSuccess { restoreRequest = uri to it }
+                            .onFailure { restoreError = it.restoreMessage() }
+                        isBusy = false
                     }
                 }
             }
@@ -895,82 +906,66 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
         }
     }
 
-    PopupVisibility(visible = showBackupWarning) {
-        AlertDialog(
-            onDismissRequest = { showBackupWarning = false },
-            title = { Text(stringResource(Res.string.backup_sensitive_title)) },
-            text = {
-                Text(
-                    stringResource(Res.string.backup_sensitive_message),
-                    color = MaterialTheme.colorScheme.error,
-                )
+    PopupVisibility(visible = showBackupOptions) {
+        BackupOptionsDialog(
+            title = stringResource(Res.string.backup_options_title),
+            confirmLabel = stringResource(Res.string.action_backup),
+            accountPassword = AccountPasswordMode.CREATE,
+            onConfirm = { categories, password ->
+                showBackupOptions = false
+                backupSelection = categories to password
+                createBackupLauncher.launchSafely(context, "${defaultBackupFilename(backupFilenamePrefix)}.zip")
             },
-            confirmButton = {
-                TextButton(
-                    enabled = warningSeconds == 0,
-                    onClick = {
-                        showBackupWarning = false
-                        val fileName = "${defaultBackupFilename(backupFilenamePrefix)}.zip"
-                        if (shareBackupAfterWarning) {
-                            scope.launch {
-                                isBusy = true
-                                val shared = context.shareBackup(manager, fileName, shareBackupTitle)
-                                isBusy = false
-                                if (!shared) Toast.makeText(context, backupFailed, Toast.LENGTH_SHORT).show()
-                            }
-                        } else {
-                            createBackupLauncher.launchSafely(context, fileName)
-                        }
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(
-                        if (warningSeconds == 0) {
-                            stringResource(Res.string.action_backup)
-                        } else {
-                            "${stringResource(Res.string.action_backup)} ($warningSeconds)"
-                        },
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showBackupWarning = false
-                }, shapes = ButtonDefaults.shapes()) { Text(androidStringResource(android.R.string.cancel)) }
-            },
+            onDismiss = { showBackupOptions = false },
         )
     }
 
-    PopupContent(restoreUri) { uri ->
-        AlertDialog(
-            onDismissRequest = { restoreUri = null },
-            title = { Text(stringResource(Res.string.restore_confirm_title)) },
-            text = { Text(stringResource(Res.string.restore_confirm_message)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        restoreUri = null
-                        scope.launch {
-                            isBusy = true
-                            isRestoring = true
-                            playlistCollectionJob?.cancelAndJoin()
-                            val result = manager.restore(uri)
-                            isBusy = false
-                            isRestoring = false
-                            result.exceptionOrNull()?.let { error ->
-                                restoreError = error.restoreMessage()
-                            }
-                        }
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(stringResource(Res.string.action_restore))
+    PopupContent(restoreRequest) { (uri, contents) ->
+        BackupOptionsDialog(
+            title = stringResource(Res.string.restore_options_title),
+            confirmLabel = stringResource(Res.string.action_restore),
+            availableCategories = BackupCategory.entries.filter { it in contents.categories },
+            accountPassword = AccountPasswordMode.ENTER.takeIf { contents.accountsEncrypted },
+            requireAccountPasswordOnRestore = true,
+            message = stringResource(Res.string.restore_confirm_message),
+            onConfirm = { categories, password ->
+                restoreRequest = null
+                scope.launch {
+                    isBusy = true
+                    isRestoring = true
+                    playlistCollectionJob?.cancelAndJoin()
+                    val result = manager.restore(uri, categories, password)
+                    isBusy = false
+                    isRestoring = false
+                    result.exceptionOrNull()?.let { error -> restoreError = error.restoreMessage() }
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { restoreUri = null }, shapes = ButtonDefaults.shapes()) {
-                    Text(androidStringResource(android.R.string.cancel))
-                }
+            onDismiss = { restoreRequest = null },
+        )
+    }
+
+    if (showPlaylistExportPicker) {
+        PlaylistExportPicker(
+            database = database,
+            onSelected = { playlist ->
+                showPlaylistExportPicker = false
+                playlistToExport = playlist
+            },
+            onDismiss = { showPlaylistExportPicker = false },
+        )
+    }
+
+    playlistToExport?.let { playlist ->
+        CollectionExportDialog(
+            title = playlist.title,
+            onDismiss = { playlistToExport = null },
+            loadSongs = {
+                database
+                    .dao()
+                    .playlistSongs(playlist.id)
+                    .first()
+                    .map { it.toSongItem() }
+                    .also { check(it.isNotEmpty()) { "Playlist has no saved songs" } }
             },
         )
     }
@@ -1986,6 +1981,8 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                     ) { selectedFrequency -> appSettings.autoBackupFrequency = selectedFrequency.name },
                 ),
         )
+        ScheduledBackupSettings()
+        CloudBackupSyncSettings()
         if (isBusy) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
         SettingsSubScreenGroup(
             title = stringResource(Res.string.backup_restore_title),
@@ -2002,24 +1999,7 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                                 stringResource(Res.string.backup_restore_export_desc)
                             },
                         enabled = controlsEnabled,
-                        onClick = {
-                            shareBackupAfterWarning = false
-                            showBackupWarning = true
-                        },
-                    ),
-                    SettingsSubScreenItem(
-                        title = shareBackupTitle,
-                        description =
-                            if (isBusy) {
-                                stringResource(Res.string.backup_restore_busy)
-                            } else {
-                                stringResource(Res.string.backup_share_desc)
-                            },
-                        enabled = controlsEnabled,
-                        onClick = {
-                            shareBackupAfterWarning = true
-                            showBackupWarning = true
-                        },
+                        onClick = { showBackupOptions = true },
                     ),
                     SettingsSubScreenItem(
                         title = stringResource(Res.string.action_restore),
@@ -2161,6 +2141,12 @@ fun BackupRestoreScreen(onNavigateBack: () -> Unit) {
                             openPlaylistFile()
                         },
                     ),
+                    SettingsSubScreenItem(
+                        title = stringResource(Res.string.export_playlist),
+                        description = stringResource(Res.string.export_playlist_picker_description),
+                        enabled = controlsEnabled,
+                        onClick = { showPlaylistExportPicker = true },
+                    ),
                 ),
         )
     }
@@ -2174,6 +2160,10 @@ private suspend fun Throwable.restoreMessage(): String =
                 backupVersion,
                 currentVersion,
             )
+        }
+
+        is BackupPasswordException -> {
+            getString(Res.string.backup_account_password_wrong)
         }
 
         is BackupRestoreManager.RestoreFailedException -> {

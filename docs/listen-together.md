@@ -37,6 +37,14 @@ The host can tap or long-press a connected guest and choose **Transfer host**. B
 
 The new host loads the room track and syncs playback even when paused. A transfer keeps the current position. If loading fails, Retry and reconnect both try the room track again. If the new host chooses another song during the transfer, that choice survives a reconnect as host of the same room. Idle rooms stay idle until the new host starts playback.
 
+## Room chat
+
+Select **Hugging Face Sync** in Listen Together settings to use the original Natune JSON room relay. Room members must select the same server. The Meowery remains the default and uses the protobuf transport. Its schema does not provide chat.
+
+The JSON relay echoes messages with the sender and server timestamp. The shared room screen uses Natune and ArchiveTune's reply, song and chat-control envelopes for replies, reactions, pins, edits, deletes and typing. Delete for me hides only the local copy. History is saved on the device by server, room and username and is excluded from backups. Chat does not send profile pictures.
+
+Unread messages appear on the room's Chat button. Android can also notify on unread messages while chat is closed or the app is in the background. The notification shows the unread count without including message text. Turn it off in Listen Together settings.
+
 ## Queue and recovery
 
 Retain the committed queue and station metadata until room audio preparation succeeds. Prepare remote queues paused. Guests resume after synchronization; host imports explicitly start playback. Failed or canceled loads preserve committed state. Recovery stays paused even if the host sends play. Empty sync snapshots cancel pending loads and pause without discarding the loaded track. A confirmed idle room with an empty queue clears upcoming entries and, when no track is loaded, the saved Android queue.

@@ -24,13 +24,18 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
@@ -45,17 +50,22 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.add_a_song
+import com.metrolist.shared.generated.resources.add_to_library
 import com.metrolist.shared.generated.resources.add_to_playlist
+import com.metrolist.shared.generated.resources.edit_playlist
 import com.metrolist.shared.generated.resources.n_hidden_song
 import com.metrolist.shared.generated.resources.partial_song_count
+import com.metrolist.shared.generated.resources.remove_from_library
 import com.metrolist.shared.generated.resources.search_no_results
 import com.metrolist.shared.generated.resources.song_count_with_hidden
 import com.metrolist.shared.model.PlaylistItem
@@ -75,6 +85,8 @@ import com.metrolist.shared.ui.components.CollectionHeaderNavigation
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.GroupedListItem
 import com.metrolist.shared.ui.components.InlineSearchRow
+import com.metrolist.shared.ui.components.LocalSwipeRowShape
+import com.metrolist.shared.ui.components.MixToggle
 import com.metrolist.shared.ui.components.MixingAnalysisLabel
 import com.metrolist.shared.ui.components.PlaylistHeader
 import com.metrolist.shared.ui.components.PlaylistHeaderActions
@@ -94,6 +106,9 @@ import com.metrolist.shared.ui.menu.artworkMenuActions
 import com.metrolist.shared.ui.menu.onSecondaryClick
 import com.metrolist.shared.ui.mixing.MixingTransitionChip
 import com.metrolist.shared.ui.mixing.rememberMixingTransitions
+import com.metrolist.shared.ui.natune.screens.NatuneMediaDetailDownload
+import com.metrolist.shared.ui.natune.screens.NatuneMediaDetailDownloadAction
+import com.metrolist.shared.ui.natune.screens.NatuneMediaDetailHero
 import com.metrolist.shared.ui.navigation.AdaptivePanes
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
@@ -223,6 +238,7 @@ fun PlaylistContent(
     onEditTransition: ((SongItem, SongItem) -> Unit)? = null,
     /** The id Mix stores this playlist under, for playlists whose queue can be mixed. Shows the Mix toggle in the header. */
     mixingPlaylistId: String? = null,
+    headerDownload: NatuneMediaDetailDownload? = null,
 ) {
     val currentSongIdState = rememberUpdatedState(currentSongId)
     val currentQueueItemIdState = rememberUpdatedState(currentQueueItemId)
@@ -714,43 +730,73 @@ fun PlaylistContent(
                                     if (loadingHeader != null) {
                                         loadingHeader()
                                     } else {
-                                        PlaylistHeader(
-                                            isMixed = isMixed,
-                                            onMixedChange = onMixedChange,
-                                            modifier = Modifier.onSecondaryClick(onMoreOptions),
-                                            playlist = headerPlaylist,
-                                            titleModifier =
-                                                Modifier.onGloballyPositioned {
-                                                    titleBottom =
-                                                        it.positionInWindow().y + it.size.height
+                                        NatuneMediaDetailHero(
+                                            modifier =
+                                                Modifier.onSecondaryClick(onMoreOptions).onGloballyPositioned {
+                                                    titleBottom = it.positionInWindow().y + it.size.height
                                                 },
-                                            onEdit = onEdit,
+                                            title = headerPlaylist?.title.orEmpty(),
+                                            thumbnailUrl =
+                                                headerPlaylist?.customThumbnail?.takeIf(String::isNotBlank)
+                                                    ?: headerPlaylist?.thumbnail?.takeIf(String::isNotBlank)
+                                                    ?: headerPlaylist?.artworkThumbnails?.firstOrNull()
+                                                    ?: previewThumbnail,
                                             cover = cover,
-                                            previewThumbnail = previewThumbnail,
-                                            isWide = false,
-                                            songCountLabel = songCountLabel,
-                                            onAuthorClick = onArtistClick,
-                                            fallbackIcon = fallbackIcon,
-                                            isMedium = isMedium,
-                                            mediumArtworkSize = mediumArtworkSize,
-                                            actions =
-                                                if (showPlayback || onAddToLibrary != null) {
+                                            isAdded = isFavorite,
+                                            addDescription = stringResource(Res.string.add_to_library),
+                                            removeDescription = stringResource(Res.string.remove_from_library),
+                                            onShuffle = onShuffle.takeIf { showPlayback },
+                                            onPlay = onPlayAll.takeIf { showPlayback },
+                                            onToggleAdd = onAddToLibrary,
+                                            subtitle = headerPlaylist?.author?.takeIf(String::isNotBlank)?.let(::AnnotatedString),
+                                            metadata = songCountLabel,
+                                            description = headerPlaylist?.description,
+                                            fallbackIcon =
+                                                fallbackIcon?.let { icon ->
                                                     {
-                                                        PlaylistHeaderActions(
-                                                            onPlayAll = onPlayAll,
-                                                            onShuffle = onShuffle,
-                                                            playLabel = text.play,
-                                                            shuffleLabel = text.shuffle,
-                                                            showPlayback = showPlayback,
-                                                            isFavorite = isFavorite,
-                                                            onFavorite = onAddToLibrary,
-                                                            buttonHeight = 40.dp,
+                                                        Icon(
+                                                            icon,
+                                                            null,
+                                                            Modifier.size(96.dp),
+                                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         )
+                                                    }
+                                                },
+                                            additionalPrimaryActions =
+                                                if (onEdit != null || headerDownload != null) {
+                                                    { color ->
+                                                        onEdit?.let { edit ->
+                                                            FilledTonalIconButton(
+                                                                onClick = edit,
+                                                                shape = CircleShape,
+                                                                colors =
+                                                                    IconButtonDefaults.filledTonalIconButtonColors(
+                                                                        containerColor = color.copy(alpha = 0.16f),
+                                                                        contentColor = color,
+                                                                    ),
+                                                                modifier = Modifier.size(48.dp),
+                                                            ) {
+                                                                Icon(
+                                                                    MetrolistIcons.Default.Edit,
+                                                                    stringResource(Res.string.edit_playlist),
+                                                                    Modifier.size(22.dp),
+                                                                )
+                                                            }
+                                                        }
+                                                        headerDownload?.let { NatuneMediaDetailDownloadAction(it, color) }
                                                     }
                                                 } else {
                                                     null
                                                 },
                                         )
+                                    }
+                                }
+                            }
+
+                            if (loadingHeader == null && onMixedChange != null) {
+                                item(key = "mix_toggle") {
+                                    Box(itemModifier.padding(top = 12.dp), contentAlignment = Alignment.Center) {
+                                        MixToggle(isMixed, onMixedChange)
                                     }
                                 }
                             }
@@ -954,6 +1000,7 @@ private fun LazyItemScope.PlaylistSongItem(
                 trailingContent = trailingContent,
                 showThumbnail = true,
                 clickableMetadata = isDesktop,
+                natuneStyle = !isDesktop,
             )
         }
     } else {
@@ -994,6 +1041,7 @@ private fun LazyItemScope.PlaylistSongItem(
                         ),
                     showThumbnail = true,
                     clickableMetadata = isDesktop,
+                    natuneStyle = !isDesktop,
                     longClickEnabled = isTv,
                     leadingContent = {
                         ReorderMenu(
@@ -1006,6 +1054,37 @@ private fun LazyItemScope.PlaylistSongItem(
                         )
                     },
                 )
+            }
+        }
+    }
+}
+
+/** Phones use Natune's flat rows, where only a selected row has a background. Desktop keeps the grouped cards. */
+@Composable
+private fun PlaylistRowContainer(
+    index: Int,
+    count: Int,
+    modifier: Modifier = Modifier,
+    isSelected: Boolean = false,
+    isCurrent: Boolean = false,
+    container: @Composable (@Composable () -> Unit) -> Unit = { it() },
+    content: @Composable () -> Unit,
+) {
+    if (isDesktop) {
+        GroupedListItem(index, count, modifier, isSelected, isCurrent, container, content)
+    } else {
+        val shape = RoundedCornerShape(12.dp)
+        Box(modifier) {
+            CompositionLocalProvider(LocalSwipeRowShape provides shape) {
+                container {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = shape,
+                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        content = content,
+                    )
+                }
             }
         }
     }
@@ -1054,7 +1133,7 @@ private fun LazyItemScope.PlaylistSongItemRow(
             key = itemKey,
             modifier = Modifier.fillMaxWidth(),
             container = { content ->
-                GroupedListItem(
+                PlaylistRowContainer(
                     index = index,
                     count = count,
                     modifier = modifier,
@@ -1106,7 +1185,7 @@ private fun PlaylistSuggestionItemRow(
     trackContainer: @Composable (SongItem, Boolean, @Composable () -> Unit) -> Unit,
 ) {
     val playback by rememberItemPlayback(song.id, currentSongId, isPlaying, currentQueueItemId, preferQueueItemId)
-    GroupedListItem(
+    PlaylistRowContainer(
         index = index,
         count = count,
         modifier = modifier,
@@ -1126,6 +1205,7 @@ private fun PlaylistSuggestionItemRow(
             onArtistClick = onArtistClick,
             showThumbnail = true,
             clickableMetadata = isDesktop,
+            natuneStyle = !isDesktop,
             trailingContent =
                 onAddSuggestion?.let { add ->
                     {

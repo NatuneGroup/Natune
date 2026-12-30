@@ -100,7 +100,7 @@ private val secretKeys =
         RemoteApiClientsKey,
         "listenTogetherPairedRoomCode",
         "listenTogetherAutoJoinPairedRoom",
-    )
+    ) + sourceCredentialSettingsKeys
 
 private val settingsWriter =
     Executors.newSingleThreadScheduledExecutor { task ->

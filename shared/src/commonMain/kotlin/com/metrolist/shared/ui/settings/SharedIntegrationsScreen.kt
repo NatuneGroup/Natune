@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -68,6 +67,7 @@ import com.metrolist.shared.discord.DiscordPlaybackUpdate
 import com.metrolist.shared.discord.DiscordRpcManager
 import com.metrolist.shared.discord.DiscordUser
 import com.metrolist.shared.discord.discordPlaybackTimestamps
+import com.metrolist.shared.discord.discordSocialSdkAvailable
 import com.metrolist.shared.discord.resolveDiscordButtonLabel
 import com.metrolist.shared.discord.setDiscordSettingsVisible
 import com.metrolist.shared.generated.resources.*
@@ -288,6 +288,7 @@ private fun buildIntegrationsRegistry(
     onDisconnectScrobble: (ScrobbleProvider) -> Unit,
 ): SettingsUiRegistry {
     val settings = Settings.shared
+    val scope = rememberCoroutineScope()
     val builder = SettingsUiRegistryBuilder()
     val discordUsername = currentUser?.username?.ifBlank { null } ?: settings.discordUsername
     val discordLoggedIn = !accessToken.isNullOrBlank()
@@ -388,11 +389,17 @@ private fun buildIntegrationsRegistry(
                     title = stringResource(Res.string.action_login),
                     description = stringResource(Res.string.discord_login_description),
                     valueLabel = discordStatus,
-                    enabled = !host.discordLoginInProgress,
+                    enabled = !host.discordLoginInProgress && connectionStatus != DiscordRpcManager.Status.Authorizing,
                 ) {
-                    runCatching { DiscordRpcManager.auth.createSession() }
-                        .onSuccess(host.onStartDiscordLogin)
-                        .onFailure { DiscordRpcManager.setError("discord_error_no_browser") }
+                    scope.launch {
+                        if (discordSocialSdkAvailable) {
+                            DiscordRpcManager.authorizeWithSocialSdk()
+                        } else {
+                            runCatching { DiscordRpcManager.auth.createSession() }
+                                .onSuccess(host.onStartDiscordLogin)
+                                .onFailure { DiscordRpcManager.setError("discord_error_no_browser") }
+                        }
+                    }
                 }
             }
         }
@@ -760,6 +767,7 @@ private fun buildIntegrationsRegistry(
             SettingsPageId.CAR_LIGHTS.takeIf { host.carLightsSettings != null },
         ).toTypedArray(),
     )
+    builder.registerSourceIntegrations()
     return builder.build()
 }
 

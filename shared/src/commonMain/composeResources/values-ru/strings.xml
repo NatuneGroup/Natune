@@ -592,7 +592,6 @@
     <string name="lyrics_provider_lrcred_description">База текстов песен с построчными и пословными таймкодами или автоматической синхронизацией</string>
     <string name="lyrics_provider_kugou_description">LRC с синхронизацией по строкам и сопоставлением длительности, особенно полезен для китайской и азиатской музыки</string>
     <string name="lyrics_provider_paxsenix_description">Ищет в Apple Music и получает тексты песен с синхронизацией по словам, бэк-вокалом и транслитерацией</string>
-    <string name="lyrics_provider_lyrics_plus_description">Мультибэкендный источник с синхронизацией по словам или строкам, ролями исполнителей, бэк-вокалом и транслитерацией</string>
     <string name="lyrics_provider_youtube_captions_description">Субтитры конкретного видео на YouTube с пословной синхронизацией, если она доступна</string>
     <string name="lyrics_provider_youtube_music_description">Построчно синхронизированный или обычный текст из YouTube Music</string>
     <string name="lyrics_provider_simpmusic_description">Тексты от сообщества, подбираемые по YouTube ID. Автоматический поиск использует этот источник только для клипов.</string>

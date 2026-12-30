@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
@@ -335,25 +336,43 @@ fun SongListItem(
     showAlbum: Boolean = false,
     longClickEnabled: Boolean = true,
     enabled: Boolean = !song.isUnavailable,
+    natuneStyle: Boolean = false,
 ) {
     val effectiveSong = SongMetadataState.displayed(song)
     val hasArtwork = song.thumbnail != null && (isCurrent || showThumbnail || leadingContent != null || index == null)
-    val colors = animateCurrentSongColors(isCurrent)
+    val scheme = MaterialTheme.colorScheme
+    val colors =
+        animateCurrentSongColors(
+            isCurrent = isCurrent,
+            colorScheme =
+                if (natuneStyle) {
+                    scheme.copy(primaryContainer = scheme.secondaryContainer, onPrimaryContainer = scheme.onSecondaryContainer)
+                } else {
+                    scheme
+                },
+        )
+    val rowShape =
+        when {
+            natuneStyle -> RoundedCornerShape(12.dp)
+            isCurrent -> CircleShape
+            else -> gridCellShape()
+        }
     val contentColor = colors.content
     val subtitleColor = colors.subtitle
     val linkColor = colors.link
-    val artworkShape = animatedCurrentSongArtworkShape(isCurrent, gridCellShape())
-    val artworkRotation = rememberCurrentSongArtworkRotation(isCurrent, isPlaying)
+    val artworkShape =
+        animatedCurrentSongArtworkShape(isCurrent && !natuneStyle, if (natuneStyle) RoundedCornerShape(10.dp) else gridCellShape())
+    val artworkRotation = rememberCurrentSongArtworkRotation(isCurrent && !natuneStyle, isPlaying)
     val numberedArtwork = index != null && !showThumbnail && leadingContent == null
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
+                .heightIn(min = if (natuneStyle) 72.dp else 56.dp)
                 .alpha(if (enabled) 1f else 0.38f)
-                .clip(if (isCurrent) CircleShape else gridCellShape())
+                .clip(rowShape)
                 .background(colors.container)
-                .focusOutline(if (isCurrent) CircleShape else gridCellShape())
+                .focusOutline(rowShape)
                 .currentSongSemantics(isCurrent, isPlaying)
                 .tvRowActions()
                 .combinedClickable(
@@ -403,12 +422,20 @@ fun SongListItem(
         }
 
         if (hasArtwork) {
-            val hasRotation by remember(isCurrent, artworkRotation) { derivedStateOf { isCurrent || artworkRotation.value != 0f } }
+            val hasRotation by remember(isCurrent, natuneStyle, artworkRotation) {
+                derivedStateOf { (isCurrent && !natuneStyle) || artworkRotation.value != 0f }
+            }
             Box(
                 modifier =
                     Modifier
-                        .squareArtworkSlot(if (numberedArtwork) 36.dp else 48.dp, if (isCurrent) 1f else song.previewAspectRatio)
-                        .then(if (hasRotation) Modifier.turn { artworkRotation.value } else Modifier)
+                        .squareArtworkSlot(
+                            when {
+                                natuneStyle -> 56.dp
+                                numberedArtwork -> 36.dp
+                                else -> 48.dp
+                            },
+                            if (isCurrent) 1f else song.previewAspectRatio,
+                        ).then(if (hasRotation) Modifier.turn { artworkRotation.value } else Modifier)
                         .clip(artworkShape)
                         .background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
@@ -425,15 +452,29 @@ fun SongListItem(
                     modifier = imageModifier,
                     contentScale = ContentScale.Crop,
                 )
+                if (natuneStyle) NatunePlayingOverlay(isCurrent, isPlaying)
             }
-            Spacer(Modifier.width(if (numberedArtwork) 8.dp else 12.dp))
+            Spacer(
+                Modifier.width(
+                    when {
+                        natuneStyle -> 14.dp
+                        numberedArtwork -> 8.dp
+                        else -> 12.dp
+                    },
+                ),
+            )
         }
 
         Column(modifier = Modifier.weight(1f)) {
             ListItemTitle(
                 text = effectiveSong.title,
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                fontWeight =
+                    when {
+                        natuneStyle -> FontWeight.SemiBold
+                        isCurrent -> FontWeight.Bold
+                        else -> FontWeight.Medium
+                    },
                 color = contentColor,
                 maxLines = if (!effectiveSong.isPodcast && Settings.shared.multilineSongTitles) 3 else 1,
             )
@@ -844,6 +885,7 @@ fun YTListItem(
     enabled: Boolean = !item.isUnavailable,
     compactSongSubtitle: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+    menuIcon: DrawableResource? = null,
 ) {
     val displayedSong = (item as? SongItem)?.let { SongMetadataState.displayed(it) }
     val pageArtwork = rememberAlbumArtworkSource(item, onClick)
@@ -1031,7 +1073,7 @@ fun YTListItem(
         } else if (onShowMenu != null) {
             IconButton(modifier = Modifier.navigationPopupSource(), onClick = onShowMenu, shapes = IconButtonDefaults.shapes()) {
                 Icon(
-                    MetrolistIcons.Default.MoreVert,
+                    painter = if (menuIcon != null) painterResource(menuIcon) else rememberVectorPainter(MetrolistIcons.Default.MoreVert),
                     contentDescription = stringResource(Res.string.more_options),
                     tint = if (currentSong) contentColor else LocalContentColor.current,
                 )

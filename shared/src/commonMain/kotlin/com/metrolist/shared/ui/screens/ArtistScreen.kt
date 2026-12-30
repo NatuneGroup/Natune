@@ -70,6 +70,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -136,6 +137,8 @@ import com.metrolist.shared.generated.resources.error_unknown
 import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.monthly_audience_short
 import com.metrolist.shared.generated.resources.more_options
+import com.metrolist.shared.generated.resources.natune_more_vert
+import com.metrolist.shared.generated.resources.natune_radio
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.radio
 import com.metrolist.shared.generated.resources.retry
@@ -170,8 +173,10 @@ import com.metrolist.shared.ui.components.FittingText
 import com.metrolist.shared.ui.components.ItemStatusBadges
 import com.metrolist.shared.ui.components.LikedBadge
 import com.metrolist.shared.ui.components.ListItemTitle
+import com.metrolist.shared.ui.components.LocalDownloadedSongIds
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.SectionTitle
+import com.metrolist.shared.ui.components.SongListItem
 import com.metrolist.shared.ui.components.SubscribeConfetti
 import com.metrolist.shared.ui.components.VideoShelf
 import com.metrolist.shared.ui.components.YTGridItem
@@ -188,6 +193,10 @@ import com.metrolist.shared.ui.components.squareArtworkSlot
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.artworkMenuActions
 import com.metrolist.shared.ui.menu.onSecondaryClick
+import com.metrolist.shared.ui.natune.screens.NatuneLatestReleaseCard
+import com.metrolist.shared.ui.natune.screens.NatuneLatestReleaseCorner
+import com.metrolist.shared.ui.natune.screens.NatuneMediaDetailIconAction
+import com.metrolist.shared.ui.natune.screens.NatuneMediaDetailPrimaryActions
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.AlbumArtworkSource
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
@@ -474,6 +483,9 @@ private fun ArtistScreenContent(
         val widthBreakpoint = maxWidth.widthBreakpoint
         val isWide = widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED
         val isMedium = widthBreakpoint == AdaptiveWidthBreakpoint.MEDIUM
+        // On phones the description sits under the header, as in Natune, and the About card leaves it out.
+        val phoneDescription =
+            description?.takeIf { it.isNotBlank() && !isPlaceholder && !isWide && !isMedium && onAboutClick != null }
         // Phones show the whole square profile picture; wider layouts keep the banner strip.
         val isCompact = !isWide && !isMedium
         val headerImageHeight =
@@ -647,6 +659,10 @@ private fun ArtistScreenContent(
                 )
             }
 
+            if (phoneDescription != null) {
+                item(key = "artist_description", contentType = "description") { NatuneArtistDescription(phoneDescription) }
+            }
+
             if (isPlaceholder) {
                 item(key = "artist_loading_sections", contentType = "loading") {
                     ArtistLoadingSections(isWide, isMedium)
@@ -682,7 +698,7 @@ private fun ArtistScreenContent(
                                 item(key = "artist_about", contentType = "about") {
                                     ArtistAboutCard(
                                         artist = artist,
-                                        description = description,
+                                        description = description.takeIf { phoneDescription == null },
                                         imageUrl = aboutImageUrl,
                                         isWide = isWide,
                                         descriptionLines = if (isMedium) 2 else 4,
@@ -962,20 +978,24 @@ private fun LazyListScope.renderArtistSections(
                                 title == topTracksSection -> stringResource(Res.string.top_tracks)
                                 else -> title
                             }
-                        SectionTitle(
-                            title = sectionTitle,
-                            modifier = Modifier.padding(horizontal = if (isWide) 24.dp else 16.dp),
-                            seeAllLabel = stringResource(Res.string.see_all),
-                            showSeeAllLabel = false,
-                            onClick =
-                                if (browseId != null && onBrowse != null) {
-                                    { onBrowse(browseId, browseTarget.second, sectionTitle) }
-                                } else {
-                                    null
-                                },
-                            isWide = isWide || isMedium,
-                        )
-                        Spacer(Modifier.height(10.dp))
+                        // On phones the release card carries its own label.
+                        val labelInCard = title == "latest_release" && items.singleOrNull() is AlbumItem && !isWide && !isMedium
+                        if (!labelInCard) {
+                            SectionTitle(
+                                title = sectionTitle,
+                                modifier = Modifier.padding(horizontal = if (isWide) 24.dp else 16.dp),
+                                seeAllLabel = stringResource(Res.string.see_all),
+                                showSeeAllLabel = false,
+                                onClick =
+                                    if (browseId != null && onBrowse != null) {
+                                        { onBrowse(browseId, browseTarget.second, sectionTitle) }
+                                    } else {
+                                        null
+                                    },
+                                isWide = isWide || isMedium,
+                            )
+                            Spacer(Modifier.height(10.dp))
+                        }
 
                         ArtistSectionContent(
                             sectionKey = "$artistId:$title",
@@ -1181,6 +1201,36 @@ private fun ArtistHeader(
                         horizontalPadding = 20.dp,
                         enabled = actionsEnabled && onUnblockClick != null,
                     )
+                } else if (useCompactControls && actionsEnabled) {
+                    Box(contentAlignment = Alignment.Center) {
+                        NatuneMediaDetailPrimaryActions(
+                            isAdded = isSubscribed,
+                            contentColor = heroTextColor,
+                            contrastingColor = MaterialTheme.colorScheme.surface,
+                            addDescription = stringResource(Res.string.subscribe),
+                            removeDescription = stringResource(Res.string.subscribed),
+                            onShuffle = onShuffleClick,
+                            onPlay = onPlayAllClick,
+                            onToggleAdd = onSubscribeClick.takeIf { showSubscribe },
+                            additionalActions = { color ->
+                                NatuneMediaDetailIconAction(
+                                    Res.drawable.natune_radio,
+                                    stringResource(Res.string.radio),
+                                    color,
+                                    onMixClick,
+                                )
+                                if (showInlineMenu && onMenuClick != null) {
+                                    NatuneMediaDetailIconAction(
+                                        Res.drawable.natune_more_vert,
+                                        stringResource(Res.string.more_options),
+                                        color,
+                                        onMenuClick,
+                                    )
+                                }
+                            },
+                        )
+                        SubscribeConfetti(subscribeSuccessCount, Modifier.matchParentSize())
+                    }
                 } else {
                     val pillPadding = if (useCompactControls) PaddingValues(horizontal = 12.dp) else ButtonDefaults.ContentPadding
                     val leadingToggleShapes = ButtonGroupDefaults.connectedLeadingButtonShapes().morphSafe()
@@ -1396,7 +1446,7 @@ private fun ArtistHeader(
                     }
                 }
 
-                if (showInlineMenu && onMenuClick != null) {
+                if (showInlineMenu && onMenuClick != null && (!useCompactControls || !actionsEnabled || isBlocked)) {
                     FilledTonalIconButton(
                         onClick = onMenuClick,
                         enabled = isHeroVisible,
@@ -1546,10 +1596,10 @@ private fun ArtistHeaderImage(
                         )
                     } else {
                         Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = 0.25f),
-                            0.3f to Color.Transparent,
-                            0.6f to surface.copy(alpha = 0.5f),
-                            0.85f to surface.copy(alpha = 0.88f),
+                            0f to Color.Black.copy(alpha = 0.42f),
+                            0.18f to Color.Transparent,
+                            0.42f to Color.Transparent,
+                            0.72f to surface.copy(alpha = 0.78f),
                             1f to surface,
                         )
                     },
@@ -1657,6 +1707,22 @@ private fun ArtistSectionContent(
             AlbumArtworkSource(release, token) {
                 onAlbumArtworkClick?.invoke(release, token) ?: onItemClick(release)
             }
+        if (!isSpacious) {
+            NatuneLatestReleaseCard(
+                release = release,
+                artworkModifier = artworkSource.modifier(NatuneLatestReleaseCorner),
+                modifier =
+                    Modifier
+                        .navigationPageSource(token)
+                        .artworkMenuActions({ onItemLongClick(release) }, menuLabel)
+                        .combinedClickable(
+                            onClick = { artworkSource.select() },
+                            onLongClick = { onItemLongClick(release) },
+                            onLongClickLabel = menuLabel,
+                        ),
+            )
+            return
+        }
         Surface(
             modifier = if (isWide) Modifier.padding(horizontal = 24.dp).fillMaxWidth() else artistCardModifier(false),
             shape = MaterialTheme.shapes.large,
@@ -2243,6 +2309,18 @@ private fun ArtistSongRows(
                             onLikeClick = onLikeSong?.let { onLike -> { onLike(song) } },
                             onMenuClick = { onItemLongClick(song) },
                         )
+                    } else if (song != null && !isSpacious) {
+                        SongListItem(
+                            song = song,
+                            onClick = { onItemClick(song) },
+                            onShowMenu = { onItemLongClick(song) },
+                            isCurrent = song.id == currentSongId,
+                            isPlaying = isPlaying && song.id == currentSongId,
+                            isDownloaded = song.id in LocalDownloadedSongIds.current,
+                            clickableMetadata = false,
+                            showThumbnail = true,
+                            natuneStyle = true,
+                        )
                     } else {
                         YTListItem(
                             item = item,
@@ -2380,6 +2458,25 @@ private fun artistCardModifier(isWide: Boolean): Modifier =
     } else {
         Modifier.fillMaxWidth().padding(horizontal = 16.dp)
     }
+
+/** The artist's description: three lines until it is tapped. */
+@Composable
+private fun NatuneArtistDescription(description: String) {
+    var expanded by rememberSaveable(description) { mutableStateOf(false) }
+    Text(
+        text = description,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        maxLines = if (expanded) Int.MAX_VALUE else 3,
+        overflow = TextOverflow.Ellipsis,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable { expanded = !expanded }
+                .padding(horizontal = 24.dp, vertical = 12.dp),
+    )
+}
 
 @Composable
 private fun ArtistAboutCard(
