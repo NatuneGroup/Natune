@@ -31,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -391,6 +392,36 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
     val createBackupDialogTitle = stringResource(Res.string.create_backup_dialog_title)
     val backupFilenamePrefix = stringResource(Res.string.backup_filename_prefix)
     val backupCreated = stringResource(Res.string.backup_created)
+
+    fun importLibrary() {
+        if (isBusy) return
+        isBusy = true
+        scope.launch {
+            try {
+                val file =
+                    runCatching {
+                        pickDesktopFile(restorePickerTitle)
+                    }.onFailure {
+                        status = getString(Res.string.could_not_open_file_picker, it.message ?: "")
+                    }.getOrNull() ?: return@launch
+                val result =
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            file.inputStream().use { input ->
+                                database.importForeignBackup(
+                                    input,
+                                    File(XdgUtils.getXdgCacheHome(), "metrolist/foreign-import"),
+                                    JdbcSQLiteDriver(),
+                                )
+                            }
+                        }
+                    }
+                status = result.foreignImportMessage()
+            } finally {
+                isBusy = false
+            }
+        }
+    }
 
     @OptIn(DelicateCoroutinesApi::class)
     fun startUnifiedImport(

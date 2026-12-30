@@ -108,8 +108,7 @@ object DesktopBackupRestoreManager {
     private val credentialRollback get() = File(restoreDir, "credential-rollback.json")
 
     /**
-     * Saves a backup to [destination]. Without [categories], it holds everything, as automatic backups do. Sign-ins are
-     * saved only when Account is chosen, encrypted with [accountPassword].
+     * Automatic backups include the library and settings. Choosing Account adds sign-ins encrypted with [accountPassword].
      */
     fun backup(
         destination: File,
@@ -158,7 +157,7 @@ object DesktopBackupRestoreManager {
                             json
                                 .encodeToString(
                                     PortableSettings.serializer(),
-                                    if (categories == null) exported else exported.withoutAccounts(categories),
+                                    exported.withoutAccounts(categories),
                                 ).toByteArray()
                                 .also {
                                     check(
@@ -241,7 +240,7 @@ object DesktopBackupRestoreManager {
                         extractedBytes += zip.discard(BackupArchiveLimits.MANIFEST_BYTES)
                     } else if (entry.name == BackupAccountVault.ENTRY_NAME) {
                         check(accountVault == null) { "Backup contains duplicate sign-ins" }
-                        val bytes = ByteArrayOutputStream().also { zip.copyLimited(it, BackupArchiveLimits.SETTINGS_BYTES) }.toByteArray()
+                        val bytes = zip.readLimited(BackupArchiveLimits.SETTINGS_BYTES)
                         extractedBytes += bytes.size
                         accountVault = bytes
                         if (categories != null && BackupCategory.ACCOUNT in categories) foundData = true

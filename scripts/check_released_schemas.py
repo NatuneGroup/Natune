@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reject changes to Room schemas that a stable release already shipped.
+"""Reject changes to Room schemas that a stable or nightly release shipped.
 
 Room refuses to open a database whose schema changed without a new version, so an
 edited export means that updating from that release would crash.
@@ -22,17 +22,20 @@ def exported_schemas(revision):
 
 def main():
     current = exported_schemas("HEAD")
-    released = [tag for tag in git("tag", "--list").split() if re.fullmatch(r"v\d+\.\d+\.\d+", tag)]
+    released = [
+        tag for tag in git("tag", "--list").split()
+        if re.fullmatch(r"v\d+\.\d+\.\d+|N\d{12}|nightly", tag)
+    ]
     checked = 0
     errors = {}
     for tag in released:
-        schemas = exported_schemas(tag)
+        schemas = exported_schemas(f"refs/tags/{tag}")
         checked += bool(schemas)
         for path, blob in schemas.items():
             if current.get(path) != blob:
                 errors.setdefault(path, tag)
     if not checked:
-        sys.exit("No stable release tag with exported schemas. Fetch the repository tags first.")
+        sys.exit("No stable or nightly release tag with exported schemas. Fetch the repository tags first.")
     for path, tag in sorted(errors.items()):
         print(f"{path}: differs from {tag}. Restore it and add a new database version with a migration.", file=sys.stderr)
     return bool(errors)

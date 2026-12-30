@@ -169,10 +169,11 @@ object AndroidListenTogetherManager {
                 }
         }
         val formatter = DateTimeFormatter.ofPattern("HH:mm:ss.SSS").withZone(ZoneId.systemDefault())
+        val httpClient by lazy { createHttpClient() }
         return ListenTogetherManager(
             callerScope = scope,
             supportsChatNotifications = true,
-            httpClient = createHttpClient(),
+            httpClientProvider = { httpClient },
             playback = playback,
             resolver =
                 androidListenTogetherTrackResolver(

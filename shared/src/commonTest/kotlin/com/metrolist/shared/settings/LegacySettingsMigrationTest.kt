@@ -51,11 +51,15 @@ class LegacySettingsMigrationTest {
             }
         val export = settings.exportBackupSettings()
         val public = export.withoutAccounts(BackupCategory.entries.toSet())
+        assertEquals(public, export.withoutAccounts())
+        assertFalse(public.includesAccountData)
         assertFalse(public.entries.any { it.key in setOf(ArchivePoolCustomReadKeyKey, QqMusicKeyKey, QobuzTokensKey) })
         assertEquals(qobuzAccounts, export.entries.single { it.key == QobuzTokensKey }.value)
         assertFalse(export.entries.any { it.key == ArchivePoolCacheJsonKey })
 
         val restored = Settings(MapSettings()).apply { archivePoolCustomReadKey = "existing-test-credential" }
+        restored.importBackupSettings(export.withoutAccounts())
+        assertEquals("existing-test-credential", restored.archivePoolCustomReadKey)
         restored.importBackupSettings(selectRestoredSettings(public, null, restored.exportBackupSettings(), setOf(BackupCategory.SETTINGS)))
         assertTrue(restored.archivePoolEnabled)
         assertEquals("existing-test-credential", restored.archivePoolCustomReadKey)

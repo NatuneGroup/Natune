@@ -25,6 +25,8 @@ Android lint uses `androidApp/lint-baseline.xml`. Lint cannot see every shared C
 
 ## Natune manual checks
 
+Automatic and iOS backups include the library and settings. Check that `settings.json` omits sign-ins and that restoring the archive leaves the current account intact. On Android and desktop, select Account for a manual backup and check that a wrong password leaves the current library and accounts unchanged.
+
 Install the signed KMP APK over the last Natune APK without removing the app. Migrate the library, then compare playlist order (including duplicates), history, lyrics edits, offsets and settings. Verify sign-in survives restoring a settings-only Natune ZIP or XML backup. The Android migration saves the pre-conversion database under `files/legacy-library-recovery/` for metadata with no equivalent, such as tags.
 
 On Android and desktop, use the Home source button while signed out, cancel sign-in, then sign in and switch between the two feeds. Scroll Spotify Home and return after visiting YouTube Home or Library. Within five minutes the same feed and scroll position should return without fetching the feed again. Retry a failed refresh with the last feed still visible. Open a Spotify playlist, select a track and check the YouTube Music search and playback. Sign out and back in; the stored source preference should survive, but the old session's feed should not appear. iOS keeps YouTube Home. On a signed Android build, test Discord authorization, refresh, playback presence, pause and logout on a device; checking the APK's libraries alone does not exercise OAuth.

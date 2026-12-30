@@ -70,7 +70,7 @@ internal fun OnboardingScreen(
                     add(OnboardingPage.MIGRATION)
                     add(OnboardingPage.MIGRATION_COMPLETE)
                 }
-                if (isCrashReportingAvailable()) add(OnboardingPage.CRASH_REPORTS)
+                if (isAndroidCrashReportingAvailable()) add(OnboardingPage.CRASH_REPORTS)
                 add(OnboardingPage.PERMISSIONS)
                 add(OnboardingPage.LANGUAGE_LYRICS)
                 add(OnboardingPage.PLAYBACK)
@@ -104,7 +104,7 @@ internal fun OnboardingScreen(
             .onSuccess {
                 if (startingFresh) {
                     libraryStartedFresh = true
-                    showPage(if (isCrashReportingAvailable()) OnboardingPage.CRASH_REPORTS else OnboardingPage.PERMISSIONS)
+                    showPage(if (isAndroidCrashReportingAvailable()) OnboardingPage.CRASH_REPORTS else OnboardingPage.PERMISSIONS)
                 } else {
                     showPage(OnboardingPage.MIGRATION_COMPLETE)
                 }

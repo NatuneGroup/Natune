@@ -197,7 +197,7 @@ class BackupRestoreManager(
             }
         }
 
-    /** Saves a backup to [destination]. Without [categories], it holds everything, as automatic backups do. */
+    /** Automatic backups include the library and settings, without sign-ins. */
     suspend fun backup(
         destination: File,
         categories: Set<BackupCategory>? = null,
@@ -239,7 +239,7 @@ class BackupRestoreManager(
                     val archive = File(staging, "backup.zip")
                     snapshot?.let { createDatabaseSnapshot(File(databasePath), it) }
                     val exported = Settings.shared.exportBackupSettings()
-                    val settings = if (selection == null) exported else exported.withoutAccounts(selection.categories)
+                    val settings = exported.withoutAccounts(selection?.categories)
                     ZipOutputStream(archive.outputStream().buffered()).use { zip ->
                         zip.putNextEntry(ZipEntry(BACKUP_MANIFEST_ENTRY))
                         zip.write(
